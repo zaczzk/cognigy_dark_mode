@@ -824,6 +824,8 @@
               paint(e,chosen?'c26-selected':'c26-row',[...HOVER,...LIGHT]);
             }
             else if(strict&&e.matches('[data-scope="c26-foundation"]')&&light){if(surface(e,'c26-clear',[...LIGHT,'rgb(249, 250, 251)']))cleared.add(e);}
+            // Cells paint a pale hover fill natively; keep them clear so only the row's hover shows.
+            else if(e.matches('td[data-slot="table-cell"],th[data-slot="table-head"]')&&bg===TRANSPARENT){if(surface(e,'c26-clear',[TRANSPARENT]))cleared.add(e);}
             else if(strict){}
             else if(e.matches('main,[data-scope$="-microfrontend"]')&&light)paint(e,'canvas',[...LIGHT,'rgb(249, 250, 251)']);
             else if(lightTint(bg)&&e.matches('div,section,aside,header,li,ul'))paint(e,'c26-head',[bg]);
@@ -839,7 +841,7 @@
           boundaries.push([sideScope,family]);
           if(!paint(sideScope,'shell')||!paint(side,'shell'))rejected.add(family);
           if(getComputedStyle(side.parentElement).borderRightColor==='rgb(229, 231, 235)')slot(side.parentElement,'rail-boundary');
-          all(side,'[data-slot="sidebar-menu-button"],[data-slot="sidebar-menu-sub-button"],[data-slot="button"]').forEach(e=>paint(e,'c26-nav',HOVER));
+          all(side,'[data-slot="sidebar-menu-button"],[data-slot="sidebar-menu-sub-button"],[data-slot="button"],[data-slot="popover-trigger"],[data-slot="dropdown-menu-trigger"]').forEach(e=>paint(e,'c26-nav',HOVER));
           all(side,'[data-slot$="badge"]').forEach(badge);
           all(side,'[data-slot="sidebar-separator"]').forEach(e=>paint(e,'c26-sep',['rgb(209, 213, 219)']));
           walk(side);
@@ -1092,6 +1094,15 @@
         boundaries.push([utilityPage,family]);plan(utilityPage,'data-cg-owner',family);
         if(!surface(utilityPage,'canvas',[...LIGHT,TRANSPARENT]))rejected.add(family);
         workspaceComponents(utilityPage);autocomplete(utilityPage);
+        if(resource==='extensions') {
+          // Data-handling notice: a bordered white box with an icon, a sentence and a "Show More" link-button.
+          const notice=unique(utilityPage,'div:has(> div > svg.MuiSvgIcon-root + div > p.MuiTypography-root + button.MuiButton-text)');
+          if(notice&&paintValue(notice,'borderTopColor')==='rgb(94, 169, 253)') {
+            if(!surface(notice,'panel'))rejected.add(family);
+            all(notice,'p.MuiTypography-root').forEach(e=>{if(e.closest('button')){if(paintValue(e,'color')==='rgb(94, 169, 253)')plan(e,'data-cg-text','accent');}else text(e);});
+            all(notice,':scope > div > svg.MuiSvgIcon-root').forEach(e=>text(e,'icon'));
+          }
+        }
         if(scenarioCreate&&utilityPage===scenarioCreate) {
           sliders(scenarioForm,['maxTurns']);
           all(scenarioForm,'textarea#field-persona[placeholder],textarea#field-mission[placeholder]').forEach(e=>{
@@ -2195,6 +2206,9 @@
         if(!e.matches('input,textarea')&&!Array.from(e.childNodes).some(n=>n.nodeType===3&&n.length))continue;
         if(!safe(e)||!e.getClientRects().length||e.matches('input[type="checkbox"],input[type="radio"],input[type="range"],input[type="hidden"]'))continue;
         if(e.matches('input.MuiSelect-nativeInput[aria-hidden="true"][tabindex="-1"]')&&paintValue(e,'opacity')==='0'&&getComputedStyle(e).pointerEvents==='none')continue;
+        // A lazily mounted module keeps its loading shell invisible and inert until it is ready.
+        const parked=e.closest('[inert][aria-hidden="true"]');
+        if(parked&&parked!==root&&root.contains(parked)&&getComputedStyle(parked).opacity==='0')continue;
         const ownText=Array.from(e.childNodes).some(n=>{
           if(n.nodeType!==3||!n.length)return false;
           // Formatted CMS HTML contains collapsed indentation. Measure whether

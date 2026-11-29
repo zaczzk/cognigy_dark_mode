@@ -258,6 +258,26 @@ document.querySelector('#run').addEventListener('click',async()=>{
       document.querySelector('[data-radix-popper-content-wrapper]').remove();popover('<span style="color:rgb(1,2,3)">Unknown</span>');await wait();
       check('unknown popover ink refuses only the portal',!painted(document.querySelector('[data-slot="popover-content"]'))&&slotOf('[data-slot="sidebar-inner"]')==='shell');
       rt.mode('native');await wait();check('Original restores shell and portal',!any());
+      // Lazily mounted modules park an invisible, inert loading shell; only a visible unknown ink may refuse.
+      const loadingMain=park=>'<div data-scope="c26-foundation" style="background-color:'+W+'"><div role="status" aria-label="Loading"></div></div><div'+(park?' aria-hidden="true" inert="" style="opacity:0;position:absolute"':'')+'><output style="color:rgb(0, 0, 0)">Loading...</output></div>';
+      mount(loadingMain(true),'/project/a/b/locales');await wait();
+      check('parked inert loading shell does not refuse the module page',slotOf('main [data-scope="c26-foundation"]')==='c26-clear'&&slotOf('[data-slot="sidebar-inner"]')==='shell');
+      mount(loadingMain(false),'/project/a/b/locales');await wait();
+      check('visible unknown loading ink still refuses the module page',!painted(document.querySelector('main [data-scope="c26-foundation"]'))&&slotOf('[data-slot="sidebar-inner"]')==='shell');
+      // Sidebar triggers and table cells must not turn light on native hover.
+      const members='<div data-scope="c26-foundation" style="background-color:'+W+'"><table data-slot="table"><tbody><tr data-slot="table-row" style="background-color:'+W+';border-bottom:1px solid '+line+'"><td id="uCell" data-slot="table-cell"><span style="color:'+ink2+'">Member</span></td></tr></tbody></table></div>';
+      mount(members,'/project/a/b/members');await wait();
+      check('sidebar project trigger takes the hover-aware nav slot',slotOf('[data-slot="popover-trigger"][data-sidebar="menu-button"]')==='c26-nav');
+      check('transparent table cells are cleared so row hover shows through',slotOf('#uCell')==='c26-clear'&&slotOf('tr[data-slot="table-row"]').includes('c26-row'));
+      // Route exit and Dark/Original toggling restore and repaint exactly.
+      const marks=()=>document.querySelectorAll('[data-cg-slot],[data-cg-text],[data-cg-owner]').length;
+      const first=marks();
+      rt.route('/login');await wait();check('leaving a project route restores the page',!any());
+      rt.route('/project/a/b/members');await wait();check('returning to the project route repaints identically',marks()===first);
+      rt.mode('native');await wait();check('Original after route round trip leaves no markers',!any()&&marks()===0);
+      rt.mode('dark');await wait();check('Dark after Original repaints identically',marks()===first);
+      rt.mode('native');await wait();rt.mode('dark');await wait();rt.mode('native');await wait();check('rapid mode toggles end clean',!any()&&marks()===0);
+      rt.mode('dark');
     }
   } catch(error){results.push({name:'workspace exception',pass:false,error:String(error)});}
   document.querySelector('#results').textContent=JSON.stringify({boundary:'constructed DOM; actual adapter/controller; Chrome and route doubles',passed:results.filter(x=>x.pass).length,total:results.length,results},null,2);
