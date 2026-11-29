@@ -34,6 +34,12 @@ document.querySelector('#run').addEventListener('click',async()=>{
     await reset();rt.route('/insights/a/dashboard/overview');await wait();check('route/body mismatch refuses Admin',!any());
     await reset();document.querySelector('main').insertAdjacentHTML('beforeend','<span style="color:rgb(1,2,3)">Unknown</span>');await wait();check('unknown visible ink restores owner',!any());
     await reset('insights');check('Insights identity paints',painted(document.querySelector('main')));
+    {
+      // Report KPI value ("-" while there is no data) is brand-blue ink on a nested leaf.
+      const main=document.querySelector('main');main.insertAdjacentHTML('beforeend','<span data-test="Report-totalSessions-value" style="color:rgb(11, 54, 148)"><div><div id="kpiLeaf" style="color:rgb(11, 54, 148)">-</div></div></span>');await wait();
+      check('Insights KPI value leaf takes the accent ink and the page stays painted',document.querySelector('#kpiLeaf').getAttribute('data-cg-text')==='accent'&&painted(document.querySelector('main')));
+      document.querySelector('[data-test="Report-totalSessions-value"]').remove();await wait();
+    }
     const nav=document.querySelector('nav');nav.setAttribute('aria-label','Other');await wait();check('aria-label-only loss restores Insights',!any());nav.setAttribute('aria-label','Insights');await wait();check('aria-label restoration recovers Insights',any());
     const series=document.querySelector('.recharts-line-curve');check('semantic chart series stays native',getComputedStyle(series).stroke==='rgb(161, 75, 25)'&&series.getAttribute('stroke')==='#a14b19');
     menu();await wait();check('linked report menu paints',painted(document.querySelector('.MuiPopover-paper')));

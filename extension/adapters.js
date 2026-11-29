@@ -547,6 +547,11 @@
         all(page,'#insightsMainContent > div > div:has(> hr) span:not(svg *)').forEach(e=>{
           if(LIGHT.includes(paintValue(e,'backgroundColor')))surface(e,'node');
         });
+        // Report KPI tiles: the value (a number, or "-" while there is no data) is brand blue ink.
+        all(page,'[data-test^="Report-"][data-test$="-value"],[data-test^="Report-"][data-test$="-value"] *').forEach(e=>{
+          if(!e.closest(PROTECTED)&&!e.closest('svg')&&paintValue(e,'color')==='rgb(11, 54, 148)'&&!e.style.getPropertyPriority('color')&&
+            (e.matches('[data-test]')||Array.from(e.childNodes).some(n=>n.nodeType===3&&n.length)))plan(e,'data-cg-text','accent');
+        });
       }
       if(adminRoute&&/\/users\/?$/.test(loc.pathname)) {
         const sidebar=unique(app,'#editSidebarWrapper[role="region"][aria-labelledby="editSidebarTitle"][data-test="EditSidebar"]');
