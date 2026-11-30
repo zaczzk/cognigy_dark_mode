@@ -157,8 +157,10 @@
         const wizardField=family==='project-index'&&e.matches('.MuiInputBase-root')&&e.closest('[data-test="AgentCreationWizard"] form[role="form"]')&&unique(e,':scope > input#field-name,:scope > input#selectField-locale');
         // Admin Center shows a few fields as pale-blue read-only boxes with an accent edge, and the
         // editable single-input fields of its side drawer (Create new User) on the same tint.
+        // A Say node item editor popper draws its text rows on a pale blue.
+        const itemRow=family==='inspector'&&e.matches('.c26-legacy-cognigy-text-input-row')&&!!e.closest('body > div[role="dialog"][x-placement] > form');
         const adminReadonly=family==='admin'&&paintValue(e,'backgroundColor')==='rgb(240, 246, 253)'&&(getComputedStyle(e).borderLeftWidth==='4px'||root.id==='editSidebarWrapper'&&e.matches('.MuiInputBase-root.MuiInput-root')&&!!unique(e,':scope > input.MuiInputBase-input'));
-        if(surface(e,'field',[...LIGHT,TRANSPARENT,'rgb(245, 245, 246)',...(adminReadonly?['rgb(240, 246, 253)']:[]),...(wizardField||agentEditable||focusedAgent||focusedSlot||focusedNode||focusedHandover||focusedKnowledge||focusedScenario||autocompleteHover||goalStepField||trainerField?['rgb(236, 236, 237)']:[])])) {
+        if(surface(e,'field',[...LIGHT,TRANSPARENT,'rgb(245, 245, 246)',...(adminReadonly||itemRow?['rgb(240, 246, 253)']:[]),...(wizardField||agentEditable||focusedAgent||focusedSlot||focusedNode||focusedHandover||focusedKnowledge||focusedScenario||autocompleteHover||goalStepField||trainerField?['rgb(236, 236, 237)']:[])])) {
           if(e.matches('.MuiInputBase-root'))text(e);
           all(e,':scope > .MuiOutlinedInput-notchedOutline').forEach(outline=>slot(outline,'field-outline'));
         } else rejected.add(family);
@@ -2190,6 +2192,23 @@
             if(paintValue(b,'color')==='rgb(255, 255, 255)'&&surface(b,'primary',['rgb(18, 107, 206)','rgb(94, 169, 253)'])){plan(b,'data-cg-text','on-button');continue;}
             if(![...LINK,'rgb(94, 169, 253)'].includes(paintValue(b,'color')))continue;
             if(surface(b,'secondary-button',[...LIGHT,TRANSPARENT,'rgb(236, 245, 254)']))plan(b,'data-cg-text','accent');else rejected.add(family);
+          }
+          // Item editors (a List item, a gallery or text button) open a Material popper portal on <body>: one white card
+          // with labelled pale-blue text rows, a plain accent Cancel and a solid Save.
+          const itemPopper=unique(doc,'body > div[role="dialog"][x-placement]:has(> form > div .c26-legacy-cognigy-text-input-row)');
+          const itemForm=itemPopper&&unique(itemPopper,':scope > form');
+          const itemCard=itemForm?.childElementCount===1?itemForm.firstElementChild:null;
+          if(itemPopper) {
+            if(!itemCard||!surface(itemCard,'overlay'))rejected.add(family);
+            else {
+              boundaries.push([itemCard,family]);plan(itemPopper,'data-cg-owner',family);
+              if(paintValue(itemCard,'boxShadow')!=='none')slot(itemCard,'popover-shadow');
+              controls(itemCard);
+              for(const b of all(itemCard,'button[type="button"]:not(.MuiButtonBase-root):not([data-slot])'))
+                if(!b.childElementCount&&LINK.includes(paintValue(b,'color'))&&surface(b,'secondary-button',[...LIGHT,TRANSPARENT,'rgb(236, 245, 254)']))plan(b,'data-cg-text','accent');else rejected.add(family);
+              for(const b of all(itemCard,'button[type="submit"]:not(.MuiButtonBase-root):not([data-slot])'))
+                if(!b.childElementCount&&paintValue(b,'color')==='rgb(255, 255, 255)'&&surface(b,'primary',['rgb(18, 107, 206)','rgb(94, 169, 253)']))plan(b,'data-cg-text','on-button');else rejected.add(family);
+            }
           }
           // A List item row flags its missing title ("Empty Title") in a validation red.
           all(inspector,'[role="button"] > div > p.MuiTypography-root.MuiTypography-body1').forEach(p=>{if(!p.childElementCount&&paintValue(p,'color')==='rgb(219, 35, 35)')plan(p,'data-cg-text','error');});

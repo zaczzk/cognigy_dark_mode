@@ -109,7 +109,7 @@ test('partial qualification retains activation but clears it if no owner survive
   const h=harness({initial:'dark'});await flush();
   let activationDuringQualification;
   h.environment.CogGraphiteAdapters.qualify=()=>{activationDuringQualification=h.root.getAttribute('data-cg-palette');return {applied:false};};
-  const inspector={nodeType:1,closest(s){return s==='#editSidebarWrapper,.MuiAutocomplete-popper'?this:null;}};
+  const inspector={nodeType:1,closest(s){return s==='#editSidebarWrapper,.MuiAutocomplete-popper,body > div[role="dialog"][x-placement]'?this:null;}};
   h.mutate([{type:'attributes',attributeName:'class',target:inspector}]);await flush();
   assert.equal(activationDuringQualification,'graphite-v3');assert.equal(h.paint.getAttribute('data-cg-slot'),'panel');
   const chart={nodeType:1,closest(s){return s==='#flowChartEditorTabContent'?this:null;}};
