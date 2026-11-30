@@ -604,6 +604,21 @@
           if(!e.childElementCount&&paintValue(e,'color')==='rgb(58, 57, 74)'&&paintValue(e,'backgroundColor')===TRANSPARENT&&getComputedStyle(e).backgroundImage==='none')plan(e,'data-cg-text','text');
         });
         if(loc.pathname.endsWith('/conversation-analyzer/configuration'))all(main,':scope > div > div:has(> button[type="button"]):has(> button:not([type]))').forEach(e=>surface(e,'panel'));
+        // Custom Criteria: each added criterion is a white card headed by a numbered pale chip and its Remove button.
+        // Its Widget Type picker keeps an inline (hidden until opened) menu whose chosen item has a pale blue fill.
+        if(loc.pathname.endsWith('/conversation-analyzer/configuration'))for(const card of all(main,'div:has(> div > button.MuiIconButton-root[aria-label^="Remove custom criterion"])')) {
+          if(!surface(card,'panel')){rejected.add(family);continue;}
+          for(const chip of all(card,':scope > div > div > .MuiChip-root.MuiChip-sizeSmall')) {
+            const label=unique(chip,':scope > .MuiChip-label');
+            if(!label||label.childElementCount||chip.childElementCount!==1||paintValue(label,'color')!=='rgb(11, 54, 148)'||label.style.getPropertyPriority('color')||!surface(chip,'node',['rgb(227, 233, 248)'])){rejected.add(family);continue;}
+            plan(label,'data-cg-text','accent');
+          }
+          all(card,'label > span:not(:has(*))').forEach(e=>{if(paintValue(e,'color')==='rgb(204, 0, 0)'&&!e.style.getPropertyPriority('color'))plan(e,'data-cg-text','error');});
+          for(const item of all(card,'.MuiPaper-root > ul[role="menu"] > li[role="menuitem"]')) {
+            slot(item,'menu-item');
+            if(paintValue(item,'backgroundColor')==='rgb(180, 203, 251)')surface(item,'workspace-selected',['rgb(180, 203, 251)']);
+          }
+        }
         all(page,'[data-test="InputLabel"],[data-test="GlobalFilter-timeframe-root"] > button,[data-test="GlobalFilter-timeframe-panel"],main > div > div:has(> hr),main > div > div:has(> div > [role="table"])').forEach(e=>{
           if([...LIGHT,TRANSPARENT,'rgb(245, 245, 246)'].includes(paintValue(e,'backgroundColor')))surface(e,e.matches('button')?'field':'panel',[...LIGHT,TRANSPARENT,'rgb(245, 245, 246)']);
         });
