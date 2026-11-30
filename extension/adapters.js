@@ -1029,6 +1029,9 @@
             c26Surfaces(picker);
             all(picker,'[data-testid="scope-row-icon"]').forEach(e=>paint(e,'c26-badge',['rgb(229, 242, 255)','rgb(236, 245, 254)']));
             all(picker,'ul[role="listbox"] > li[role="option"]').forEach(e=>paint(e,e.matches('[aria-selected="true"]')&&paintValue(e,'backgroundColor')!==TRANSPARENT?'c26-selected':'c26-row',HOVER));
+            // Search mode: a grey round close button that only holds its icon, and a half-alpha dark placeholder.
+            all(picker,'button').forEach(b=>{if(paintValue(b,'backgroundColor')==='rgb(229, 231, 235)'&&!b.textContent.trim()&&b.querySelector('svg'))paint(b,'node',['rgb(229, 231, 235)']);});
+            all(picker,'input[type="search"][placeholder]').forEach(e=>{if(paintValue(e,'color','::placeholder')==='oklab(0.210081 -0.00294439 -0.0316202 / 0.5)')slot(e,'placeholder');});
             walk(picker);
           }
           // Full-screen onboarding of the AI Assist (a modal dialog portal outside the aside).
