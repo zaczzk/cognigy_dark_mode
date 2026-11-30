@@ -231,6 +231,11 @@ document.querySelector('#run').addEventListener('click',async()=>{
       check('Admin voice page with unknown ink stays native',!painted(document.querySelector('main')));
       mount('<div data-scope="project-resources-microfrontend" style="background-color:'+W+'"><p style="color:rgb(55, 65, 81)">x</p></div>','/admincenter/resources/voice/unknown');await wait();
       check('unlisted Admin voice route stays native',!painted(document.querySelector('main')));
+      // The page's header micro-frontend mounts into the toolbar root after the shell is already painted.
+      mount('<div data-scope="ai-agents-v2-microfrontend" style="background-color:'+W+'"><h2 style="color:'+ink2+'">No AI Agents yet</h2></div>','/project/a/b/ai-agents-v2');await wait();
+      {const root=document.querySelector('#main-content-toolbar-root');root.replaceChildren();await wait();
+       root.insertAdjacentHTML('beforeend','<div data-scope="ai-agents-v2-microfrontend" style="background-color:'+W+'"><div style="background-color:'+W+'"><h1 style="color:'+ink2+'">AI Agents</h1></div></div>');await wait();
+       check('late header micro-frontend in the toolbar root is painted',slotOf('#main-content-toolbar-root > [data-scope]')==='shell'&&root.querySelector('h1').getAttribute('data-cg-text')==='text');}
       mount(home,'/projects');rt.mode('dark');
       // Flow editor in the unified layout: old-style hooks with new components, colours and inks.
       const muted='rgb(107, 114, 128)',borderG='rgb(156, 163, 175)';
