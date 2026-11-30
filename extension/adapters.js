@@ -366,7 +366,10 @@
           e.matches('button[type="button"]:not(.MuiToggleButtonGroup-grouped)[aria-pressed]')&&
           unique(e,':scope > .MuiToggleButton-label > span:only-of-type')&&
           unique(e.parentElement,':scope > .MuiPaper-root > ul[role="menu"]');
-        if(surface(e,'workspace-toggle',[...LIGHT,TRANSPARENT,'rgb(180, 203, 251)','rgba(0, 0, 0, 0.05)','rgba(0, 0, 0, 0.12)',...(topicPicker?['rgb(227, 233, 248)']:[])]))workspaceText(e);
+        // Insights filter toggles (Snapshot, Endpoint): the open one is pale blue; the others fade to grey over 150ms.
+        const filterToggle=family==='insights'&&!!e.parentElement?.matches('[data-test$="root"]')&&!!e.parentElement.parentElement?.matches('[data-test="InputLabel"]');
+        if(filterToggle&&nativeAnimations(e).some(a=>a.transitionProperty==='background-color'&&a.effect?.target===e&&a.effect.getComputedTiming().duration<=200)){rejected.add(family);retryFamilies.add(family);return;}
+        if(surface(e,'workspace-toggle',[...LIGHT,TRANSPARENT,'rgb(180, 203, 251)','rgba(0, 0, 0, 0.05)','rgba(0, 0, 0, 0.12)',...(topicPicker||filterToggle?['rgb(227, 233, 248)']:[])]))workspaceText(e);
       });
       all(root,'.MuiTab-root').forEach(e=>{const bg=paintValue(e,'backgroundColor');if(bg==='rgb(234, 234, 234)')surface(e,'secondary-button',['rgb(234, 234, 234)']);else if(bg==='rgb(37, 37, 37)')slot(e,'workspace-selected');});
       all(root,'.MuiCheckbox-root,.MuiRadio-root').forEach(e=>{text(e,'icon');});
