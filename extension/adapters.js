@@ -783,7 +783,7 @@
         const planned=new Set(),cleared=new Set();
         const paint=(el,kind,allowed=LIGHT)=>{if(surface(el,kind,allowed)){planned.add(el);return true;}return false;};
         // Native tinted pills and badges are repainted with dark tints so their ink never sits on a light chip.
-        const BADGES={'rgb(229, 242, 255)':['c26-badge','text'],'rgb(236, 245, 254)':['c26-badge','text'],'rgb(238, 240, 251)':['c26-badge','text'],'rgb(243, 244, 246)':['c26-badge','text'],'rgb(229, 231, 235)':['c26-badge','text'],'rgb(239, 251, 241)':['c26-badge-ok','success'],'oklch(0.982 0.018 155.826)':['c26-badge-ok','success'],'rgb(255, 246, 224)':['c26-badge-warn','warning'],'oklch(0.987 0.022 95.277)':['c26-badge-warn','warning'],'rgb(227, 41, 38)':['c26-badge-err','on-button'],'rgb(18, 107, 206)':['primary','on-button']};
+        const BADGES={'rgb(229, 242, 255)':['c26-badge','text'],'rgb(236, 245, 254)':['c26-badge','text'],'rgb(238, 240, 251)':['c26-badge','text'],'rgb(243, 244, 246)':['c26-badge','text'],'rgb(229, 231, 235)':['c26-badge','text'],'rgb(239, 251, 241)':['c26-badge-ok','success'],'oklch(0.982 0.018 155.826)':['c26-badge-ok','success'],'rgb(255, 246, 224)':['c26-badge-warn','warning'],'oklch(0.987 0.022 95.277)':['c26-badge-warn','warning'],'rgb(199, 208, 248)':['c26-badge','accent'],'rgb(227, 41, 38)':['c26-badge-err','on-button'],'rgb(18, 107, 206)':['primary','on-button']};
         const ownText=e=>Array.from(e.childNodes).some(n=>n.nodeType===3&&n.length);
         // Semi-transparent light fills (muted panels) still read as a light surface under dark ink.
         const lightTint=bg=>{
@@ -815,7 +815,7 @@
           const c=paintValue(el,'color');
           if(INK.includes(c))plan(el,'data-cg-text',role);
           else if(SUB.includes(c))plan(el,'data-cg-text','secondary');
-          else if(c==='rgb(18, 107, 206)'||c==='rgb(23, 86, 155)'||c==='rgb(22, 68, 121)')plan(el,'data-cg-text','accent');
+          else if(c==='rgb(18, 107, 206)'||c==='rgb(23, 86, 155)'||c==='rgb(22, 68, 121)'||c==='oklch(0.488 0.243 264.376)')plan(el,'data-cg-text','accent');
           else if(ERR.includes(c))plan(el,'data-cg-text','error');
           else if(c==='rgb(24, 99, 41)'||c==='oklch(0.527 0.154 150.069)')plan(el,'data-cg-text','success');
           else if(c==='rgb(122, 88, 0)'||c==='oklch(0.555 0.163 48.998)')plan(el,'data-cg-text','warning');
@@ -829,6 +829,9 @@
           // Disabled shadcn buttons stay native, but one with no surface of its own would keep dark ink on the dark page.
           for(const b of root.querySelectorAll('button[aria-disabled="true"][data-slot],button[disabled][data-slot]')) {
             if(b.closest(PROTECTED)||paintValue(b,'backgroundColor')!==TRANSPARENT||getComputedStyle(b).backgroundImage!=='none')continue;
+            // Its light outline (a disabled chooser tile) would glare on the dark page too.
+            const st=getComputedStyle(b);
+            if(['Top','Right','Bottom','Left'].some(side=>parseFloat(st['border'+side+'Width'])>0&&LINES.includes(paintValue(b,'border'+side+'Color'))))plan(b,'data-cg-slot','c26-line');
             for(const e of [b,...b.querySelectorAll('*')]) {
               if(e.tagName.toLowerCase()==='svg')ink(e,'icon');
               else if(!e.closest('svg')&&Array.from(e.childNodes).some(n=>n.nodeType===3&&n.length))ink(e);
@@ -994,6 +997,7 @@
           if(!pop||!pop.matches('[data-slot="popover-content"],[data-slot="dropdown-menu-content"],[data-slot="select-content"]'))continue;
           boundaries.push([pop,family]);plan(wrap,'data-cg-owner',family);
           if(!paint(pop,'overlay'))rejected.add(family);
+          if(LINES.includes(paintValue(pop,'borderTopColor'))&&parseFloat(getComputedStyle(pop).borderTopWidth)>0)slot(pop,'c26-line');
           c26Surfaces(pop);
           all(pop,'button,[role="menuitem"],[role="option"]').forEach(e=>{
             if(paintValue(e,'backgroundColor')==='rgb(210, 231, 254)')paint(e,'c26-selected',['rgb(210, 231, 254)']);
