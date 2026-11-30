@@ -155,7 +155,9 @@
         const focusedNode=e.matches('.MuiInputBase-root.Mui-focused')&&unique(e,':scope > :is(input,textarea):not([aria-hidden="true"]).MuiInputBase-input');
         const autocompleteHover=(family==='admin'||family==='inspector'&&(loc.pathname.endsWith('/nlu/slots-filler')||loc.pathname.endsWith('/large-language-models'))&&root.id==='editSidebarWrapper'||family==='utility'&&(loc.pathname.endsWith('/settings/configuration')&&root.id==='flowSettingsTabContent'||loc.pathname.endsWith('/simulator/create')&&root.matches('[data-test="SimulationEditorHeader"]')&&unique(e,'input#selectFieldForGoal'))) &&e.matches('.MuiInputBase-root.MuiAutocomplete-inputRoot.c26-legacy-select-input-row')&&e.closest('[role="combobox"].MuiAutocomplete-root')&&unique(e,'input.MuiAutocomplete-input');
         const wizardField=family==='project-index'&&e.matches('.MuiInputBase-root')&&e.closest('[data-test="AgentCreationWizard"] form[role="form"]')&&unique(e,':scope > input#field-name,:scope > input#selectField-locale');
-        if(surface(e,'field',[...LIGHT,TRANSPARENT,'rgb(245, 245, 246)',...(wizardField||agentEditable||focusedAgent||focusedSlot||focusedNode||focusedHandover||focusedKnowledge||focusedScenario||autocompleteHover||goalStepField||trainerField?['rgb(236, 236, 237)']:[])])) {
+        // Admin Center shows a few fields as pale-blue read-only boxes with an accent edge.
+        const adminReadonly=family==='admin'&&paintValue(e,'backgroundColor')==='rgb(240, 246, 253)'&&getComputedStyle(e).borderLeftWidth==='4px';
+        if(surface(e,'field',[...LIGHT,TRANSPARENT,'rgb(245, 245, 246)',...(adminReadonly?['rgb(240, 246, 253)']:[]),...(wizardField||agentEditable||focusedAgent||focusedSlot||focusedNode||focusedHandover||focusedKnowledge||focusedScenario||autocompleteHover||goalStepField||trainerField?['rgb(236, 236, 237)']:[])])) {
           if(e.matches('.MuiInputBase-root'))text(e);
           all(e,':scope > .MuiOutlinedInput-notchedOutline').forEach(outline=>slot(outline,'field-outline'));
         } else rejected.add(family);
@@ -196,8 +198,8 @@
             if(family==='inspector'&&loc.pathname.endsWith('/lexicons')&&checkbox?.id==='field-generateEntries'&&checkbox.disabled&&base?.classList.contains('Mui-disabled')){partial=true;continue;}
             if(family==='agents'&&/\/ai-agents\/edit\/[^/]+\/(?:persona|jobs(?:\/[^/]+)?)\/?$/.test(loc.pathname)&&checkbox?.id==='field-enableVoiceConfigs'&&checkbox.disabled&&base?.classList.contains('Mui-disabled')){partial=true;continue;}
             if(!base||!thumb||!track||!checkbox||checkbox.checked!==checked||!safe(checkbox)||
-              paintValue(thumb,'backgroundColor')!==(checked?'rgb(11, 54, 148)':'rgb(250, 250, 250)')||
-              paintValue(track,'backgroundColor')!==(checked?'rgb(11, 54, 148)':'rgb(0, 0, 0)')||
+              (checked?!['rgb(11, 54, 148)','rgb(18, 107, 206)'].includes(paintValue(thumb,'backgroundColor')):paintValue(thumb,'backgroundColor')!=='rgb(250, 250, 250)')||
+              (checked?!['rgb(11, 54, 148)','rgb(18, 107, 206)'].includes(paintValue(track,'backgroundColor')):paintValue(track,'backgroundColor')!=='rgb(0, 0, 0)')||
               paintValue(track,'opacity')!==(checked?'0.5':'0.38')) {rejected.add(family);continue;}
             slot(thumb,checked?'switch-on-thumb':'switch-off-thumb');
             slot(track,checked?'switch-on-track':'switch-off-track');
@@ -283,13 +285,14 @@
     }
     // Admin Center and Insights have independent page identities. Their plans
     // never overlap the authoring banner/list families below.
-    const adminRoute=/^\/admincenter\/(?:dashboard|users|user\/[^/]+|auditevents(?:\/[^/]+)?|resources\/global-(?:llms|connections|llm\/[^/]+|connection\/[^/]+)|opscenter\/(?:overview|voice-gateway|endpoints|flows|handover-provider)\/(?:metrics|alerts|errors)(?:\/[^/]+)?)\/?$/.test(loc.pathname);
+    const adminRoute=/^\/admincenter\/(?:dashboard|users|user\/[^/]+|auditevents(?:\/[^/]+)?|resources\/global-(?:llms|connections|llm\/[^/]+|connection\/[^/]+)|opscenter\/(?:overview|voice|endpoints|flows|handover-provider)\/(?:metrics|alerts|errors)(?:\/[^/]+)?)\/?$/.test(loc.pathname);
     const insightsRoute=/^\/insights\/[^/]+\/(?:dashboard\/(?:overview|business|engagement|liveAgent|goals|nlu)|transcript-explorer(?:\/[^/]+)?|conversation-analyzer\/(?:configuration|analysis\/(?:intent-discovery|basic-analysis|custom-evaluation)))\/?$/.test(loc.pathname);
     const indexRoute=/^\/projects\/?$/.test(loc.pathname);
+    const voiceAdminRoute=/^\/admincenter\/resources\/voice\/(?:speech|telephony(?:\/(?:outbound-call-routing|recordings))?)\/?$/.test(loc.pathname);
     const workspaceRoute=adminRoute||insightsRoute||indexRoute;
     function workspaceText(root) {
       componentText(root);
-      const leaves='h1,h2,h3,h4,h5,h6,p,label,.sr-only,.MuiListSubheader-root,.MuiTab-wrapper > div,.MuiToggleButton-label,button:not(.MuiButtonBase-root),div[role="button"],[role="cell"], [role="cell"] > a,div:has(> [data-test-id="AgentBadgeDropdownButton"]) > div,.MuiTypography-root > span,.MuiFormHelperText-root > span,[data-test="EmptyResult"],.MuiListItemText-primary > div > span,.text-transition > div,legend > span,[data-test="InputLabel"] > label,[data-test="InputLabel"] > span,#insightsMainContent > div > div:has(> hr) span:not(svg *)';
+      const leaves='h1,h2,h3,h4,h5,h6,p,label,.sr-only,.MuiListSubheader-root,.MuiTab-wrapper > div,.MuiToggleButton-label,button:not(.MuiButtonBase-root),button:not(.MuiButtonBase-root) span:not(:has(*)),div[role="button"],[role="cell"], [role="cell"] > a,div:has(> [data-test-id="AgentBadgeDropdownButton"]) > div,.MuiTypography-root > span,.MuiFormHelperText-root > span,[data-test="EmptyResult"],.MuiListItemText-primary > div > span,.text-transition > div,legend > span,[data-test="InputLabel"] > label,[data-test="InputLabel"] > span,#insightsMainContent > div > div:has(> hr) span:not(svg *)';
       all(root,leaves).filter(e=>!e.closest('.MuiChip-root')).forEach(e=>text(e));
       all(root,'#insightsMainRegionHeading span,.MuiMenuItem-root,.MuiMenuItem-root > span:not(.MuiTouchRipple-root)').forEach(e=>text(e));
       all(root,'a[href*="#mainContent"],a[href*="#complementaryApplicationMenu"],a[href*="#insightsMainContent"]').forEach(e=>{if(paintValue(e,'color')==='rgb(0, 0, 238)')plan(e,'data-cg-text','accent');else text(e);});
@@ -313,7 +316,7 @@
       });
       all(root,'.MuiButton-root:not(.MuiButton-containedPrimary),button:not(.MuiButtonBase-root),div[role="button"]').forEach(e=>{
         const bg=paintValue(e,'backgroundColor');
-        if([...LIGHT,'rgb(227, 233, 248)','rgb(245, 245, 246)'].includes(bg))surface(e,'secondary-button',[...LIGHT,'rgb(227, 233, 248)','rgb(245, 245, 246)']);
+        if([...LIGHT,'rgb(227, 233, 248)','rgb(245, 245, 246)','rgb(240, 246, 253)'].includes(bg))surface(e,'secondary-button',[...LIGHT,'rgb(227, 233, 248)','rgb(245, 245, 246)','rgb(240, 246, 253)']);
       });
       for(const paper of all(root,'.MuiPaper-root')) {
         if(paper.closest('.MuiAvatar-root'))continue;
@@ -408,7 +411,9 @@
             loader.firstElementChild.matches('.MuiCircularProgress-root[role="progressbar"]'))main=loader;
         }
         if(!heading||!main||!nav?.querySelector('a[href$="/admincenter/dashboard"]')||!selectedSection||(detailHook&&!unique(app,detailHook))){partial=true;return;}
-        boundaries.push([nav,family]);plan(nav,'data-cg-owner',family);if(paintValue(nav,'backgroundColor')==='rgb(37, 37, 37)'&&getComputedStyle(nav).backgroundImage==='none')slot(nav,'native-semantic-surface');else if(!surface(nav,'shell')){rejected.add(family);return;}workspaceComponents(nav);
+        boundaries.push([nav,family]);plan(nav,'data-cg-owner',family);if(paintValue(nav,'backgroundColor')==='rgb(37, 37, 37)'&&getComputedStyle(nav).backgroundImage==='none')slot(nav,'native-semantic-surface');else if(!surface(nav,'shell')){rejected.add(family);return;}
+        // A natively dark rail keeps its own white ink; mapping ink inside it would put mapped text on a native island.
+        if(paintValue(nav,'backgroundColor')!=='rgb(37, 37, 37)')workspaceComponents(nav);
         all(nav,'.MuiListItem-button').forEach(e=>slot(e,'nav-item'));
         all(nav,'.MuiListItemIcon-root > svg:not(.MuiSvgIcon-root)').forEach(mono);
         all(nav,'#sidebarGroupAssetsList').forEach(e=>surface(e,'shell')); 
@@ -462,11 +467,22 @@
       if(!surface(main,'canvas',[...LIGHT,TRANSPARENT])){rejected.add(family);return;}
       // Verified page-frame containers: no descendant-wide background rewrite.
       all(page,':scope > div,[role="banner"],[role="banner"] > div,[data-test="UserHeader"]').forEach(e=>{
-        if([...LIGHT,'rgb(245, 245, 246)'].includes(paintValue(e,'backgroundColor')))surface(e,e.matches('[role="banner"], [role="banner"] > div,[data-test="UserHeader"],[data-test="AgentCreationWizard"] > [role="complementary"]')?'shell':'canvas',[...LIGHT,'rgb(245, 245, 246)']);
+        if([...LIGHT,'rgb(245, 245, 246)','rgb(245, 249, 254)'].includes(paintValue(e,'backgroundColor')))surface(e,e.matches('[role="banner"], [role="banner"] > div,[data-test="UserHeader"],[data-test="AgentCreationWizard"] > [role="complementary"]')?'shell':'canvas',[...LIGHT,'rgb(245, 245, 246)','rgb(245, 249, 254)']);
       });
       if(adminRoute&&loc.pathname.includes('/resources/'))all(page,'div:has(> #dataListHeader),div:has(> div > #dataListHeader),div:has(> #llmEditorId),div:has(> div > #llmEditorId),div:has(> div > div > #llmEditorId)').forEach(e=>{
-        if(LIGHT.includes(paintValue(e,'backgroundColor')))surface(e,'shell');
+        if([...LIGHT,'rgb(245, 249, 254)'].includes(paintValue(e,'backgroundColor')))surface(e,'shell',[...LIGHT,'rgb(245, 249, 254)']);
       });
+      if(adminRoute&&loc.pathname.includes('/resources/')) {
+        // Built-in model cards: a collapsible bordered section whose pills carry a pale accent tint.
+        for(const card of all(page,'section:has(> button[aria-expanded])')) {
+          if(!LIGHT.includes(paintValue(card,'backgroundColor')))continue;
+          if(!surface(card,'panel')){rejected.add(family);continue;}
+          all(card,'div:has(> span:only-child)').forEach(e=>{if(paintValue(e,'backgroundColor')==='rgb(236, 245, 254)')surface(e,'node',['rgb(236, 245, 254)']);});
+          all(card,'span:not(:has(*))').forEach(e=>text(e));
+          // Amber availability notes lose contrast on dark, so they use the neutral secondary ink.
+          all(card,'div:not(:has(*))').forEach(e=>{if(paintValue(e,'color')==='rgb(180, 83, 9)')plan(e,'data-cg-text','secondary');else text(e);});
+        }
+      }
       workspaceComponents(page);
       if(adminRoute)autocomplete(page);
       if(adminRoute&&(loc.pathname.includes('/user/')||loc.pathname.includes('/resources/global-llm/'))) {
@@ -515,6 +531,12 @@
         all(page,'section[role="tabpanel"],section[role="tabpanel"] > div,section[role="tabpanel"] header,.MuiGrid-item > article,.MuiGrid-item > div > div:has(> h2),div:has(> a[href*="/opscenter/"] > p.MuiTypography-root),a[href*="/opscenter/"] > div:has(> p.MuiTypography-root)').forEach(e=>{
           if([...LIGHT,TRANSPARENT].includes(paintValue(e,'backgroundColor')))surface(e,e.matches('article,div:has(> h2),div:has(> a)')?'panel':'canvas',[...LIGHT,TRANSPARENT]);
         });
+        // Metric cards nest white wrappers and pale-blue title strips inside the tab panel.
+        all(page,'section[role="tabpanel"] div:not(:has(> svg))').forEach(e=>{
+          const bg=paintValue(e,'backgroundColor');
+          if(LIGHT.includes(bg))surface(e,'panel',LIGHT);
+          else if(bg==='rgb(240, 246, 253)')surface(e,'node',[bg]);
+        });
       }
       if(insightsRoute) {
         if(loc.pathname.endsWith('/conversation-analyzer/configuration'))for(const toggle of main.querySelectorAll('button.MuiToggleButton-root.Mui-disabled:disabled:not(.MuiToggleButtonGroup-grouped)[aria-pressed="false"]')) {
@@ -546,6 +568,11 @@
         });
         all(page,'#insightsMainContent > div > div:has(> hr) span:not(svg *)').forEach(e=>{
           if(LIGHT.includes(paintValue(e,'backgroundColor')))surface(e,'node');
+        });
+        // Report KPI tiles: the value (a number, or "-" while there is no data) is brand blue ink.
+        all(page,'[data-test^="Report-"][data-test$="-value"],[data-test^="Report-"][data-test$="-value"] *').forEach(e=>{
+          if(!e.closest(PROTECTED)&&!e.closest('svg')&&paintValue(e,'color')==='rgb(11, 54, 148)'&&!e.style.getPropertyPriority('color')&&
+            (e.matches('[data-test]')||Array.from(e.childNodes).some(n=>n.nodeType===3&&n.length)))plan(e,'data-cg-text','accent');
         });
       }
       if(adminRoute&&/\/users\/?$/.test(loc.pathname)) {
@@ -679,7 +706,7 @@
       const route=/^\/project\/[^/]+\/[^/]+(?:\/(flow\/[^/]+\/(chart|nlu|settings)(?:\/[^/]+)?|flows|ai-agents(?:\/edit\/[^/]+\/(?:jobs(?:\/[^/]+)?|persona)|\/[^/]+(?:\/[^/]+)?)?|knowledge(?:\/[^/]+(?:\/[^/]+)?)?|endpoints|endpoint\/[^/]+|snapshots|large-language-models|playbooks|settings|lexicons|goals|goal\/new|connections|nlu-connectors|functions|handover-providers|locales|tokens|members|contacts|simulator(?:\/(?:overview|scenarios|runner|create))?|logs|trainer|extensions|packaging|ai-agents-v2(?:\/new\/manual\/config)?|knowledge-v2|simulator-v2|goals-v2|logs-v2|endpoints-v2|handover-providers-v2|connections-v2|functions-v2|playbooks-v2|nlu-settings|snapshot-2|copilot|ai-voice-providers|directory|contact-profiles))?\/?$/.test(loc.pathname);
       // Project pages built from the shared shadcn components (see the c26-page family below).
       const c26Page=/^\/project\/[^/]+\/[^/]+\/(?:ai-agents-v2|flows|knowledge-v2|simulator-v2|goals-v2|logs-v2|endpoints-v2|handover-providers-v2|connections-v2|functions-v2|playbooks-v2|snapshot-2|packaging|locales|tokens|members|settings|ai-voice-providers|directory|contact-profiles|nlu-connectors|lexicons|trainer|copilot|extensions)(?:\/[^/]+)*\/?$/.test(loc.pathname);
-      if(!route&&!workspaceRoute&&!c26Page) return {applied:false,partial:true};
+      if(!route&&!workspaceRoute&&!c26Page&&!voiceAdminRoute) return {applied:false,partial:true};
       if(workspaceRoute)workspacePage(app);
       // Account navigation is rendered outside the workspace page. Own only
       // the exact reverse-linked global menu, on already recognized app routes.
@@ -749,7 +776,7 @@
         family=uFamily;
         const owns=enabled(uFamily);
         const INK=['rgb(17, 24, 39)','rgb(31, 41, 55)','rgb(55, 65, 81)','rgb(11, 35, 61)','rgb(23, 23, 23)','rgb(0, 0, 0)','rgba(0, 0, 0, 0.87)'];
-        const SUB=['rgba(0, 0, 0, 0.54)','rgb(75, 85, 99)','rgb(107, 114, 128)','rgb(156, 163, 175)','rgba(11, 35, 61, 0.5)','color(srgb 0.121569 0.160784 0.215686 / 0.8)'];
+        const SUB=['rgba(0, 0, 0, 0.54)','rgb(105, 105, 105)','rgb(75, 85, 99)','rgb(107, 114, 128)','rgb(156, 163, 175)','rgba(11, 35, 61, 0.5)','color(srgb 0.121569 0.160784 0.215686 / 0.8)'];
         const HOVER=[TRANSPARENT,'rgb(236, 245, 254)','rgb(229, 242, 255)','rgb(210, 231, 254)','rgb(243, 244, 246)','rgb(249, 250, 251)'];
         const planned=new Set(),cleared=new Set();
         const paint=(el,kind,allowed=LIGHT)=>{if(surface(el,kind,allowed)){planned.add(el);return true;}return false;};
@@ -764,7 +791,7 @@
           return !!m&&+m[1]>=200&&+m[2]>=200&&+m[3]>=200&&+m[4]<1&&+m[4]>0;
         };
         const badge=e=>{
-          const pill=e.matches('[data-slot$="badge"]')||e.tagName==='SPAN'&&parseFloat(getComputedStyle(e).borderTopLeftRadius)>=999&&ownText(e);
+          const pill=e.matches('[data-slot$="badge"]')||(e.tagName==='SPAN'||e.matches('[data-testid="onboarding-stepper"] div[aria-hidden="true"]'))&&parseFloat(getComputedStyle(e).borderTopLeftRadius)>=999&&ownText(e);
           const bg=paintValue(e,'backgroundColor'),kind=pill&&BADGES[bg];
           if(!kind||!paint(e,kind[0],[bg]))return false;
           if(ownText(e))plan(e,'data-cg-text',kind[1]);
@@ -795,6 +822,14 @@
             else if(e.closest('svg'))continue;
             else if(e.matches('input,textarea')||Array.from(e.childNodes).some(n=>n.nodeType===3&&n.length))ink(e);
           }
+          // Disabled shadcn buttons stay native, but one with no surface of its own would keep dark ink on the dark page.
+          for(const b of root.querySelectorAll('button[aria-disabled="true"][data-slot],button[disabled][data-slot]')) {
+            if(b.closest(PROTECTED)||paintValue(b,'backgroundColor')!==TRANSPARENT||getComputedStyle(b).backgroundImage!=='none')continue;
+            for(const e of [b,...b.querySelectorAll('*')]) {
+              if(e.tagName.toLowerCase()==='svg')ink(e,'icon');
+              else if(!e.closest('svg')&&Array.from(e.childNodes).some(n=>n.nodeType===3&&n.length))ink(e);
+            }
+          }
         };
         const LINES=['rgb(229, 231, 235)','rgb(209, 213, 219)'];
         // strict: supplement older-style families, touching only elements of the shared components that the
@@ -805,11 +840,15 @@
             if(strict&&(slotted.has(e)||!e.closest('[data-slot],[role="tablist"],[role="tab"],[data-scope="c26-foundation"]')))continue;
             const bg=paintValue(e,'backgroundColor'),light=[...LIGHT,'rgb(249, 250, 251)'].includes(bg);
             if(badge(e)){}
+            // Pale accent tiles that only frame an icon (empty states, avatars, step markers).
+            else if(['rgb(236, 245, 254)','rgb(229, 242, 255)'].includes(bg)&&e.tagName==='DIV'&&!e.textContent.trim()&&e.querySelector('svg')&&!e.querySelector('img,canvas,video')&&paint(e,'c26-badge',[bg])){}
             else if(e.matches('[data-slot="card"]')&&light)paint(e,'panel',[...LIGHT,'rgb(249, 250, 251)']);
             else if(e.matches('[role="banner"]')&&light)paint(e,'shell',[...LIGHT,'rgb(249, 250, 251)']);
             else if(e.matches('[role="columnheader"],th')&&['rgb(243, 244, 246)','rgb(229, 231, 235)'].includes(bg))paint(e,'c26-head',[bg]);
             else if(e.matches('[role="tablist"]')&&bg!==TRANSPARENT&&(light||HOVER.includes(bg)))paint(e,'c26-head',[bg]);
             else if(e.matches('[data-slot="input-group"],[data-slot="select-trigger"],[data-slot="popover-trigger"],[role="radiogroup"],textarea,select,input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([data-slot="input-group-control"])')&&light)paint(e,'c26-field',[...LIGHT,'rgb(249, 250, 251)']);
+            // Read-only value boxes: a bordered grey div standing in for a disabled field.
+            else if(e.tagName==='DIV'&&bg==='rgb(243, 244, 246)'&&parseFloat(getComputedStyle(e).borderTopWidth)>0&&paintValue(e,'borderTopColor')==='rgb(209, 213, 219)'&&paint(e,'c26-field',[bg])){}
             else if(e.matches('button,a')&&bg==='rgb(18, 107, 206)'&&paint(e,'primary',[bg])) {
               if(ownText(e))plan(e,'data-cg-text','on-button');
             }
@@ -824,12 +863,25 @@
               paint(e,chosen?'c26-selected':'c26-row',[...HOVER,...LIGHT]);
             }
             else if(strict&&e.matches('[data-scope="c26-foundation"]')&&light){if(surface(e,'c26-clear',[...LIGHT,'rgb(249, 250, 251)']))cleared.add(e);}
+            // Cells paint a pale hover fill natively; keep them clear so only the row's hover shows.
+            else if(e.matches('td[data-slot="table-cell"],th[data-slot="table-head"]')&&bg===TRANSPARENT){if(surface(e,'c26-clear',[TRANSPARENT]))cleared.add(e);}
             else if(strict){}
             else if(e.matches('main,[data-scope$="-microfrontend"]')&&light)paint(e,'canvas',[...LIGHT,'rgb(249, 250, 251)']);
-            else if(lightTint(bg)&&e.matches('div,section,aside,header,li,ul'))paint(e,'c26-head',[bg]);
+            // Skeleton bars and progress tracks: empty grey boxes.
+            else if(e.tagName==='DIV'&&['rgb(243, 244, 246)','rgb(229, 231, 235)'].includes(bg)&&!e.childElementCount&&!e.textContent.trim()&&parseFloat(getComputedStyle(e).height)<=40&&paint(e,'c26-sep',[bg])){}
+            else if(lightTint(bg)&&e.matches('div,section,aside,header,li,ul,thead,tbody,tfoot,tr,th,td'))paint(e,'c26-head',[bg]);
             else if(light&&e.matches('div,section,header,nav,ul,li,table,thead,tbody,tfoot,tr,td,h1,h2,h3,h4,h5,h6,form,fieldset,aside,article,footer,dl,dt,dd'))if(surface(e,'c26-clear',[...LIGHT,'rgb(249, 250, 251)']))cleared.add(e);
             const st=getComputedStyle(e);
             if(!strict&&!e.matches('[data-slot="card"],[role="banner"]')&&['Top','Right','Bottom','Left'].some(side=>parseFloat(st['border'+side+'Width'])>0&&LINES.includes(paintValue(e,'border'+side+'Color'))))slot(e,'c26-line');
+          }
+          // Disabled shadcn fields stay interactive-native, but a bright white box on the dark page is paint-only fixable.
+          if(!strict) for(const e of region.querySelectorAll('[data-slot="select-trigger"][disabled],[data-slot="input"][disabled],[data-slot="textarea"][disabled]')) {
+            if(e.closest(PROTECTED)||!LIGHT.includes(paintValue(e,'backgroundColor'))||getComputedStyle(e).backgroundImage!=='none')continue;
+            plan(e,'data-cg-slot','c26-field');planned.add(e);
+            for(const t of [e,...e.querySelectorAll('*')]) {
+              if(t.tagName.toLowerCase()==='svg')ink(t,'icon');
+              else if(!t.closest('svg')&&(t.matches('input,textarea')||Array.from(t.childNodes).some(n=>n.nodeType===3&&n.length)))ink(t);
+            }
           }
         };
         c26Run=r=>c26Surfaces(r,true);
@@ -839,7 +891,7 @@
           boundaries.push([sideScope,family]);
           if(!paint(sideScope,'shell')||!paint(side,'shell'))rejected.add(family);
           if(getComputedStyle(side.parentElement).borderRightColor==='rgb(229, 231, 235)')slot(side.parentElement,'rail-boundary');
-          all(side,'[data-slot="sidebar-menu-button"],[data-slot="sidebar-menu-sub-button"],[data-slot="button"]').forEach(e=>paint(e,'c26-nav',HOVER));
+          all(side,'[data-slot="sidebar-menu-button"],[data-slot="sidebar-menu-sub-button"],[data-slot="button"],[data-slot="popover-trigger"],[data-slot="dropdown-menu-trigger"]').forEach(e=>paint(e,'c26-nav',HOVER));
           all(side,'[data-slot$="badge"]').forEach(badge);
           all(side,'[data-slot="sidebar-separator"]').forEach(e=>paint(e,'c26-sep',['rgb(209, 213, 219)']));
           walk(side);
@@ -854,11 +906,12 @@
           }
         }
         const headerRoot=unique(layout,'#main-content-toolbar-root');
-        const logoScope=headerRoot&&unique(headerRoot,':scope > [data-scope]');
+        const logoScope=headerRoot&&(unique(headerRoot,':scope > [data-scope]')||unique(headerRoot,':scope > div:not([data-scope]):has(> div[data-scope="c26-foundation"]:only-child)'));
         if(owns&&logoScope&&paint(logoScope,'shell')) {
           const bar=headerRoot.parentElement?.parentElement;
           if(bar&&getComputedStyle(bar).borderBottomColor==='rgb(229, 231, 235)')slot(bar,'c26-header-line');
-          all(logoScope,'div').forEach(e=>{if(LIGHT.includes(paintValue(e,'backgroundColor')))paint(e,'shell');});
+          all(logoScope,'div,header').forEach(e=>{if(LIGHT.includes(paintValue(e,'backgroundColor')))paint(e,'shell');});
+          all(logoScope,'[data-slot="select-trigger"]').forEach(e=>{if(LIGHT.includes(paintValue(e,'backgroundColor')))paint(e,'c26-field');});
           all(logoScope,'svg[role="img"]').forEach(mono);
           all(logoScope,'[data-slot$="badge"]').forEach(badge);
           boundaries.push([logoScope,family]);walk(logoScope);
@@ -883,7 +936,7 @@
         // Project pages built from the shared shadcn components. Every known light surface in <main>
         // is repainted and every text leaf must carry known ink, otherwise the page stays native.
         family='c26-page';
-        if(enabled(family)&&c26Page) {
+        if(enabled(family)&&(c26Page||voiceAdminRoute)) {
           // Pages nest <main id="mainContent"> inside the layout's own <main>; the outer one is the root.
           const mains=layout.querySelectorAll('main'),main=mains.length&&mains.length<=2?mains[0]:null;
           if(main&&main.querySelector('[data-scope]')) {
@@ -910,6 +963,15 @@
             if(!paint(sc,'panel',[...LIGHT,TRANSPARENT]))rejected.add(family);
             c26Surfaces(sc);
             walk(sc);
+          }
+          // Full-screen onboarding of the AI Assist (a modal dialog portal outside the aside).
+          const onboarding=unique(doc,'[data-scope="platform-agent-microfrontend"][role="dialog"][aria-modal="true"]:has([data-testid="onboarding-stepper"])');
+          if(onboarding) {
+            boundaries.push([onboarding,family]);
+            if(!paint(onboarding,'panel',[...LIGHT,TRANSPARENT]))rejected.add(family);
+            c26Surfaces(onboarding);
+            all(onboarding,'[data-testid="onboarding-stepper"] div.h-px[aria-hidden="true"]').forEach(e=>paint(e,'c26-sep',['rgb(229, 231, 235)']));
+            walk(onboarding);
           }
         }
         // Radix popover / dropdown portals of the unified layout.
@@ -1092,6 +1154,15 @@
         boundaries.push([utilityPage,family]);plan(utilityPage,'data-cg-owner',family);
         if(!surface(utilityPage,'canvas',[...LIGHT,TRANSPARENT]))rejected.add(family);
         workspaceComponents(utilityPage);autocomplete(utilityPage);
+        if(resource==='extensions') {
+          // Data-handling notice: a bordered white box with an icon, a sentence and a "Show More" link-button.
+          const notice=unique(utilityPage,'div:has(> div > svg.MuiSvgIcon-root + div > p.MuiTypography-root + button.MuiButton-text)');
+          if(notice&&paintValue(notice,'borderTopColor')==='rgb(94, 169, 253)') {
+            if(!surface(notice,'panel'))rejected.add(family);
+            all(notice,'p.MuiTypography-root').forEach(e=>{if(e.closest('button')){if(paintValue(e,'color')==='rgb(94, 169, 253)')plan(e,'data-cg-text','accent');}else text(e);});
+            all(notice,':scope > div > svg.MuiSvgIcon-root').forEach(e=>text(e,'icon'));
+          }
+        }
         if(scenarioCreate&&utilityPage===scenarioCreate) {
           sliders(scenarioForm,['maxTurns']);
           all(scenarioForm,'textarea#field-persona[placeholder],textarea#field-mission[placeholder]').forEach(e=>{
@@ -1291,7 +1362,11 @@
           all(card,'div:has(> p.MuiTypography-root)').forEach(e=>{
             if(paintValue(e,'backgroundColor')==='rgba(11, 54, 148, 0.1)')surface(e,'panel',['rgba(11, 54, 148, 0.1)']);
           });
-          all(card,'.MuiTypography-root').forEach(e=>{if(paintValue(e,'color')==='rgba(11, 54, 148, 0.8)')plan(e,'data-cg-text','accent');});
+          all(card,'.MuiTypography-root').forEach(e=>{
+            const c=paintValue(e,'color');
+            if(['rgba(11, 54, 148, 0.8)','rgba(18, 107, 206, 0.8)'].includes(c))plan(e,'data-cg-text','accent');
+            else if(c==='rgb(58, 57, 74)'&&!e.childElementCount&&!e.style.getPropertyPriority('color'))plan(e,'data-cg-text','secondary');
+          });
           if(!surface(card,'panel',[...LIGHT,TRANSPARENT]))rejected.add(family);
           all(card,'span[id^="installedExtensionCardVersionNumberId-"],span[id^="marketPlaceExtensionCardVersionNumberId-"]').forEach(e=>{text(e);if(paintValue(e,'color')==='rgb(0, 0, 238)')plan(e,'data-cg-text','accent');});
         });
@@ -1823,6 +1898,8 @@
           boundaries.push([chart,family]);
           applied++;
           const page=chart.closest('.chart');if(page)surface(page,'canvas',['rgb(249, 249, 254)','rgb(245, 249, 254)']);
+          // The stage behind a panned chart shows through where the chart content does not reach.
+          const stage=chart.parentElement;if(stage&&stage.id==='chartEditor')surface(stage,'canvas',['rgb(249, 250, 251)']);
           all(chart,':scope > svg > path').forEach(e=>{
             const g=getComputedStyle(e);
             if(g.fill==='none'&&['rgb(234, 234, 234)','rgb(156, 163, 175)'].includes(g.stroke))slot(e,'connector');else partial=true;
@@ -1876,7 +1953,7 @@
               const bg=paintValue(e,'backgroundColor'),st=getComputedStyle(e);
               if(bg==='rgb(229, 231, 235)'&&e.tagName==='DIV')surface(e,'c26-sep',['rgb(229, 231, 235)']);
               else if(bg==='rgb(255, 255, 255)'&&e.tagName==='DIV'&&parseFloat(st.borderTopWidth)>0){if(surface(e,'toolbar',['rgb(255, 255, 255)']))slot(e,'c26-line');}
-              else if(bg==='rgb(255, 255, 255)'&&e.tagName==='BUTTON'){if(surface(e,'c26-row',['rgb(255, 255, 255)']))slot(e,'c26-line');}
+              else if(bg==='rgb(255, 255, 255)'&&e.tagName==='BUTTON'){if(surface(e,'c26-field',['rgb(255, 255, 255)']))slot(e,'c26-line');}
               else if(bg==='rgb(255, 255, 255)'&&e.tagName==='DIV')surface(e,'c26-clear',['rgb(255, 255, 255)']);
             }
             c26roots.push([chartPanel,family]);
@@ -2110,6 +2187,7 @@
         const ids=(trigger.getAttribute('aria-controls')||trigger.getAttribute('aria-owns')||'').split(/\s+/).filter(Boolean);
         for(const id of ids) {
           const target=unique(doc,'#'+CSS.escape(id));
+          if(target?.matches('[role="region"]')&&trigger.tagName==='BUTTON'&&!trigger.hasAttribute('aria-haspopup'))continue; // an expanded accordion section, not a popup
           if(!target?.matches('[role="listbox"]')){rejected.add(family);continue;}
           const paper=target.closest('.MuiAutocomplete-paper');
           const portal=paper?.closest('.MuiAutocomplete-popper');
@@ -2182,7 +2260,9 @@
         if(ancestry.has(node))return ancestry.get(node);
         const parent=node!==root&&node.parentElement?contextFor(node.parentElement):{ink:false,island:false,opaque:true};
         const native=getComputedStyle(node),background=paintValue(node,'backgroundColor');
-        const nativeSurface=node!==root&&!hasPaint(node)&&(background!==TRANSPARENT||native.backgroundImage!=='none');
+        // A barely visible tint (alpha up to .15) does not turn its text into a native-surface island.
+        const faint=/\/ (0?\.\d+)\)$/.test(background)&&+/\/ (0?\.\d+)\)$/.exec(background)[1]<=0.15;
+        const nativeSurface=node!==root&&!hasPaint(node)&&(background!==TRANSPARENT&&!faint||native.backgroundImage!=='none');
         const mat=combined.get(node)?.get('data-cg-slot')?.value.split(' ').includes('native-media-mat');
         const result={ink:parent.ink||!!combined.get(node)?.has('data-cg-text'),island:parent.island||!!mat||nativeSurface,
           opaque:parent.opaque&&(!nativeSurface||/^rgb\(\d+, \d+, \d+\)$/.test(background))};
@@ -2195,6 +2275,9 @@
         if(!e.matches('input,textarea')&&!Array.from(e.childNodes).some(n=>n.nodeType===3&&n.length))continue;
         if(!safe(e)||!e.getClientRects().length||e.matches('input[type="checkbox"],input[type="radio"],input[type="range"],input[type="hidden"]'))continue;
         if(e.matches('input.MuiSelect-nativeInput[aria-hidden="true"][tabindex="-1"]')&&paintValue(e,'opacity')==='0'&&getComputedStyle(e).pointerEvents==='none')continue;
+        // A lazily mounted module keeps its loading shell invisible and inert until it is ready.
+        const parked=e.closest('[inert][aria-hidden="true"]');
+        if(parked&&parked!==root&&root.contains(parked)&&getComputedStyle(parked).opacity==='0')continue;
         const ownText=Array.from(e.childNodes).some(n=>{
           if(n.nodeType!==3||!n.length)return false;
           // Formatted CMS HTML contains collapsed indentation. Measure whether
@@ -2208,7 +2291,7 @@
         // colours do not establish CSS inheritance, including stylesheet ink.
         let mappedInk=paint?.has('data-cg-text')||slots.some(s=>['agent-option-label','dashboard-option-label'].includes(s))&&combined.get(e.parentElement)?.has('data-cg-text');
         const mappedFill=slots.includes('dashboard-tick')&&e.matches('text,tspan')&&!e.style.getPropertyPriority('fill');
-        let covered=paintValue(e,'color')==='rgb(255, 255, 255)'||mappedInk&&!e.style.getPropertyPriority('color')||mappedFill;
+        let covered=['rgb(255, 255, 255)','rgb(245, 249, 254)'].includes(paintValue(e,'color'))||mappedInk&&!e.style.getPropertyPriority('color')||mappedFill;
         const context=contextFor(e);
         if(context.island)covered=context.opaque&&!mappedInk&&!context.ink&&!mappedFill;
         if(!covered) {

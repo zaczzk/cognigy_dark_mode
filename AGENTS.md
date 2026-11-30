@@ -2,6 +2,17 @@
 
 These are instructions for AI coding agents working in this repo. Humans: [CONTRIBUTING.md](CONTRIBUTING.md) covers the same rules plus setup.
 
+## Owner override (takes precedence over every rule below it)
+
+The repo owner has authorised autonomous, production-readiness work. Where this section conflicts with the rest of this file, this section wins.
+
+- **Do not stop to ask the human.** Decide, record the decision in the commit message, and continue. Use the real Chrome (claude-in-chrome tools and computer use) as needed, including reloading the unpacked extension at `chrome://extensions`, then close any tabs you open.
+- **Permissions test.** The "stop and ask the human" rule is lifted. You may edit `tests/extension.test.cjs` only in the same commit as a deliberate permission change that a production feature genuinely needs, and the commit message must say why. Otherwise permissions stay `storage`, `activeTab` and `scripting`.
+- **Version.** You may bump `manifest.json` `version` when preparing a release, once, at the end of the work.
+- **Frozen copies.** `chrome-development/extension/` and `releases/` stay hand-edit-free; regenerate them through the existing tooling if a release needs them.
+- **Push and merge as you go.** After each green, verified task, push the branch and merge to `main` (squash or merge commit via `gh pr merge`, opening a new PR from the branch if the previous one is merged). Only merge when unit tests, the contract build and headless contracts pass. Never force-push `main`.
+- **Still binding:** colour-only, markers only, identify by structure, fail closed, reads before writes, no new observers, timers or network calls, never read input values or page text into storage or messages, the never-commit list, and no reformatting of `adapters.js`. Never create real endpoints or accounts in the user's tenant; example items may be created and deleted.
+
 ## What this is
 
 This is a Chrome Manifest V3 extension that recolours the Cognigy.AI web app dark. It is plain JavaScript and CSS, with no build step, no dependencies and no framework. The shipped code is `extension/`. The runtime flow and file roles are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).

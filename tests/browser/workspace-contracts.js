@@ -34,6 +34,12 @@ document.querySelector('#run').addEventListener('click',async()=>{
     await reset();rt.route('/insights/a/dashboard/overview');await wait();check('route/body mismatch refuses Admin',!any());
     await reset();document.querySelector('main').insertAdjacentHTML('beforeend','<span style="color:rgb(1,2,3)">Unknown</span>');await wait();check('unknown visible ink restores owner',!any());
     await reset('insights');check('Insights identity paints',painted(document.querySelector('main')));
+    {
+      // Report KPI value ("-" while there is no data) is brand-blue ink on a nested leaf.
+      const main=document.querySelector('main');main.insertAdjacentHTML('beforeend','<span data-test="Report-totalSessions-value" style="color:rgb(11, 54, 148)"><div><div id="kpiLeaf" style="color:rgb(11, 54, 148)">-</div></div></span>');await wait();
+      check('Insights KPI value leaf takes the accent ink and the page stays painted',document.querySelector('#kpiLeaf').getAttribute('data-cg-text')==='accent'&&painted(document.querySelector('main')));
+      document.querySelector('[data-test="Report-totalSessions-value"]').remove();await wait();
+    }
     const nav=document.querySelector('nav');nav.setAttribute('aria-label','Other');await wait();check('aria-label-only loss restores Insights',!any());nav.setAttribute('aria-label','Insights');await wait();check('aria-label restoration recovers Insights',any());
     const series=document.querySelector('.recharts-line-curve');check('semantic chart series stays native',getComputedStyle(series).stroke==='rgb(161, 75, 25)'&&series.getAttribute('stroke')==='#a14b19');
     menu();await wait();check('linked report menu paints',painted(document.querySelector('.MuiPopover-paper')));
@@ -154,6 +160,19 @@ document.querySelector('#run').addEventListener('click',async()=>{
     rt.mode('native');await wait();
     await reset('insights');const before=rt.qualification.length;const outside=document.createElement('div');document.body.append(outside);outside.textContent='External';await wait();check('unrelated DOM causes no qualification',rt.qualification.length===before);outside.remove();
     rt.mode('native');await wait();const idle=rt.qualification.length;document.querySelector('main').append(document.createTextNode('changed'));await wait();check('Original ignores mutation work',rt.qualification.length===idle&&!any());
+    {
+      // Admin Center after the 2026 refresh: pale-blue banner, a natively dark rail with ink-mapped list rows, and tinted pills.
+      await reset('admin');
+      const page=document.querySelector('.page');
+      page.insertAdjacentHTML('afterbegin','<div role="banner" id="adBanner" style="background-color:rgb(245, 249, 254)"><p class="MuiTypography-root" style="color:rgb(0, 0, 0)">Banner</p></div><span id="adPill" style="background-color:rgb(37, 37, 37);color:rgb(245, 249, 254)">Metrics</span>');
+      await wait();
+      check('Admin pale-blue banner is painted instead of staying a native island',document.querySelector('#adBanner').getAttribute('data-cg-slot')==='shell'&&document.querySelector('#adBanner p').getAttribute('data-cg-text')==='text'&&painted(document.querySelector('main')));
+      rt.mode('native');box.innerHTML=admin;document.querySelector('nav').setAttribute('style','background-color:rgb(37, 37, 37)');document.querySelectorAll('nav a').forEach(a=>a.setAttribute('style','color:rgb(255, 255, 255)'));
+      document.querySelector('nav').insertAdjacentHTML('beforeend','<div class="MuiListItem-button" role="button" style="color:rgba(0, 0, 0, 0.87);background-color:rgb(66, 66, 66)"><p class="MuiTypography-root" id="adLabel" style="color:rgb(255, 255, 255)">Assets</p></div>');
+      rt.route('/admincenter/users');rt.mode('dark');await wait();
+      check('Admin natively dark rail keeps its own ink and the page still paints',document.querySelector('#adLabel').getAttribute('data-cg-text')===null&&painted(document.querySelector('main')));
+      rt.mode('native');await wait();check('Original restores the refreshed Admin Center',!any());
+    }
     // Unified layout (new Cognigy UI): constructed from the structure and colours observed on the live app.
     {
       const W='rgb(255, 255, 255)',ink='rgb(17, 24, 39)',ink2='rgb(31, 41, 55)',sub='rgb(75, 85, 99)',line='rgb(229, 231, 235)';
@@ -205,22 +224,47 @@ document.querySelector('#run').addEventListener('click',async()=>{
       check('AI Agents empty state paints with a primary button',slotOf('[data-scope="ai-agents-v2-microfrontend"]')==='canvas'&&document.querySelector('h2').getAttribute('data-cg-text')==='text'&&document.querySelector('p').getAttribute('data-cg-text')==='secondary'&&slotOf('main a')==='primary'&&document.querySelector('main a').getAttribute('data-cg-text')==='on-button');
       mount('<div data-scope="x-microfrontend" style="background-color:'+W+'"><p style="color:rgb(1,2,3)">Unknown</p></div>','/project/a/b/endpoints-v2');await wait();
       check('unknown ink on a page-adapter route keeps its content native',!painted(document.querySelector('main'))&&slotOf('[data-slot="sidebar-inner"]')==='shell');
+      // Admin Center voice resources are project-resources micro-frontends under the admin route.
+      mount('<div data-scope="project-resources-microfrontend" style="background-color:'+W+'"><h1 style="color:'+ink2+'">Speech Providers</h1><p style="color:rgb(55, 65, 81)">These are global resources.</p><p id="vsub" style="color:'+sub+'">Sub</p></div>','/admincenter/resources/voice/speech');await wait();
+      check('Admin voice resource page paints',slotOf('[data-scope="project-resources-microfrontend"]')==='canvas'&&document.querySelector('main h1').getAttribute('data-cg-text')==='text'&&document.querySelector('main p').getAttribute('data-cg-text')==='text'&&document.querySelector('#vsub').getAttribute('data-cg-text')==='secondary');
+      mount('<div data-scope="project-resources-microfrontend" style="background-color:'+W+'"><p style="color:rgb(1,2,3)">Unknown</p></div>','/admincenter/resources/voice/telephony');await wait();
+      check('Admin voice page with unknown ink stays native',!painted(document.querySelector('main')));
+      mount('<div data-scope="project-resources-microfrontend" style="background-color:'+W+'"><p style="color:rgb(55, 65, 81)">x</p></div>','/admincenter/resources/voice/unknown');await wait();
+      check('unlisted Admin voice route stays native',!painted(document.querySelector('main')));
+      // The page's header micro-frontend mounts into the toolbar root after the shell is already painted.
+      mount('<div data-scope="ai-agents-v2-microfrontend" style="background-color:'+W+'"><h2 style="color:'+ink2+'">No AI Agents yet</h2></div>','/project/a/b/ai-agents-v2');await wait();
+      {const root=document.querySelector('#main-content-toolbar-root');root.replaceChildren();await wait();
+       root.insertAdjacentHTML('beforeend','<div data-scope="ai-agents-v2-microfrontend" style="background-color:'+W+'"><header style="background-color:'+W+'"><h1 style="color:'+ink2+'">AI Agents</h1><button id="uHdrSel" data-slot="select-trigger" style="background-color:'+W+';color:'+ink2+';border:1px solid '+line+'">Flow</button></header></div>');await wait();
+       check('late header micro-frontend in the toolbar root is painted',slotOf('#main-content-toolbar-root > [data-scope]')==='shell'&&slotOf('#main-content-toolbar-root header')==='shell'&&slotOf('#uHdrSel')==='c26-field'&&root.querySelector('h1').getAttribute('data-cg-text')==='text');}
+      // AI Assist onboarding is a full-screen modal dialog portal with a three-step stepper.
+      {const dlg=document.createElement('div');dlg.setAttribute('data-scope','platform-agent-microfrontend');dlg.setAttribute('role','dialog');dlg.setAttribute('aria-modal','true');dlg.setAttribute('style','background-color:'+W+';color:'+ink);
+       dlg.innerHTML='<div data-testid="onboarding-stepper"><div id="obStep" aria-hidden="true" style="background-color:rgb(243, 244, 246);color:rgb(107, 114, 128);border-radius:9999px;border:1px solid '+line+'">1</div><span style="color:'+sub+'">Draft your agent</span><div id="obBar" class="h-px" aria-hidden="true" style="background-color:'+line+'"></div></div><h1 style="color:'+ink2+'">Hi</h1>';
+       document.body.appendChild(dlg);rt.mode('native');rt.mode('dark');await wait();
+       check('AI Assist onboarding dialog paints its stepper',slotOf('[data-testid="onboarding-stepper"]')===''&&dlg.getAttribute('data-cg-slot')==='panel'&&document.querySelector('#obStep').getAttribute('data-cg-slot').split(' ').includes('c26-badge')&&document.querySelector('#obBar').getAttribute('data-cg-slot')==='c26-sep'&&dlg.querySelector('h1').getAttribute('data-cg-text')==='text');
+       dlg.remove();rt.mode('native');rt.mode('dark');await wait();}
+      // Flows wraps its title bar in a plain MUI div around the c26-foundation scope.
+      {const root=document.querySelector('#main-content-toolbar-root');root.replaceChildren();
+       root.insertAdjacentHTML('beforeend','<div id="flowsBar" style="background-color:'+W+'"><div data-scope="c26-foundation" style="background-color:'+W+'"><h1 style="color:'+ink2+'">Flows</h1></div></div>');rt.mode('native');rt.mode('dark');await wait();
+       check('plain-div wrapped title bar of the Flows page is painted',slotOf('#flowsBar')==='shell'&&root.querySelector('h1').getAttribute('data-cg-text')==='text');}
       mount(home,'/projects');rt.mode('dark');
       // Flow editor in the unified layout: old-style hooks with new components, colours and inks.
       const muted='rgb(107, 114, 128)',borderG='rgb(156, 163, 175)';
       const editor=(extraChart='',extraPanel='')=>'<div role="banner" style="background-color:'+W+'"><a id="flowChartEditorTabItem" href="#" style="color:rgb(11, 35, 61)">Chart</a></div>'
-        +'<div id="flowChartEditorTabContent"><div id="chart" class="chart" style="background-color:rgb(245, 249, 254)"><div id="chartContent" style="background-color:rgb(249, 250, 251)">'
+        +'<div id="flowChartEditorTabContent"><div id="chart" class="chart" style="background-color:rgb(245, 249, 254)"><div id="chartEditor" style="background-color:rgb(249, 250, 251)"><div id="chartContent" style="background-color:rgb(249, 250, 251)">'
         +'<svg style="position:absolute;width:100px;height:100px"><path style="fill:none;stroke:'+borderG+'"></path></svg>'
         +'<div class="chartNode" role="button"><div class="chartNode-normal" style="background-color:'+W+'"><p id="nodeLabelFor-x" class="MuiTypography-root" style="color:'+ink2+'">Node</p><div id="uInner" style="background-color:'+W+'"><p class="MuiTypography-root" style="color:'+muted+'">Detail</p></div></div></div>'
         +'<div class="chartNode" role="button"><div id="uMini" class="chartNode-mini" style="background-color:rgb(239, 251, 241)"><p class="MuiTypography-root" style="color:rgb(24, 99, 41)">Mini</p></div></div>'
-        +'<button id="uPlus" aria-label="Add node after node: A" style="background-color:'+W+';color:rgba(0, 0, 0, 0.54);border:1px solid '+muted+'">'+svg('rgba(0, 0, 0, 0.54)')+'</button>'+extraChart+'</div>'
+        +'<button id="uPlus" aria-label="Add node after node: A" style="background-color:'+W+';color:rgba(0, 0, 0, 0.54);border:1px solid '+muted+'">'+svg('rgba(0, 0, 0, 0.54)')+'</button>'+extraChart+'</div></div>'
+        +'<div><button id="uFlowSel" style="background-color:'+W+';color:'+ink2+';border:1px solid '+line+'">Flow</button></div>'
         +'<div id="uZoom" style="background-color:'+W+';border:1px solid '+line+'"><button aria-label="Zoom Out" style="background-color:transparent;color:'+ink2+'">'+svg(ink2)+'</button><p id="uZoomText" style="color:'+ink2+'">100%</p></div></div></div>'
         +'<div id="editSidebarWrapper" role="region" aria-labelledby="editSidebarTitle" data-test="EditSidebar" style="background-color:'+W+'"><h2 id="editSidebarTitle" class="MuiTypography-root" style="color:'+ink2+'">Edit Node</h2><p id="editSidebarSubtitle" style="color:'+muted+'">Flow Agent</p>'
         +'<label><span style="color:rgb(37, 37, 37)">Name</span><span id="uStar" class="MuiFormLabel-asterisk" aria-hidden="true" style="color:rgb(227, 41, 38)"> *</span></label>'
         +'<button id="uSel" type="button" role="combobox" data-slot="select-trigger" style="background-color:'+W+';color:'+ink+';border:1px solid '+line+'"><span style="color:'+ink+'">Choice</span></button>'
-        +'<input id="uIn" data-slot="input" aria-label="Value" style="background-color:'+W+';color:'+ink2+'">'+extraPanel+'</div>';
+        +'<input id="uIn" data-slot="input" aria-label="Value" style="background-color:'+W+';color:'+ink2+'"><button id="uAcc" type="button" aria-controls="uAccR" aria-expanded="true" data-state="open" style="background-color:transparent;color:'+ink2+'">Section</button><div id="uAccR" role="region"></div>'+extraPanel+'</div>';
       mount(editor(),'/project/a/b/flow/f/chart/c');await wait();
       check('flow editor chart takes the new canvas, connector, node and control colours',slotOf('#chartContent')==='canvas'&&slotOf('#chart')==='canvas'&&slotOf('#chartContent path')==='connector'&&slotOf('.chartNode-normal')==='node'&&slotOf('#uInner')==='c26-clear'&&slotOf('#uPlus')==='c26-plus'&&document.querySelector('#uPlus').getAttribute('data-cg-text')==='secondary');
+      check('an expanded accordion trigger in the Edit Node panel does not refuse the inspector',slotOf('#editSidebarWrapper')==='panel'&&document.querySelector('#uAcc').getAttribute('data-cg-text')==='text');
+      check('flow editor stage behind a panned chart and the flow selector are painted',slotOf('#chartEditor')==='canvas'&&slotOf('#uFlowSel').includes('c26-field'));
       check('flow editor toolbar, banner tab and node ink are readable',slotOf('#uZoom').includes('toolbar')&&slotOf('#uZoom').includes('c26-line')&&document.querySelector('#uZoomText').getAttribute('data-cg-text')==='text'&&document.querySelector('#uZoom svg').getAttribute('data-cg-text')==='icon'&&document.querySelector('#flowChartEditorTabItem').getAttribute('data-cg-text')==='text'&&slotOf('[role="banner"]')==='shell');
       check('native colour mini nodes keep their own surface and ink',!painted(document.querySelector('#uMini')));
       check('Edit Node panel maps subtitle, required mark and shadcn controls',slotOf('#editSidebarWrapper')==='panel'&&document.querySelector('#editSidebarSubtitle').getAttribute('data-cg-text')==='secondary'&&document.querySelector('#uStar').getAttribute('data-cg-text')==='error'&&slotOf('#uSel')==='c26-field'&&slotOf('#uIn')==='c26-field');
@@ -233,11 +277,20 @@ document.querySelector('#run').addEventListener('click',async()=>{
         +'<div role="tablist" data-variant="contained" style="background-color:rgb(243, 244, 246)"><button id="uTab" role="tab" data-state="active" style="background-color:'+W+';color:'+ink+'">Agents<span id="uPill" style="background-color:rgb(236, 245, 254);color:rgb(11, 35, 61);border-radius:9999px">3</span></button></div>'
         +'<table><thead style="background-color:'+W+'"><tr><th id="uTh" style="background-color:rgb(229, 231, 235)"><button data-slot="button" style="color:'+ink2+';background-color:transparent">Name</button></th></tr></thead>'
         +'<tbody><tr id="uTr" style="background-color:transparent"><td style="background-color:'+W+'"><span id="uOk" data-slot="badge" style="background-color:rgb(239, 251, 241);color:rgb(24, 99, 41)">Ok</span><span id="uSolid" data-slot="badge" style="background-color:rgb(18, 107, 206);color:'+W+'">9</span></td></tr></tbody></table>'
+        +'<div id="uTile" style="background-color:rgb(236, 245, 254)"><svg style="color:rgb(18, 107, 206)"></svg></div><table><thead id="uThead" style="background-color:oklab(0.96695 -0.000229478 -0.00284159 / 0.8)"><tr><th id="uThT" style="color:rgb(17, 24, 39)">Head</th></tr></thead></table><div id="uRo" style="background-color:rgb(243, 244, 246);border:1px solid rgb(209, 213, 219)"><span id="uRoT" style="color:rgb(75, 85, 99)">OpenAI</span></div><button id="uDisSel" type="button" role="combobox" data-slot="select-trigger" disabled style="background-color:'+W+';color:'+ink+';border:1px solid '+line+';opacity:.5"><span id="uDisSelT" style="color:'+ink+'">Choose</span></button><div id="uSkel" style="background-color:rgb(243, 244, 246);height:18px"></div><div id="uSkel2" style="background-color:rgb(229, 231, 235);height:32px"></div><div id="uTile2" style="background-color:rgb(229, 242, 255)"><svg style="color:rgb(18, 107, 206)"></svg></div><button id="uDis2" data-slot="button" disabled style="background-color:transparent;color:rgb(11, 35, 61)">Save</button><button id="uDis" data-slot="tooltip-trigger" aria-disabled="true" style="background-color:transparent;color:'+ink+';opacity:.4">Upload</button><a id="uRowA" role="link" href="#" style="background-color:'+W+';color:'+ink2+'">Row</a>'
         +'<div id="uTint" style="background-color:oklab(0.96695 -0.000229478 -0.00284159 / 0.5)"><div id="uHint" style="color:'+muted+'">hint</div></div>'
         +'<input id="uBare" aria-label="Bare" style="background-color:'+W+';color:'+ink2+';border:1px solid '+line+'"></div>';
+      {const extPage='<div id="extPage"><div role="banner" data-test="AgentExtensionsHeader"><h1 id="genericHeaderId" class="MuiTypography-root MuiTypography-body1" style="color:rgb(18, 107, 206)">Extensions</h1></div><div id="mainContent"><div id="xPar" style="background-color:'+W+'"><a id="installedExtensionCard-1" style="background-color:transparent;color:rgb(0, 0, 238)"><p id="xT" class="MuiTypography-root" style="color:rgb(37, 37, 37)">Name</p><p id="xD" class="MuiTypography-root" style="color:rgb(58, 57, 74)">Description</p><p id="xA" class="MuiTypography-root" style="color:rgba(18, 107, 206, 0.8)">by us</p><span id="installedExtensionCardVersionNumberId-1" style="color:rgb(0, 0, 238)">1.0</span></a></div></div></div>';
+      mount(extPage,'/project/a/b/extensions');await wait();
+      check('Extensions page cards with the refreshed ink are painted, not refused',slotOf('#extPage')==='canvas'&&document.querySelector('#xD').getAttribute('data-cg-text')==='secondary'&&document.querySelector('#xA').getAttribute('data-cg-text')==='accent');}
       mount(moduleMain,'/project/a/b/locales');
       box.querySelector('[data-slot="sidebar-content"]').insertAdjacentHTML('beforeend','<a data-slot="sidebar-menu-sub-button" data-active="true" href="#" style="background-color:rgb(229, 242, 255);color:rgb(11, 35, 61)"><span style="color:rgb(11, 35, 61)">Flows</span><span id="uNew" data-slot="status-badge" style="background-color:rgb(229, 242, 255);color:rgb(18, 107, 206);border:1px solid rgb(18, 107, 206)">New</span></a>');
       await wait();
+      check('translucent light table head is painted and its ink mapped',slotOf('#uThead')==='c26-head'&&document.querySelector('#uThT').getAttribute('data-cg-text')==='text');
+      check('read-only grey value box is a field with readable ink',slotOf('#uRo').includes('c26-field')&&document.querySelector('#uRoT').getAttribute('data-cg-text')==='secondary');
+      check('disabled select, skeleton bar and disabled-attribute button are painted',slotOf('#uDisSel').includes('c26-field')&&document.querySelector('#uDisSelT').getAttribute('data-cg-text')==='text'&&slotOf('#uSkel')==='c26-sep'&&slotOf('#uSkel2')==='c26-sep'&&slotOf('#uTile2')==='c26-badge'&&document.querySelector('#uDis2').getAttribute('data-cg-text')==='text');
+      check('a disabled shadcn button with no surface gets readable ink',document.querySelector('#uDis').getAttribute('data-cg-text')==='text');
+      check('icon tile and a white link row are painted dark',slotOf('#uTile')==='c26-badge'&&slotOf('#uRowA').includes('c26-row')&&getComputedStyle(document.querySelector('#uRowA')).backgroundColor!==W);
       check('module page repaints pills, badges, tabs, header cells, tints and bare inputs',slotOf('#uPill')==='c26-badge'&&document.querySelector('#uPill').getAttribute('data-cg-text')==='text'&&slotOf('#uOk')==='c26-badge-ok'&&document.querySelector('#uOk').getAttribute('data-cg-text')==='success'&&slotOf('#uSolid')==='primary'&&slotOf('#uTh').includes('c26-head')&&slotOf('[role="tablist"]')==='c26-head'&&slotOf('#uTab')==='c26-selected'&&slotOf('#uTint')==='c26-head'&&document.querySelector('#uHint').getAttribute('data-cg-text')==='secondary'&&slotOf('#uBare').includes('c26-field')&&slotOf('#uTr').includes('c26-row'));
       check('sidebar sub-items and their New badge are painted',slotOf('[data-slot="sidebar-menu-sub-button"]')==='c26-nav'&&slotOf('#uNew')==='c26-badge'&&slotOf('[data-slot="sidebar-inner"]')==='shell');
       box.querySelector('#app-container').insertAdjacentHTML('beforeend','<div data-scope="c26-foundation" style="background-color:'+W+'"><form><div id="editSidebarWrapper" role="region" aria-labelledby="editSidebarTitle" data-test="EditSidebar" style="background-color:'+W+';border-left:1px solid '+line+'"><h1 id="editSidebarTitle" style="color:'+ink2+'">New item</h1><label style="color:'+ink2+'"><span style="color:'+ink2+'">Name</span><span id="uAst" style="color:rgb(227, 41, 38)">*</span></label><input id="uPanelIn" data-slot="input" style="background-color:'+W+';color:'+ink2+';border:1px solid '+line+'"><button data-slot="button" data-variant="outline" type="button" style="color:rgb(11, 35, 61);background-color:transparent;border:1px solid '+line+'">Cancel</button></div></form></div>');
@@ -247,9 +300,10 @@ document.querySelector('#run').addEventListener('click',async()=>{
       mount(home,'/projects');rt.mode('dark');
       // Radix dialog (confirmation) with a destructive button.
       mount(moduleMain,'/project/a/b/locales');
-      box.querySelector('#app-container').insertAdjacentHTML('beforeend','<div id="uHost" data-scope="c26-foundation" style="background-color:'+W+'"><div><div data-slot="dialog-overlay" style="background-color:rgba(0, 0, 0, 0.5)"></div><div id="uDlg" role="dialog" data-slot="dialog-content" style="background-color:'+W+';border:1px solid '+line+'"><h2 id="uDlgTitle" style="color:rgb(0, 0, 0)">Delete Confirmation</h2><p style="color:'+ink2+'">Sure?</p><div data-slot="dialog-footer"><button data-slot="button" style="color:rgb(11, 35, 61);background-color:transparent;border:1px solid '+line+'">Cancel</button><button id="uDanger" data-slot="button" style="background-color:rgb(227, 41, 38);color:'+W+'">Confirm</button></div></div></div></div>');
+      box.querySelector('#app-container').insertAdjacentHTML('beforeend','<div id="uHost" data-scope="c26-foundation" style="background-color:'+W+'"><div><div data-slot="dialog-overlay" style="background-color:rgba(0, 0, 0, 0.5)"></div><div id="uDlg" role="dialog" data-slot="dialog-content" style="background-color:'+W+';border:1px solid '+line+'"><h2 id="uDlgTitle" style="color:rgb(0, 0, 0)">Delete Confirmation</h2><p style="color:'+ink2+'">Sure?</p><span id="uDim" style="color:rgb(105, 105, 105)">Details</span><div id="uFaint" style="background-color:oklab(0.536 -0.04 -0.17 / 0.03)"><h2 id="uFaintT" style="color:rgb(0, 0, 0)">Recommended</h2></div><div data-slot="dialog-footer"><button data-slot="button" style="color:rgb(11, 35, 61);background-color:transparent;border:1px solid '+line+'">Cancel</button><button id="uDanger" data-slot="button" style="background-color:rgb(227, 41, 38);color:'+W+'">Confirm</button></div></div></div></div>');
       await wait();
       check('confirmation dialog is painted with a dark destructive button and owner routing',slotOf('#uDlg').includes('overlay')&&slotOf('#uDlg').includes('c26-line')&&document.querySelector('#uDlgTitle').getAttribute('data-cg-text')==='text'&&slotOf('#uDanger')==='c26-badge-err'&&document.querySelector('#uDanger').getAttribute('data-cg-text')==='on-button'&&document.querySelector('#uHost').getAttribute('data-cg-owner')==='global'&&!document.querySelector('[data-slot="dialog-overlay"]').hasAttribute('data-cg-slot'));
+      check('text on a barely visible native tint does not refuse the dialog',slotOf('#uDlg').includes('overlay')&&document.querySelector('#uFaintT').getAttribute('data-cg-text')==='text'&&document.querySelector('#uDim').getAttribute('data-cg-text')==='secondary');
       rt.mode('native');await wait();check('Original restores the dialog',!any());
       mount(home,'/projects');rt.mode('dark');
       const popover=(extra='')=>box.insertAdjacentHTML('beforeend','<div data-radix-popper-content-wrapper=""><div data-slot="popover-content" role="dialog" style="background-color:'+W+';border:1px solid rgb(209, 213, 219)"><div style="color:rgb(107, 114, 128)">Projects</div><input aria-label="Search" style="background-color:'+W+';color:'+ink2+';border:1px solid rgb(209, 213, 219)"><button type="button" style="color:'+ink+';background-color:transparent"><span style="color:'+ink+'">All</span></button><button type="button" aria-current="true" style="background-color:rgb(210, 231, 254);color:'+ink2+'"><span style="color:'+ink2+'">Current</span></button>'+extra+'</div></div>');
@@ -258,6 +312,26 @@ document.querySelector('#run').addEventListener('click',async()=>{
       document.querySelector('[data-radix-popper-content-wrapper]').remove();popover('<span style="color:rgb(1,2,3)">Unknown</span>');await wait();
       check('unknown popover ink refuses only the portal',!painted(document.querySelector('[data-slot="popover-content"]'))&&slotOf('[data-slot="sidebar-inner"]')==='shell');
       rt.mode('native');await wait();check('Original restores shell and portal',!any());
+      // Lazily mounted modules park an invisible, inert loading shell; only a visible unknown ink may refuse.
+      const loadingMain=park=>'<div data-scope="c26-foundation" style="background-color:'+W+'"><div role="status" aria-label="Loading"></div></div><div'+(park?' aria-hidden="true" inert="" style="opacity:0;position:absolute"':'')+'><output style="color:rgb(0, 0, 0)">Loading...</output></div>';
+      mount(loadingMain(true),'/project/a/b/locales');await wait();
+      check('parked inert loading shell does not refuse the module page',slotOf('main [data-scope="c26-foundation"]')==='c26-clear'&&slotOf('[data-slot="sidebar-inner"]')==='shell');
+      mount(loadingMain(false),'/project/a/b/locales');await wait();
+      check('visible unknown loading ink still refuses the module page',!painted(document.querySelector('main [data-scope="c26-foundation"]'))&&slotOf('[data-slot="sidebar-inner"]')==='shell');
+      // Sidebar triggers and table cells must not turn light on native hover.
+      const members='<div data-scope="c26-foundation" style="background-color:'+W+'"><table data-slot="table"><tbody><tr data-slot="table-row" style="background-color:'+W+';border-bottom:1px solid '+line+'"><td id="uCell" data-slot="table-cell"><span style="color:'+ink2+'">Member</span></td></tr></tbody></table></div>';
+      mount(members,'/project/a/b/members');await wait();
+      check('sidebar project trigger takes the hover-aware nav slot',slotOf('[data-slot="popover-trigger"][data-sidebar="menu-button"]')==='c26-nav');
+      check('transparent table cells are cleared so row hover shows through',slotOf('#uCell')==='c26-clear'&&slotOf('tr[data-slot="table-row"]').includes('c26-row'));
+      // Route exit and Dark/Original toggling restore and repaint exactly.
+      const marks=()=>document.querySelectorAll('[data-cg-slot],[data-cg-text],[data-cg-owner]').length;
+      const first=marks();
+      rt.route('/login');await wait();check('leaving a project route restores the page',!any());
+      rt.route('/project/a/b/members');await wait();check('returning to the project route repaints identically',marks()===first);
+      rt.mode('native');await wait();check('Original after route round trip leaves no markers',!any()&&marks()===0);
+      rt.mode('dark');await wait();check('Dark after Original repaints identically',marks()===first);
+      rt.mode('native');await wait();rt.mode('dark');await wait();rt.mode('native');await wait();check('rapid mode toggles end clean',!any()&&marks()===0);
+      rt.mode('dark');
     }
   } catch(error){results.push({name:'workspace exception',pass:false,error:String(error)});}
   document.querySelector('#results').textContent=JSON.stringify({boundary:'constructed DOM; actual adapter/controller; Chrome and route doubles',passed:results.filter(x=>x.pass).length,total:results.length,results},null,2);

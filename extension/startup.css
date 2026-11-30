@@ -1,3 +1,5 @@
+/* Declared first so theme paint outranks the app's own layered !important rules. */
+@layer cg-dark;
 /* Only the application canvas: no hiding, geometry, text or media changes. */
 @media (forced-colors: none) {
   html[data-cg-startup="dark"],html[data-cg-startup="dark"] body,
