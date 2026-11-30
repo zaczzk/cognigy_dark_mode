@@ -602,7 +602,8 @@
         for(const button of main.querySelectorAll('[role="columnheader"] > button.MuiButton-textPrimary.Mui-disabled:disabled')) {
           const label=unique(button,':scope > span.MuiButton-label');
           if(!label||label.childElementCount||button.closest(PROTECTED)||
-            [button,label].some(e=>e.style.getPropertyPriority('color')||getComputedStyle(e).backgroundImage!=='none'||paintValue(e,'backgroundColor')!==TRANSPARENT||paintValue(e,'color')!=='rgb(11, 54, 148)'))continue;
+            // Cognigy navy, or the refreshed primary blue of the unified layout.
+            [button,label].some(e=>e.style.getPropertyPriority('color')||getComputedStyle(e).backgroundImage!=='none'||paintValue(e,'backgroundColor')!==TRANSPARENT||!['rgb(11, 54, 148)','rgb(18, 107, 206)'].includes(paintValue(e,'color'))))continue;
           plan(button,'data-cg-text','secondary');plan(label,'data-cg-text','secondary');
         }
       }
