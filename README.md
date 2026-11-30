@@ -32,7 +32,7 @@ It starts in **System** mode, so Cognigy follows your computer's light or dark s
 | **Dark** | Always dark. |
 | **Original** | Cognigy's normal colours. |
 
-**Higher contrast** makes text, icons and borders stand out more. Pause or remove saved sites under **Your applications**.
+**Higher contrast** makes text, icons and borders stand out more. It is one setting for all sites. Pause or remove saved sites in the popup's **Saved sites** view (headed **Your applications**).
 
 ![Extension popup](docs/images/popup-paper.png)
 
@@ -54,7 +54,9 @@ Dark mode on Cognigy's unified layout. Names, emails and project titles are repl
 
 Flows, AI Agents, Knowledge, Simulator, Trainer, settings, Admin Center, Insights and the project list. Only `/projects`, `/project/…`, `/admincenter` and `/insights` pages are recoloured. Anything not yet themed keeps Cognigy's normal colours.
 
-Cognigy's November 2026 unified layout (the new sidebar shell, module pages, create panels, dialogs, flow editor, AI Agent builder and chat panels) is covered by the `c26-page` family. Admin voice and telephony pages stay original by design.
+Cognigy's November 2026 unified layout is covered too: the sidebar shell and top bar, module pages (`c26-page` family), dialogs, popovers and menus (`global`), and the interaction and AI Assist chat panels (`chat`). Admin voice and telephony pages, Monaco editor content, and images and avatars stay original by design.
+
+Colour only: layout, type, spacing, shadows and motion are never touched, and Original restores the page exactly.
 
 Still a preview. See the [known gaps](docs/COVERAGE.md).
 
@@ -65,7 +67,9 @@ Still a preview. See the [known gaps](docs/COVERAGE.md).
 | No toolbar icon | Click the puzzle-piece menu and pin **(Unofficial) Cognigy Dark Mode**. |
 | **Reload this page to connect** | Reload the Cognigy tab. |
 | Light page in **System** mode | Your computer is set to light. Choose **Dark**. |
-| **Dark · some areas kept original** | Normal. A few parts aren't themed yet. |
+| **Dark · some areas kept original** | Normal on project and workspace pages. It does not mean anything is light. |
+| **System colours active** | Windows high-contrast or forced-colours mode is on. The theme stays off so Chrome's own colours apply. |
+| **Page not supported** | The page is outside the themed routes, or Chrome is too old (needs 120+). |
 | Something is still white in **Dark** | [Report it](https://github.com/zaczzk/cognigy_dark_mode/issues) with the version and steps. Leave out private data. |
 | Can't turn on Developer mode | Your organisation's Chrome policy blocks it. Ask your IT team. |
 
@@ -86,9 +90,11 @@ node tests/browser/build.cjs
 node tests/browser/run-headless.cjs
 ```
 
+The headless run covers the control and adapter contracts, the unified-layout workspace contracts and synthetic performance contracts (marker writes per pass stay bounded; timings are advisory only).
+
 To run from source, load the repo's `extension/` folder as above. CI tests every PR and `main`. Tagged releases publish a zip with SHA-256 checksums.
 
-**Rules:** change colours only, keep Original identical to stock Cognigy, no image filters, no new permissions or network calls.
+**Rules:** change colours only, keep Original identical to stock Cognigy, no image filters, no new permissions or network calls. Theme paint lives in the `cg-dark` CSS layer and is keyed only on `data-cg-*` markers.
 
 [Contributor guide](CONTRIBUTING.md) · [Architecture](docs/ARCHITECTURE.md) · [Agent instructions](AGENTS.md)
 
