@@ -784,7 +784,7 @@
         const planned=new Set(),cleared=new Set();
         const paint=(el,kind,allowed=LIGHT)=>{if(surface(el,kind,allowed)){planned.add(el);return true;}return false;};
         // Native tinted pills and badges are repainted with dark tints so their ink never sits on a light chip.
-        const BADGES={'rgb(229, 242, 255)':['c26-badge','text'],'rgb(236, 245, 254)':['c26-badge','text'],'rgb(238, 240, 251)':['c26-badge','text'],'rgb(243, 244, 246)':['c26-badge','text'],'rgb(229, 231, 235)':['c26-badge','text'],'rgb(239, 251, 241)':['c26-badge-ok','success'],'oklch(0.982 0.018 155.826)':['c26-badge-ok','success'],'rgb(255, 246, 224)':['c26-badge-warn','warning'],'oklch(0.987 0.022 95.277)':['c26-badge-warn','warning'],'rgb(199, 208, 248)':['c26-badge','accent'],'rgb(255, 255, 255)':['c26-clear',null],'rgb(227, 41, 38)':['c26-badge-err','on-button'],'rgb(18, 107, 206)':['primary','on-button']};
+        const BADGES={'rgb(229, 242, 255)':['c26-badge','text'],'rgb(236, 245, 254)':['c26-badge','text'],'rgb(238, 240, 251)':['c26-badge','text'],'rgb(243, 244, 246)':['c26-badge','text'],'rgb(229, 231, 235)':['c26-badge','text'],'rgb(239, 251, 241)':['c26-badge-ok','success'],'oklch(0.982 0.018 155.826)':['c26-badge-ok','success'],'rgb(255, 246, 224)':['c26-badge-warn','warning'],'oklch(0.987 0.022 95.277)':['c26-badge-warn','warning'],'rgb(255, 239, 230)':['c26-badge-warn','warning'],'rgb(199, 208, 248)':['c26-badge','accent'],'rgb(255, 255, 255)':['c26-clear',null],'rgb(227, 41, 38)':['c26-badge-err','on-button'],'rgb(18, 107, 206)':['primary','on-button']};
         const ownText=e=>Array.from(e.childNodes).some(n=>n.nodeType===3&&n.length);
         // Semi-transparent light fills (muted panels) still read as a light surface under dark ink.
         const lightTint=bg=>{
@@ -843,6 +843,8 @@
         const LINES=['rgb(229, 231, 235)','rgb(209, 213, 219)'];
         // strict: supplement older-style families, touching only elements of the shared components that the
         // older code has not already slotted.
+        // Small neutral grey circles that only frame an icon (project card glyphs).
+        const greyGlyph=e=>{const bg=paintValue(e,'backgroundColor');return bg==='rgb(243, 244, 246)'&&e.matches('span,div')&&parseFloat(getComputedStyle(e).borderTopLeftRadius)>=999&&parseFloat(getComputedStyle(e).height)<=48&&!e.textContent.trim()&&!!e.querySelector('svg')&&!e.querySelector('img,canvas,video')&&paint(e,'node',[bg]);};
         const c26Surfaces=(region,strict=false)=>{
           for(const e of all(region,'*')) {
             if(e.closest('svg'))continue;
@@ -851,6 +853,7 @@
             if(badge(e)){}
             // Pale accent tiles that only frame an icon (empty states, avatars, step markers).
             else if(['rgb(236, 245, 254)','rgb(229, 242, 255)'].includes(bg)&&e.tagName==='DIV'&&!e.textContent.trim()&&e.querySelector('svg')&&!e.querySelector('img,canvas,video')&&paint(e,'c26-badge',[bg])){}
+            else if(greyGlyph(e)){}
             // The pale red tile framing the warning icon of a delete confirmation.
             else if(bg==='rgb(253, 234, 234)'&&e.tagName==='DIV'&&!e.textContent.trim()&&e.querySelector('svg')&&!e.querySelector('img,canvas,video')&&paint(e,'c26-tile-err',[bg])){}
             else if(e.matches('[data-slot="card"]')&&light)paint(e,'panel',[...LIGHT,'rgb(249, 250, 251)']);
@@ -949,6 +952,9 @@
             all(pageScope,'[data-slot="button"]').forEach(e=>paint(e,'c26-nav',HOVER));
             all(pageScope,'ul[aria-label="All projects"] > li,[data-slot="card-content"] ul > li > a').forEach(e=>paint(e,'c26-row',HOVER));
             all(pageScope,':scope > div > a[href="#mainContent"]').forEach(e=>paint(e,'panel'));
+            // Card badges and glyph circles take the same dark tints as on module pages.
+            all(pageScope,'[data-slot$="badge"]').forEach(badge);
+            all(pageScope,'[data-slot="card"] span:not([data-slot]),[data-slot="card"] div:not([data-slot])').forEach(greyGlyph);
             walk(pageScope);
           } else rejected.add(family);
         }
