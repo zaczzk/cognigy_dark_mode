@@ -552,6 +552,12 @@ document.querySelector('#run').addEventListener('click',async()=>{
          check('agent knowledge: a grey avatar fallback takes the dark badge tint with mapped ink',pageOk()&&has('#t13Av','c26-badge')&&tx13('#t13Av')==='text');report({av:slotOf('#t13Av')});
          mount(av('rgb(200, 200, 200)'),'/project/a/b/ai-agents-v2/x/knowledge');await wait();
          check('agent knowledge: an avatar fallback on an unlisted grey stays a native chip while the page paints',pageOk()&&bare('#t13Av'));report();}
+        // Live (agent Advanced): "Open Flow" is a disabled secondary button on a pale accent fill at reduced opacity.
+        {const of=bg=>mod('<button id="t13Of" type="button" data-slot="button" data-variant="secondary" disabled style="background-color:'+bg+';color:rgb(11, 35, 61);opacity:0.4">'+svg('rgb(11, 35, 61)')+'Open Flow</button>');
+         mount(of('rgb(229, 242, 255)'),'/project/a/b/ai-agents-v2/x/advanced');await wait();
+         check('agent advanced: a disabled pale secondary button takes the selected fill with readable ink',pageOk()&&has('#t13Of','c26-selected')&&tx13('#t13Of')==='text'&&tx13('#t13Of svg')==='icon');report({of:slotOf('#t13Of')});
+         mount(of('rgb(200, 200, 200)'),'/project/a/b/ai-agents-v2/x/advanced');await wait();
+         check('agent advanced: a disabled secondary button on an unlisted fill stays native',pageOk()&&bare('#t13Of'));report();}
         // Live (agent Configuration): the brand persona picker lists radio rows; the checked one sits on a pale accent fill.
         {const per=bg=>box.insertAdjacentHTML('beforeend','<div data-radix-popper-content-wrapper=""><div id="t13Per" role="dialog" data-slot="popover-content" style="background-color:'+W+';border:1px solid '+line+'"><div data-testid="persona-select-options"><div id="t13PerA" style="background-color:'+bg+'"><label><input type="radio" name="p" checked><div><span id="t13PerAT" style="color:'+ink2+'">NiCE</span><span style="color:rgb(107, 114, 128)">You represent the given brand.</span></div></label></div><div id="t13PerB" style="background-color:transparent"><label><input type="radio" name="p"><div><span style="color:'+ink2+'">Other</span></div></label></div></div></div></div>');
          mount(home,'/projects');await wait();per('rgb(229, 242, 255)');await wait();

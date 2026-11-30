@@ -834,7 +834,10 @@
           // The interaction panel's empty "Select Agent or Flow" picker and its "Info" tab are disabled buttons with no data-slot;
           // locked sidebar entries (Proactive) are disabled sub-button links.
           for(const b of root.querySelectorAll('button[aria-disabled="true"][data-slot],a[aria-disabled="true"][data-slot="sidebar-menu-sub-button"],button[disabled][data-slot],button[disabled][role="combobox"][aria-haspopup="listbox"],button[disabled][role="tab"]')) {
-            if(b.closest(PROTECTED)||paintValue(b,'backgroundColor')!==TRANSPARENT||getComputedStyle(b).backgroundImage!=='none')continue;
+            // A disabled secondary button (agent Advanced "Open Flow") keeps its pale accent fill; it takes the dark selected fill.
+            const pale=b.matches('button[data-variant="secondary"]')&&['rgb(229, 242, 255)','rgb(236, 245, 254)'].includes(paintValue(b,'backgroundColor'))&&getComputedStyle(b).backgroundImage==='none';
+            if(b.closest(PROTECTED)||!pale&&(paintValue(b,'backgroundColor')!==TRANSPARENT||getComputedStyle(b).backgroundImage!=='none'))continue;
+            if(pale){plan(b,'data-cg-slot','c26-selected');planned.add(b);}
             // Its light outline (a disabled chooser tile) would glare on the dark page too.
             const st=getComputedStyle(b);
             if(['Top','Right','Bottom','Left'].some(side=>parseFloat(st['border'+side+'Width'])>0&&LINES.includes(paintValue(b,'border'+side+'Color'))))plan(b,'data-cg-slot','c26-line');
