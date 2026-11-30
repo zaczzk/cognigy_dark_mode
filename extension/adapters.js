@@ -948,6 +948,8 @@
             else if(e.matches('[data-slot="panel-root"]')&&getComputedStyle(e).backgroundImage.startsWith('radial-gradient')) {
               slot(e,'c26-nogradient');planned.add(e);
             }
+            // A checkbox list row (Packaging "Select resources to export") is a label that takes a near-white hover fill.
+            else if(e.matches('label:has(> button[role="checkbox"])')&&HOVER.includes(bg)&&paint(e,'c26-row',HOVER)){}
             // A table row hovered on neutral-100 (it stays hovered while its row menu is open and the page requalifies).
             else if(e.matches('tr[data-slot="table-row"],[role="row"]')&&bg==='rgb(229, 231, 235)'&&paint(e,'c26-row',[bg])){}
             else if(e.matches('button,[role="tab"],[role="radio"],a[role="link"],[role="row"] a,tr,[role="row"]')&&(light||HOVER.includes(bg))) {
