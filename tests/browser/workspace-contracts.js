@@ -716,7 +716,10 @@ document.querySelector('#run').addEventListener('click',async()=>{
          mount(editor(teal('rgb(0, 128, 112)')),'/project/a/b/flow/f/chart/c');await wait();
          check('flow chart Code node: the pale teal icon tile takes the dark teal tint with teal glyph ink',has('#t20Tile','c26-tint-teal')&&tx13('#t20Tile svg')==='teal'&&slotOf('#chartContent')==='canvas');report({tile:slotOf('#t20Tile')});
          mount(editor(teal('rgb(1, 2, 3)')),'/project/a/b/flow/f/chart/c');await wait();
-         check('flow chart Code node: a teal tile with an unlisted glyph ink stays native',slotOf('#t20Tile')===''&&slotOf('#chartContent')==='canvas');report();}
+         check('flow chart Code node: a teal tile with an unlisted glyph ink stays native',slotOf('#t20Tile')===''&&slotOf('#chartContent')==='canvas');report();
+         // HTTP Request (Service): a pale pink tile with a magenta glyph.
+         mount(editor(teal('rgb(183, 51, 122)').replace('rgb(230, 251, 248)','rgb(251, 230, 242)')),'/project/a/b/flow/f/chart/c');await wait();
+         check('flow chart HTTP Request node: the pale pink icon tile takes the dark pink tint with pink glyph ink',has('#t20Tile','c26-tint-pink')&&tx13('#t20Tile svg')==='pink');report({tile:slotOf('#t20Tile')});}
         // Live (flow Settings > Configuration): a sticky white action bar with disabled Cancel / Save, and a disabled Locale Settings tab.
         {const fs=(barBg,cancelInk)=>'<div id="flowSettingsTabContent" role="main" style="background-color:'+W+'"><div id="flowSettingsConfigurationTabContent" role="tabpanel">'
            +'<div role="tablist" data-slot="tabs-list" style="background-color:transparent"><button role="tab" data-slot="tabs-trigger" data-state="active" style="background-color:rgb(18, 107, 206);color:'+W+'">Configuration</button><button id="t18Tab" role="tab" data-slot="tabs-trigger" data-state="inactive" disabled style="background-color:transparent;color:rgba(11, 35, 61, 0.5)">Locale Settings</button></div>'

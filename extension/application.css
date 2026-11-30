@@ -198,6 +198,8 @@
 :root[data-cg-palette="graphite-v3"] [data-cg-text="violet"]{color:var(--cg-violet)!important}
 :root[data-cg-palette="graphite-v3"] [data-cg-slot~="c26-tint-teal"]{background-color:rgb(20 58 55)!important}
 :root[data-cg-palette="graphite-v3"] [data-cg-text="teal"]{color:var(--cg-teal)!important}
+:root[data-cg-palette="graphite-v3"] [data-cg-slot~="c26-tint-pink"]{background-color:rgb(66 30 52)!important}
+:root[data-cg-palette="graphite-v3"] [data-cg-text="pink"]{color:var(--cg-pink)!important}
 :root[data-cg-palette="graphite-v3"] [data-cg-slot~="c26-tint-line"]{border-top-color:currentColor!important;border-right-color:currentColor!important;border-bottom-color:currentColor!important;border-left-color:currentColor!important}
 :root[data-cg-palette="graphite-v3"] [data-cg-slot~="c26-nogradient"]{background-image:none!important;background-color:var(--cg-panel)!important}
 /* Interaction states of the unified layout. Colour only: hover and active fills, focus-ring colour, validation. */
