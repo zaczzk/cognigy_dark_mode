@@ -362,6 +362,9 @@ document.querySelector('#run').addEventListener('click',async()=>{
       mount('<div data-scope="project-resources-microfrontend" style="background-color:'+W+'"><p style="color:rgb(55, 65, 81)">x</p></div>','/admincenter/resources/voice/unknown');await wait();
       check('unlisted Admin voice route stays native',!painted(document.querySelector('main')));
       mount('<div data-scope="project-resources-microfrontend" style="background-color:'+W+'"><h1 style="color:'+ink2+'">Add speech provider</h1><p style="color:rgb(55, 65, 81)">Provider</p></div>','/admincenter/resources/voice/speech/new');await wait();
+      mount('<div data-scope="project-resources-microfrontend" style="background-color:'+W+'"><h1 style="color:'+ink2+'">Edit carrier</h1></div>','/admincenter/resources/voice/telephony/6b0e09ef5c97e9eb54d6cbee/edit');await wait();
+      check('Admin Edit carrier form paints',slotOf('[data-scope="project-resources-microfrontend"]')==='canvas'&&document.querySelector('main h1').getAttribute('data-cg-text')==='text');
+      mount('<div data-scope="project-resources-microfrontend" style="background-color:'+W+'"><h1 style="color:'+ink2+'">Add speech provider</h1><p style="color:rgb(55, 65, 81)">Provider</p></div>','/admincenter/resources/voice/speech/new');await wait();
       check('Admin Add speech provider form paints',slotOf('[data-scope="project-resources-microfrontend"]')==='canvas'&&document.querySelector('main h1').getAttribute('data-cg-text')==='text');
       mount('<div data-scope="project-resources-microfrontend" style="background-color:'+W+'"><p style="color:rgb(55, 65, 81)">x</p></div>','/admincenter/resources/voice/speech/new/extra');await wait();
       check('deeper Admin voice route stays native',!painted(document.querySelector('main')));

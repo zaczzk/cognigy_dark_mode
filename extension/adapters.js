@@ -313,8 +313,8 @@
     const adminRoute=/^\/admincenter\/(?:dashboard|users|user\/[^/]+|auditevents(?:\/[^/]+)?|resources\/global-(?:llms|connections|llm\/[^/]+|connection\/[^/]+)|opscenter\/(?:overview|voice|endpoints|flows|handover-provider)\/(?:metrics|alerts|errors)(?:\/[^/]+)?)\/?$/.test(loc.pathname);
     const insightsRoute=/^\/insights\/[^/]+\/(?:dashboard\/(?:overview|business|engagement|liveAgent|goals|nlu)|transcript-explorer(?:\/[^/]+)?|conversation-analyzer\/(?:configuration|analysis\/(?:intent-discovery|basic-analysis|custom-evaluation)))\/?$/.test(loc.pathname);
     const indexRoute=/^\/projects\/?$/.test(loc.pathname);
-    // The voice list pages plus their create (/new) and edit (/<id>) forms.
-    const voiceAdminRoute=/^\/admincenter\/resources\/voice\/(?:speech|telephony(?:\/(?:outbound-call-routing|recordings))?)(?:\/(?:new|[0-9a-f]{24}))?\/?$/.test(loc.pathname);
+    // The voice list pages plus their create (/new) and edit (/<id>, /<id>/edit) forms.
+    const voiceAdminRoute=/^\/admincenter\/resources\/voice\/(?:speech|telephony(?:\/(?:outbound-call-routing|recordings))?)(?:\/(?:new|[0-9a-f]{24}(?:\/edit)?))?\/?$/.test(loc.pathname);
     // My Profile (/me) is an Admin-style page (banner and main) without the Admin navigation rail.
     const profileRoute=/^\/me\/?$/.test(loc.pathname);
     const workspaceRoute=adminRoute||insightsRoute||indexRoute||profileRoute;
