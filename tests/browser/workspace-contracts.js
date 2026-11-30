@@ -854,6 +854,12 @@ document.querySelector('#run').addEventListener('click',async()=>{
         basePick('rgb(1, 2, 3)');await wait();
         check('endpoint Target picker: unknown combobox ink refuses only the portal',!painted(document.querySelector('#t12Cb'))&&pageOk()&&refusedAt('global','text:'));report();
         mount(moduleMain,'/project/a/b/endpoints-v2');box.querySelector('#app-container').insertAdjacentHTML('beforeend',chooser('oklch(0.488 0.243 264.376)').replace('background-color:oklch(0.987 0.022 95.277)','background-color:oklch(0.95 0.05 95.277)'));await wait();
+        // Playbook editor: the open step in the Steps list is a pale accent list item around the current-page link.
+        const pbSteps=fill=>mod('<section><span style="color:rgb(17, 24, 39)">Steps</span><ol><li id="t12Step" style="background-color:'+fill+';border:1px solid rgb(18, 107, 206)"><button data-slot="button" style="background-color:transparent;color:rgb(17, 24, 39)">'+svg('rgb(107, 114, 128)')+'</button><a aria-current="page" href="#" style="color:rgb(17, 24, 39)"><span id="t12StepN" style="color:rgb(107, 114, 128)">1</span><span id="t12StepT" style="color:rgb(17, 24, 39)">hi test</span></a></li></ol></section>');
+        mount(pbSteps('rgb(229, 242, 255)'),'/project/a/b/playbooks-v2/p/editor/step/s');await wait();
+        check('playbook editor: the open step list item takes the dark selected fill with mapped ink',pageOk()&&has('#t12Step','c26-selected')&&tx('#t12StepT')==='text'&&tx('#t12StepN')==='secondary');report({s:slotOf('#t12Step')});
+        mount(pbSteps('rgb(200, 230, 255)'),'/project/a/b/playbooks-v2/p/editor/step/s');await wait();
+        check('playbook editor: an open step on an unlisted fill stays native',pageOk()&&!has('#t12Step','c26-selected'));report();
         check('new endpoint chooser: a disabled tile badge on an unlisted tint stays a native chip',has('#t12Dlg','overlay')&&has('#t12Off','c26-line')&&bare('#t12Dep'));report();
         mount(moduleMain,'/project/a/b/endpoints-v2');box.querySelector('#app-container').insertAdjacentHTML('beforeend',chooser('oklch(0.488 0.243 264.376)','rgb(199, 208, 240)'));await wait();
         check('new endpoint chooser: a channel badge on an unlisted tint stays a native chip while the dialog paints',has('#t12Dlg','overlay')&&bare('#t12Exp')&&!refusedAt('global'));report();

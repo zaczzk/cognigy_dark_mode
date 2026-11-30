@@ -895,6 +895,8 @@
             else if(greyGlyph(e)){}
             // The pale red tile framing the warning icon of a delete confirmation.
             else if(bg==='rgb(253, 234, 234)'&&e.tagName==='DIV'&&!e.textContent.trim()&&e.querySelector('svg')&&!e.querySelector('img,canvas,video')&&paint(e,'c26-tile-err',[bg])){}
+            // The open step of a playbook's step list: a pale accent list item holding the current-page link.
+            else if(e.matches('ol > li:has(a[aria-current="page"])')&&['rgb(229, 242, 255)','rgb(236, 245, 254)'].includes(bg)&&paint(e,'c26-selected',[bg])){}
             else if(e.matches('[data-slot="card"]')&&light)paint(e,'panel',[...LIGHT,'rgb(249, 250, 251)']);
             else if(e.matches('[role="banner"]')&&light)paint(e,'shell',[...LIGHT,'rgb(249, 250, 251)']);
             // The interaction panel's settings sheet is an absolute layer over the chat; clearing it would show the chat through.
