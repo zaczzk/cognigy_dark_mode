@@ -707,7 +707,7 @@
       if(!app) return {applied:false,partial:true};
       const route=/^\/project\/[^/]+\/[^/]+(?:\/(flow\/[^/]+\/(chart|nlu|settings)(?:\/[^/]+)?|flows|ai-agents(?:\/edit\/[^/]+\/(?:jobs(?:\/[^/]+)?|persona)|\/[^/]+(?:\/[^/]+)?)?|knowledge(?:\/[^/]+(?:\/[^/]+)?)?|endpoints|endpoint\/[^/]+|snapshots|large-language-models|playbooks|settings|lexicons|goals|goal\/new|connections|nlu-connectors|functions|handover-providers|locales|tokens|members|contacts|simulator(?:\/(?:overview|scenarios|runner|create))?|logs|trainer|extensions|packaging|ai-agents-v2(?:\/new\/manual\/config)?|knowledge-v2|simulator-v2|goals-v2|logs-v2|endpoints-v2|handover-providers-v2|connections-v2|functions-v2|playbooks-v2|nlu-settings|snapshot-2|copilot|ai-voice-providers|directory|contact-profiles))?\/?$/.test(loc.pathname);
       // Project pages built from the shared shadcn components (see the c26-page family below).
-      const c26Page=/^\/project\/[^/]+\/[^/]+\/(?:ai-agents-v2|flows|knowledge-v2|simulator-v2|goals-v2|logs-v2|endpoints-v2|handover-providers-v2|connections-v2|functions-v2|playbooks-v2|snapshot-2|packaging|locales|tokens|members|settings|ai-voice-providers|directory|contact-profiles|nlu-connectors|lexicons|trainer|copilot|extensions)(?:\/[^/]+)*\/?$/.test(loc.pathname);
+      const c26Page=/^\/project\/[^/]+\/[^/]+\/(?:ai-agents-v2|flows|knowledge-v2|simulator-v2|goals-v2|logs-v2|endpoints-v2|handover-providers-v2|connections-v2|functions-v2|playbooks-v2|snapshot-2|packaging|locales|tokens|members|settings|ai-voice-providers|directory|contact-profiles|nlu-connectors|lexicons|trainer|copilot|extensions)(?:\/[^/]+)*\/?$/.test(loc.pathname)||/^\/project\/[^/]+\/[^/]+\/ai-agents\/?$/.test(loc.pathname)&&!!unique(app,'[data-unified-layout-root="true"] main > [data-test="aiAgentRoot"]');
       if(!route&&!workspaceRoute&&!c26Page&&!voiceAdminRoute) return {applied:false,partial:true};
       if(workspaceRoute)workspacePage(app);
       // Account navigation is rendered outside the workspace page. Own only
@@ -885,10 +885,17 @@
             // Radix slider rail: a thin pale accent bar behind the blue range.
             else if(e.matches('[data-slot="slider-track-bar"]')&&['rgb(236, 245, 254)','rgb(229, 242, 255)','rgb(229, 231, 235)'].includes(bg)&&paint(e,'c26-sep',[bg])){}
             else if(e.matches('[data-slot="input-group"],[data-slot="select-trigger"],[data-slot="popover-trigger"],[role="radiogroup"],textarea,select,input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([data-slot="input-group-control"])')&&light)paint(e,'c26-field',[...LIGHT,'rgb(249, 250, 251)']);
+            // An older Material outlined field (Flow agents search): the box holds its input and the fieldset that draws the outline.
+            else if(!strict&&e.tagName==='DIV'&&light&&e.querySelector(':scope > input[type="text"]')&&e.querySelector(':scope > fieldset')&&paint(e,'c26-field',[bg])) {
+              all(e,':scope > fieldset').forEach(o=>slot(o,'field-outline'));
+              all(e,':scope > input[placeholder]').forEach(i=>{if(paintValue(i,'opacity','::placeholder')==='0.42')slot(i,'placeholder');});
+            }
             // Endpoint detail: the grey backdrop behind the live preview pane.
             else if(e.matches('div:has(> aside[role="region"][data-testid="endpoint-preview-pane"])')&&bg==='rgb(243, 244, 246)'&&paint(e,'canvas',[bg])){}
             // Read-only value boxes: a bordered grey div standing in for a disabled field.
             else if(e.tagName==='DIV'&&bg==='rgb(243, 244, 246)'&&parseFloat(getComputedStyle(e).borderTopWidth)>0&&paintValue(e,'borderTopColor')==='rgb(209, 213, 219)'&&paint(e,'c26-field',[bg])){}
+            // The opaque blue-to-violet gradient call-to-action (Flow agents "Try new Agents") keeps its gradient over the button fill.
+            else if(e.matches('button,a')&&bg===TRANSPARENT&&getComputedStyle(e).backgroundImage==='linear-gradient(120deg, rgb(4, 114, 236) 0%, rgb(129, 51, 255) 100%)'&&safe(e)){slot(e,'primary');planned.add(e);}
             else if(e.matches('button,a')&&bg==='rgb(18, 107, 206)'&&paint(e,'primary',[bg])) {
               if(ownText(e))plan(e,'data-cg-text','on-button');
             }
@@ -906,7 +913,7 @@
             // Cells paint a pale hover fill natively; keep them clear so only the row's hover shows.
             else if(e.matches('td[data-slot="table-cell"],th[data-slot="table-head"]')&&bg===TRANSPARENT){if(surface(e,'c26-clear',[TRANSPARENT]))cleared.add(e);}
             else if(strict){}
-            else if(e.matches('main,[data-scope$="-microfrontend"]')&&light)paint(e,'canvas',[...LIGHT,'rgb(249, 250, 251)']);
+            else if(e.matches('main,[data-scope$="-microfrontend"],main > [data-test="aiAgentRoot"]')&&light)paint(e,'canvas',[...LIGHT,'rgb(249, 250, 251)']);
             // Skeleton bars and progress tracks: empty grey boxes.
             else if(e.tagName==='DIV'&&['rgb(243, 244, 246)','rgb(229, 231, 235)'].includes(bg)&&!e.childElementCount&&!e.textContent.trim()&&parseFloat(getComputedStyle(e).height)<=40&&paint(e,'c26-sep',[bg])){}
             // An open accordion header (project Settings) is an h3 on a translucent muted tint.
@@ -1148,7 +1155,8 @@
       const knowledgeLoader=knowledgeLoadingMain?.firstElementChild;
       const knowledgeLoading=!!knowledgeLoadingMain&&knowledgeLoadingMain.childElementCount===1&&knowledgeLoader?.matches('div')&&knowledgeLoader.childElementCount===1&&knowledgeLoader.firstElementChild.matches('.MuiCircularProgress-root[role="progressbar"]')&&!knowledgeLoadingMain.querySelector('input,button,form,[role="table"]');
       const flowRoute=/^\/project\/[^/]+\/[^/]+\/flow\/[^/]+\/(chart|nlu|settings)(?:\/[^/]+)?\/?$/.exec(loc.pathname)?.[1];
-      const gallery=unique(app,'main#mainContent[data-test="aiAgentMainContent"]:has([data-pa-id="agents-grid"])');
+      // In the unified layout the gallery is the Flows > Flow agents tab, painted by the c26-page family instead.
+      const gallery=unique(app,'main#mainContent[data-test="aiAgentMainContent"]:has([data-pa-id="agents-grid"]):not([data-unified-layout-root="true"] *)');
       // The named gallery header mounts before its grid and title finish loading.
       // Its own native paint/text guards do not depend on those sibling contents.
       const galleryHeader=resource==='ai-agents'&&banner?.getAttribute('data-test')==='AIAgentListHeader';
