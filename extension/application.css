@@ -191,6 +191,8 @@
 :root[data-cg-palette="graphite-v3"] [data-cg-slot~="c26-badge-ok"]{background-color:rgb(26 56 42)!important}
 :root[data-cg-palette="graphite-v3"] [data-cg-text="success"]{color:var(--cg-success)!important}
 :root[data-cg-palette="graphite-v3"] [data-cg-slot~="c26-badge-err"]{background-color:rgb(158 40 52)!important}
+:root[data-cg-palette="graphite-v3"] [data-cg-slot~="c26-badge-warn"]{background-color:rgb(66 52 24)!important}
+:root[data-cg-palette="graphite-v3"] [data-cg-text="warning"]{color:var(--cg-warning)!important}
 :root[data-cg-palette="graphite-v3"] [data-cg-slot~="c26-nogradient"]{background-image:none!important;background-color:var(--cg-panel)!important}
 /* Interaction states of the unified layout. Colour only: hover and active fills, focus-ring colour, validation. */
 :root[data-cg-palette="graphite-v3"] [data-cg-slot~="c26-nav"]:active,

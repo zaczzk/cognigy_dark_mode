@@ -783,7 +783,7 @@
         const planned=new Set(),cleared=new Set();
         const paint=(el,kind,allowed=LIGHT)=>{if(surface(el,kind,allowed)){planned.add(el);return true;}return false;};
         // Native tinted pills and badges are repainted with dark tints so their ink never sits on a light chip.
-        const BADGES={'rgb(229, 242, 255)':['c26-badge','text'],'rgb(236, 245, 254)':['c26-badge','text'],'rgb(238, 240, 251)':['c26-badge','text'],'rgb(243, 244, 246)':['c26-badge','text'],'rgb(229, 231, 235)':['c26-badge','text'],'rgb(239, 251, 241)':['c26-badge-ok','success'],'rgb(227, 41, 38)':['c26-badge-err','on-button'],'rgb(18, 107, 206)':['primary','on-button']};
+        const BADGES={'rgb(229, 242, 255)':['c26-badge','text'],'rgb(236, 245, 254)':['c26-badge','text'],'rgb(238, 240, 251)':['c26-badge','text'],'rgb(243, 244, 246)':['c26-badge','text'],'rgb(229, 231, 235)':['c26-badge','text'],'rgb(239, 251, 241)':['c26-badge-ok','success'],'oklch(0.982 0.018 155.826)':['c26-badge-ok','success'],'rgb(255, 246, 224)':['c26-badge-warn','warning'],'oklch(0.987 0.022 95.277)':['c26-badge-warn','warning'],'rgb(227, 41, 38)':['c26-badge-err','on-button'],'rgb(18, 107, 206)':['primary','on-button']};
         const ownText=e=>Array.from(e.childNodes).some(n=>n.nodeType===3&&n.length);
         // Semi-transparent light fills (muted panels) still read as a light surface under dark ink.
         const lightTint=bg=>{
@@ -793,18 +793,19 @@
           return !!m&&+m[1]>=200&&+m[2]>=200&&+m[3]>=200&&+m[4]<1&&+m[4]>0;
         };
         const badge=e=>{
-          const pill=e.matches('[data-slot$="badge"]')||(e.tagName==='SPAN'||e.matches('[data-testid="onboarding-stepper"] div[aria-hidden="true"]'))&&parseFloat(getComputedStyle(e).borderTopLeftRadius)>=999&&ownText(e);
+          const pill=e.matches('[data-slot$="badge"],span[data-testid$="-badge"]')||(e.tagName==='SPAN'||e.matches('[data-testid="onboarding-stepper"] div[aria-hidden="true"]'))&&parseFloat(getComputedStyle(e).borderTopLeftRadius)>=999&&ownText(e);
           const bg=paintValue(e,'backgroundColor'),kind=pill&&BADGES[bg];
           if(!kind||!paint(e,kind[0],[bg]))return false;
           if(ownText(e))plan(e,'data-cg-text',kind[1]);
           return true;
         };
         // Text inside an unpainted opaque native surface (badge, avatar, image mat) keeps its own ink.
+        // Opaque oklab/oklch fills (Tailwind v4 palette chips) count too.
         const island=el=>{
           for(let p=el;p&&p!==app;p=p.parentElement){
             if(planned.has(p))return false;
             if(cleared.has(p))continue;
-            if(getComputedStyle(p).backgroundImage!=='none'||/^rgb\(/.test(paintValue(p,'backgroundColor'))||lightTint(paintValue(p,'backgroundColor')))return true;
+            if(getComputedStyle(p).backgroundImage!=='none'||/^(?:rgb|oklab|oklch)\([^/]*\)$/.test(paintValue(p,'backgroundColor'))||lightTint(paintValue(p,'backgroundColor')))return true;
           }
           return false;
         };
@@ -814,9 +815,10 @@
           const c=paintValue(el,'color');
           if(INK.includes(c))plan(el,'data-cg-text',role);
           else if(SUB.includes(c))plan(el,'data-cg-text','secondary');
-          else if(c==='rgb(18, 107, 206)'||c==='rgb(23, 86, 155)')plan(el,'data-cg-text','accent');
+          else if(c==='rgb(18, 107, 206)'||c==='rgb(23, 86, 155)'||c==='rgb(22, 68, 121)')plan(el,'data-cg-text','accent');
           else if(ERR.includes(c))plan(el,'data-cg-text','error');
-          else if(c==='rgb(24, 99, 41)')plan(el,'data-cg-text','success');
+          else if(c==='rgb(24, 99, 41)'||c==='oklch(0.527 0.154 150.069)')plan(el,'data-cg-text','success');
+          else if(c==='rgb(122, 88, 0)'||c==='oklch(0.555 0.163 48.998)')plan(el,'data-cg-text','warning');
         };
         const walk=root=>{
           for(const e of all(root,'*')) {
@@ -849,6 +851,8 @@
             else if(e.matches('[role="columnheader"],th')&&['rgb(243, 244, 246)','rgb(229, 231, 235)'].includes(bg))paint(e,'c26-head',[bg]);
             else if(e.matches('[role="tablist"]')&&bg!==TRANSPARENT&&(light||HOVER.includes(bg)))paint(e,'c26-head',[bg]);
             else if(e.matches('[data-slot="input-group"],[data-slot="select-trigger"],[data-slot="popover-trigger"],[role="radiogroup"],textarea,select,input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([data-slot="input-group-control"])')&&light)paint(e,'c26-field',[...LIGHT,'rgb(249, 250, 251)']);
+            // Endpoint detail: the grey backdrop behind the live preview pane.
+            else if(e.matches('div:has(> aside[role="region"][data-testid="endpoint-preview-pane"])')&&bg==='rgb(243, 244, 246)'&&paint(e,'canvas',[bg])){}
             // Read-only value boxes: a bordered grey div standing in for a disabled field.
             else if(e.tagName==='DIV'&&bg==='rgb(243, 244, 246)'&&parseFloat(getComputedStyle(e).borderTopWidth)>0&&paintValue(e,'borderTopColor')==='rgb(209, 213, 219)'&&paint(e,'c26-field',[bg])){}
             else if(e.matches('button,a')&&bg==='rgb(18, 107, 206)'&&paint(e,'primary',[bg])) {

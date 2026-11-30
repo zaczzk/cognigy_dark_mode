@@ -479,6 +479,16 @@ document.querySelector('#run').addEventListener('click',async()=>{
         check('disabled buttons: unknown ink on a surfaceless disabled button leaves it natively skipped with no markers',bare('#t5DisBtn')&&pageOk());report();
         mount(mod('<div id="t5Skel" style="background-color:rgb(243, 244, 246);height:48px"></div>'),'/project/a/b/locales');await wait();
         check('skeletons: a grey box taller than a skeleton bar is skipped while the page paints',bare('#t5Skel')&&pageOk());report();
+        const tx=s=>document.querySelector(s)?.getAttribute('data-cg-text')||'';
+        // Endpoint detail tabs (scanned read-only): primary-700 action links, the preview pane's live status
+        // badge (oklch green) and the amber "not in preview" badges.
+        const epDetail=live=>mod('<label><span id="t12Link" style="color:rgb(22, 68, 121)">Open target</span></label><button id="t12Act" data-slot="button" style="background-color:transparent;color:rgb(22, 68, 121)">Add key</button>'
+          +'<div id="t12Pv" style="background-color:rgb(243, 244, 246)"><aside role="region" data-testid="endpoint-preview-pane"><span id="t12Live" data-slot="badge" role="status" style="background-color:'+live+';color:oklch(0.527 0.154 150.069)">+<span id="t12LiveT" style="color:oklch(0.527 0.154 150.069)">Live preview</span></span><span id="t12Wait" data-slot="badge" role="status" style="background-color:oklch(0.987 0.022 95.277);color:oklch(0.555 0.163 48.998)">Loading</span></aside></div>'
+          +'<span id="t12Np" data-slot="tooltip-trigger" role="img" data-testid="not-in-preview-badge" style="background-color:rgb(255, 246, 224);color:rgb(122, 88, 0);border-radius:9999px">'+svg('rgb(122, 88, 0)')+'<span data-testid="not-in-preview-badge-label"><span><span id="t12NpT" style="color:rgb(122, 88, 0)">Not in preview</span></span></span></span>');
+        mount(epDetail('oklch(0.982 0.018 155.826)'),'/project/a/b/endpoints-v2/e/setup');await wait();
+        check('endpoint detail: primary-700 links take accent ink and preview badges take dark tints with semantic ink',pageOk()&&slotOf('#t12Pv')==='canvas'&&tx('#t12Link')==='accent'&&tx('#t12Act')==='accent'&&has('#t12Live','c26-badge-ok')&&tx('#t12Live')==='success'&&tx('#t12LiveT')==='success'&&has('#t12Wait','c26-badge-warn')&&tx('#t12Wait')==='warning'&&has('#t12Np','c26-badge-warn')&&tx('#t12NpT')==='warning'&&tx('#t12Np svg')==='warning');report();
+        mount(epDetail('oklch(0.9 0.05 155.826)'),'/project/a/b/endpoints-v2/e/setup');await wait();
+        check('endpoint detail: a status badge on an unlisted tint refuses the page at a text: site',!painted(document.querySelector('main'))&&sideOk()&&refusedAt('c26-page','text:'));report();
         mount(members,'/project/a/b/members');await wait();
       }
       // Route exit and Dark/Original toggling restore and repaint exactly.
