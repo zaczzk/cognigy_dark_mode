@@ -3,10 +3,13 @@
   const adapter=CogGraphiteAdapters, calls=[];
   window.CogGraphiteAdapters=Object.freeze({qualify(...args){
     const started=performance.now(),activation=document.documentElement.getAttribute('data-cg-palette');
-    let result;
-    try{return result=adapter.qualify(...args);}finally{calls.push({ms:performance.now()-started,activation,families:args[3]?[...args[3]]:null,retryFamilies:result?.retryFamilies,failedFamilies:result?.failedFamilies});}
+    let result,owns=0;
+    // Count marker writes: the controller's own() is args[2]. Behaviour is unchanged.
+    if(typeof args[2]==='function'){const own=args[2];args[2]=(...a)=>{owns++;return own(...a);};}
+    try{return result=adapter.qualify(...args);}finally{calls.push({ms:performance.now()-started,owns,activation,families:args[3]?[...args[3]]:null,retryFamilies:result?.retryFamilies,failedFamilies:result?.failedFamilies});}
   }});
   const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+  window.FixturePerformance={calls};
   const settled=async()=>{await document.fonts.ready;await sleep(650);};
   const summarize=values=>{
     const sorted=[...values].sort((a,b)=>a-b);
@@ -17,7 +20,7 @@
   addEventListener('DOMContentLoaded',()=>{
     const button=document.createElement('button');button.id='measure-performance';button.textContent='Measure theme cost';
     const output=document.createElement('output');output.id='performance-report';output.textContent='Ready';
-    const controls=document.querySelector('#fixture-controls');controls.append(button,output);
+    const controls=document.querySelector('#fixture-controls');if(!controls)return;controls.append(button,output);
     button.addEventListener('click',async()=>{
       button.disabled=true;
       const started=performance.now(),visibilityStart=document.visibilityState;

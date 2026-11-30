@@ -38,6 +38,8 @@
 
 !/tests/browser/workspace-contracts.html
 !/tests/browser/workspace-contracts.js
+!/tests/browser/performance-contracts.html
+!/tests/browser/performance-contracts.js
 
 __pycache__/
 *.generated.*

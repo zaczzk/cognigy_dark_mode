@@ -24,6 +24,7 @@ for(const [name,source] of [...workspaces,['flow','fixture.html'],['agent','agen
 const contract=read('tests/browser/contracts.html').replace(/(src|href)="([^"?]+\.(?:js|css))"/g,(_,attribute,file)=>attribute+'="'+asset(file.startsWith('/')?file.replace(/^\/extension/,'/'+extensionRoot):'/tests/browser/'+file)+'"');
 fs.writeFileSync(path.join(__dirname,'contracts.generated.html'),contract);
 fs.writeFileSync(path.join(__dirname,'workspace-contracts.generated.html'),read('tests/browser/workspace-contracts.html').replace(/(src|href)="([^"?]+\.(?:js|css))"/g,(_,attribute,file)=>attribute+'="'+asset(file.startsWith('/')?file.replace(/^\/extension/,'/'+extensionRoot):'/tests/browser/'+file)+'"'));
+fs.writeFileSync(path.join(__dirname,'performance-contracts.generated.html'),read('tests/browser/performance-contracts.html').replace(/(src|href)="([^"?]+\.(?:js|css))"/g,(_,attribute,file)=>attribute+'="'+asset(file.startsWith('/')?file.replace(/^\/extension/,'/'+extensionRoot):'/tests/browser/'+file)+'"'));
 const sources=Object.fromEntries(['build.js','core.js','adapters.js','content.js','application.css','palette.css'].map(f=>[f,crypto.createHash('sha256').update(read(extensionRoot+'/'+f)).digest('hex')]));
 fs.writeFileSync(path.join(__dirname,'sources.json'),JSON.stringify({builtAt:new Date().toISOString(),extensionRoot,boundary:'real controller+adapters+DOM; Chrome/route doubles',sources},null,2));
 console.log('Composed flow, Agent and dashboard fixtures built from current source.');
