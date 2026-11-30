@@ -35,6 +35,9 @@
         "sites.js",
         "bootstrap.js"
       ],
+      "css": [
+        "startup.css"
+      ],
       "run_at": "document_start",
       "all_frames": false
     }

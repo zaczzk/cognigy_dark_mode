@@ -374,6 +374,13 @@ test('manifest is confined to the exact AI building host',()=>{
   assert.deepEqual(manifest.content_scripts[0].matches,Object.keys(core.sites).map(o=>o+'/*'));
   assert.equal(manifest.content_scripts[0].all_frames,false);
   assert.equal(manifest.background.service_worker,'worker.js');assert.deepEqual(manifest.content_scripts[0].js,['sites.js','bootstrap.js']);assert.deepEqual(manifest.host_permissions,['https://trial.cognigy.ai/*']);
+  // startup.css is declared statically only to fix @layer order; every rule must stay inert without data-cg-startup.
+  assert.deepEqual(manifest.content_scripts[0].css,['startup.css']);
+  const startupCss=fs.readFileSync(path.join(base,'startup.css'),'utf8').replace(/\/\*[\s\S]*?\*\//g,'');
+  assert.match(startupCss,/^\s*@layer cg-dark;/);
+  const selectors=startupCss.replace(/@layer cg-dark;/,'').replace(/@media[^{]*\{/g,'').split('{').slice(0,-1).map(x=>x.split('}').pop()).join(',').split(/,(?![^(]*\))/).map(x=>x.trim()).filter(Boolean);
+  assert.ok(selectors.length>0);
+  for(const sel of selectors)assert.match(sel,/^html\[data-cg-startup="(dark|system)"\]/,sel);
 });
 test('theme CSS cannot change geometry or use unscoped paint',()=>{
   const allowed=new Set(['color','background-color','background-image','box-shadow','border-top-color','border-right-color','border-bottom-color','border-left-color','outline-color','text-decoration-color','caret-color','fill','stroke']);
