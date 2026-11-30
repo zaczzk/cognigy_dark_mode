@@ -443,3 +443,13 @@ test('text-only edits inside an inked leaf do not requalify its family',async()=
   assert.equal(await run([{type:'characterData',target:{nodeType:3,length:5,parentElement:plain}}]),1);
   assert.deepEqual(h.qualifications.at(-1),['chat']);
 });
+test('mutations inside sheet and drawer portals schedule the global family',async()=>{
+  const h=harness({initial:'dark'});await flush();h.environment.location.pathname='/projects';
+  for(const slot of ['sheet-content','drawer-content']) {
+    const sel=`[data-slot="${slot}"]`;
+    const target={nodeType:1,matches(){return false;},querySelector(){return null;},closest(s){return s.includes(sel)?this:null;}};
+    const before=h.qualifications.length;
+    h.mutate([{type:'childList',target,addedNodes:[],removedNodes:[]}]);await flush();h.runFrames();await flush();
+    assert.equal(h.qualifications.length-before,1,slot);assert.deepEqual(h.qualifications.at(-1),['global']);
+  }
+});
