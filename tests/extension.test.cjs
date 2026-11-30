@@ -510,3 +510,13 @@ test('switch on state is painted in the accent hue, distinct from the off state 
     for(const [name,tokens] of [['default',baseTokens],['more',more]])assert.notEqual(tokens[on].toUpperCase(),tokens[off].toUpperCase(),part+' '+name);
   }
 });
+test('slider halo follows live thumb state instead of a qualify-time snapshot, and interaction tints use palette tokens',()=>{
+  const css=fs.readFileSync(path.join(base,'application.css'),'utf8'),adapters=fs.readFileSync(path.join(base,'adapters.js'),'utf8');
+  assert.doesNotMatch(css+adapters,/agent-slider-halo/);
+  const thumb=':root[data-cg-palette="graphite-v3"] [data-cg-slot~="agent-slider-thumb"]';
+  const hover=css.indexOf('@media (hover:hover){'+thumb+':is(:hover:not(.Mui-disabled),.Mui-focusVisible){box-shadow:0 0 0 8px color-mix(in srgb,var(--cg-focus) 50%,transparent)!important}}');
+  const active=css.indexOf(thumb+'.Mui-active:not(.Mui-disabled){box-shadow:0 0 0 14px color-mix(in srgb,var(--cg-focus) 50%,transparent)!important}');
+  assert.ok(hover>=0&&active>hover,'state-keyed halo rules, active last so it wins while dragging');
+  assert.match(css,/\[data-cg-slot~="resource-row"\]:hover\{background-color:color-mix\(in srgb,var\(--cg-accent\) 10%,transparent\)!important\}/);
+  assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g,''),/rgb\((209 226 255|141 182 255)/);
+});

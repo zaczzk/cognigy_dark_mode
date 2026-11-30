@@ -104,8 +104,9 @@
 :root[data-cg-palette="graphite-v3"] [data-cg-slot~="agent-slider-track"]{background-color:var(--cg-control-border)!important}
 :root[data-cg-palette="graphite-v3"] [data-cg-slot~="agent-slider-thumb"]{background-color:var(--cg-on-button)!important}
 
-:root[data-cg-palette="graphite-v3"] [data-cg-slot~="agent-slider-halo8"]{box-shadow:0 0 0 8px rgb(209 226 255 / .5)!important}
-:root[data-cg-palette="graphite-v3"] [data-cg-slot~="agent-slider-halo14"]{box-shadow:0 0 0 14px rgb(209 226 255 / .5)!important}
+/* Halo follows the same live states as the native MUI thumb, so it never outlives a hover. */
+@media (hover:hover){:root[data-cg-palette="graphite-v3"] [data-cg-slot~="agent-slider-thumb"]:is(:hover:not(.Mui-disabled),.Mui-focusVisible){box-shadow:0 0 0 8px color-mix(in srgb,var(--cg-focus) 50%,transparent)!important}}
+:root[data-cg-palette="graphite-v3"] [data-cg-slot~="agent-slider-thumb"].Mui-active:not(.Mui-disabled){box-shadow:0 0 0 14px color-mix(in srgb,var(--cg-focus) 50%,transparent)!important}
 
 :root[data-cg-palette="graphite-v3"] [data-cg-slot~="agent-tool"]{background-color:var(--cg-panel)!important;border-bottom-color:var(--cg-border)!important;outline-color:var(--cg-focus)!important}
 :root[data-cg-palette="graphite-v3"] [data-cg-slot~="agent-tool"]:hover{background-color:var(--cg-node)!important}
@@ -130,7 +131,7 @@
 
 :root[data-cg-palette="graphite-v3"] [data-cg-slot~="resource-row"],
 :root[data-cg-palette="graphite-v3"] [data-cg-slot~="snapshot-row"]{background-color:transparent!important}
-:root[data-cg-palette="graphite-v3"] [data-cg-slot~="resource-row"]:hover{background-color:rgb(141 182 255 / .1)!important}
+:root[data-cg-palette="graphite-v3"] [data-cg-slot~="resource-row"]:hover{background-color:color-mix(in srgb,var(--cg-accent) 10%,transparent)!important}
 :root[data-cg-palette="graphite-v3"] [data-cg-slot~="disabled-action"]:disabled{background-color:var(--cg-panel)!important;color:var(--cg-muted)!important}
 :root[data-cg-palette="graphite-v3"] [data-cg-slot~="disabled-action-label"]{color:inherit!important}
 :root[data-cg-palette="graphite-v3"] [data-cg-slot~="disabled-action-icon"]{fill:var(--cg-muted)!important}

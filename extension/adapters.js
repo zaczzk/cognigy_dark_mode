@@ -227,9 +227,7 @@
         slot(rail,'agent-slider-rail');slot(track,'agent-slider-track');
         for(const thumb of thumbs) {
         const halo=paintValue(thumb,'boxShadow');
-        if(halo==='rgba(11, 54, 148, 0.16) 0px 0px 0px 8px')slot(thumb,'agent-slider-halo8');
-        else if(halo==='rgba(11, 54, 148, 0.16) 0px 0px 0px 14px')slot(thumb,'agent-slider-halo14');
-        else if(halo!=='none'){rejected.add(family);continue;}
+        if(!['none','rgba(11, 54, 148, 0.16) 0px 0px 0px 8px','rgba(11, 54, 148, 0.16) 0px 0px 0px 14px'].includes(halo)){rejected.add(family);continue;}
         slot(thumb,'agent-slider-thumb');
         if(family==='settings') {
           const bubble=unique(thumb,':scope > .MuiSlider-valueLabel > span:only-child');
