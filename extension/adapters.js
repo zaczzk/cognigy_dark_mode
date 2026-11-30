@@ -1391,7 +1391,7 @@
           }
           // Unified flow settings: a sticky white action bar (Cancel / Save changes, both disabled until an edit) closes
           // each form, and a disabled tab trigger (Locale Settings) keeps half-alpha dark ink.
-          for(const bar of all(utilityPage,'[data-scope="c26-foundation"] > form > div > div:has(button[data-slot="button"])')) {
+          for(const bar of all(utilityPage,'[data-scope="c26-foundation"] form div:has(button[data-slot="button"])')) {
             const buttons=bar.querySelectorAll('button');
             if(getComputedStyle(bar).position!=='sticky'||buttons.length!==2||[...buttons].some(b=>!b.matches('[data-slot="button"]')))continue;
             if(!surface(bar,'panel')){rejected.add(family);continue;}
