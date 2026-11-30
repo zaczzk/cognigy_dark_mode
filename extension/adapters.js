@@ -2229,6 +2229,9 @@
           });
         }
       }
+      // The AI Assist entry keeps its own brand-blue sparkle; only its white backing is repainted.
+      const assist=enabled(family)&&globalMenu?.matches('[role="menubar"]')&&unique(globalMenu,'button#globalmenu_platformagent[aria-label]');
+      if(assist&&!assist.querySelector('img,canvas,video'))surface(assist,'global-button',['rgb(255, 255, 255)']);
       if(enabled('global')&&globalMenu)for(const [hook,triggerHook] of [
         ['.MuiPopover-root [data-test-id="ProjectSwitcherPaper"]','[data-test-id="AgentBadgeDropdownButton"]'],
         ['.MuiPopover-root[data-test="SearchMenu"] [data-test="GlobalSearchInput"]','#globalmenu_search'],
