@@ -662,7 +662,13 @@ document.querySelector('#run').addEventListener('click',async()=>{
          mount(editor('',list('rgb(248, 248, 248)')),'/project/a/b/flow/f/chart/c');await wait();
          check('Say node List output: the grey bar takes the head tint, Add Item the primary button, Add Button the secondary one',slotOf('#editSidebarWrapper')==='panel'&&has('#t16Bar','c26-head')&&has('#t16Item','primary')&&tx13('#t16Item')==='on-button'&&has('#t16Btn','secondary-button')&&!refusedAt('inspector'));report({bar:slotOf('#t16Bar'),item:slotOf('#t16Item')});
          mount(editor('',list('rgb(240, 240, 240)')),'/project/a/b/flow/f/chart/c');await wait();
-         check('Say node List output: a bar on an unexpected grey is not painted',slotOf('#t16Bar')==='');report();}
+         check('Say node List output: a bar on an unexpected grey is not painted',slotOf('#t16Bar')==='');report();
+         // After "Add Item": a row whose empty title shows in a validation red, white icon cards, and the hovered lighter Add Item.
+         const row=c=>list('rgb(248, 248, 248)').replace('rgb(18, 107, 206);border','rgb(94, 169, 253);border')+'<div><div id="t16Tiles"><div id="t16Tile" class="MuiPaper-root MuiCard-root MuiPaper-elevation1" style="background-color:'+W+'">'+svg('rgb(18, 107, 206)')+'</div></div><div role="button"><div><p id="t16Empty" class="MuiTypography-root MuiTypography-body1" style="color:'+c+'">Empty Title</p></div></div></div>';
+         mount(editor('',row('rgb(219, 35, 35)')),'/project/a/b/flow/f/chart/c');await wait();
+         check('Say node List item: the empty title maps to error ink, icon cards take the panel, a hovered Add Item stays primary',slotOf('#editSidebarWrapper')==='panel'&&tx13('#t16Empty')==='error'&&has('#t16Tile','panel')&&has('#t16Item','primary')&&!refusedAt('inspector'));report({empty:tx13('#t16Empty'),item:slotOf('#t16Item')});
+         mount(editor('',row('rgb(1, 2, 3)')),'/project/a/b/flow/f/chart/c');await wait();
+         check('Say node List item: an unknown title ink refuses the inspector at a text: site',bare('#editSidebarWrapper')&&refusedAt('inspector','text:'));report();}
         // Module page blocks: translucent heads, icon tiles, read-only boxes, disabled controls, skeletons
         mount(mod('<table><thead style="background-color:oklab(0.5 0 0 / 0.8)"><tr><th style="color:'+ink+'">Head</th></tr></thead></table>'),'/project/a/b/locales');await wait();
         check('translucent table heads: a dark translucent head is not painted and refuses the page at a text: site',!painted(document.querySelector('main'))&&sideOk()&&refusedAt('c26-page','text:'));report();
