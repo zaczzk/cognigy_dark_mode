@@ -25,6 +25,7 @@
 :root[data-cg-palette="graphite-v3"] [data-cg-slot~="connector"]{stroke:var(--cg-connector)!important}
 :root[data-cg-palette="graphite-v3"] [data-cg-slot~="mono-fill"]{fill:var(--cg-icon)!important}
 :root[data-cg-palette="graphite-v3"] [data-cg-slot~="mono-stroke"]{stroke:var(--cg-icon)!important}
+:root[data-cg-palette="graphite-v3"] [data-cg-slot~="logo-ink"]{fill:var(--cg-logo)!important}
 :root[data-cg-palette="graphite-v3"] [data-cg-slot~="rail-boundary"]{border-right-color:var(--cg-border)!important}
 :root[data-cg-palette="graphite-v3"] [data-cg-text="text"]{color:var(--cg-text)!important}
 :root[data-cg-palette="graphite-v3"] [data-cg-text="secondary"]{color:var(--cg-secondary)!important}

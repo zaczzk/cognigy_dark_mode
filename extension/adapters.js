@@ -89,6 +89,13 @@
       for(const p of paths){const g=getComputedStyle(p);if(g.fill!=='none')slot(p,'mono-fill');if(g.stroke!=='none')slot(p,'mono-stroke');}
     };
     const mono=svg=>monoPaths(svg,[...TEXT,...SECONDARY,'none']);
+    // The two-tone wordmark: neutral-dark lettering plus the brand-blue dots. Only the lettering turns white; the blue stays.
+    const logoInk=svg=>{
+      const BLUE='rgb(54, 148, 252)',shapes=Array.from(svg.querySelectorAll('path,circle,rect,ellipse'));
+      const fills=shapes.map(p=>getComputedStyle(p).fill);
+      if(!shapes.length||svg.querySelector('image,linearGradient,radialGradient')||!fills.includes(BLUE)||!fills.every(f=>f===BLUE||f==='none'||TEXT.includes(f)))return;
+      shapes.forEach((p,i)=>{if(TEXT.includes(fills[i]))slot(p,'logo-ink');});
+    };
     const surface=(el,kind,allowed=LIGHT)=>{
       if(!el || !safe(el)) return false;
       const style=getComputedStyle(el);
@@ -888,6 +895,8 @@
             if(strict&&(slotted.has(e)||!e.closest('[data-slot],[role="tablist"],[role="tab"],[data-scope="c26-foundation"]')))continue;
             const bg=paintValue(e,'backgroundColor'),light=[...LIGHT,'rgb(249, 250, 251)'].includes(bg);
             if(badge(e)){}
+            // The open step of a playbook's step list: a pale accent list item holding the current-page link.
+            else if(e.matches('ol > li:has(a[aria-current="page"])')&&['rgb(229, 242, 255)','rgb(236, 245, 254)'].includes(bg)&&paint(e,'c26-selected',[bg])){}
             // A shadcn alert box (A2A endpoint Advanced warning) on a listed tint takes that tint's dark fill; its ink is mapped by the walk.
             else if(e.matches('div[data-slot="alert"]')&&BADGES[bg]&&/^c26-badge/.test(BADGES[bg][0])&&paint(e,BADGES[bg][0],[bg])){}
             // Pale accent tiles that only frame an icon (empty states, avatars, step markers).
@@ -895,8 +904,6 @@
             else if(greyGlyph(e)){}
             // The pale red tile framing the warning icon of a delete confirmation.
             else if(bg==='rgb(253, 234, 234)'&&e.tagName==='DIV'&&!e.textContent.trim()&&e.querySelector('svg')&&!e.querySelector('img,canvas,video')&&paint(e,'c26-tile-err',[bg])){}
-            // The open step of a playbook's step list: a pale accent list item holding the current-page link.
-            else if(e.matches('ol > li:has(a[aria-current="page"])')&&['rgb(229, 242, 255)','rgb(236, 245, 254)'].includes(bg)&&paint(e,'c26-selected',[bg])){}
             else if(e.matches('[data-slot="card"]')&&light)paint(e,'panel',[...LIGHT,'rgb(249, 250, 251)']);
             else if(e.matches('[role="banner"]')&&light)paint(e,'shell',[...LIGHT,'rgb(249, 250, 251)']);
             // The interaction panel's settings sheet is an absolute layer over the chat; clearing it would show the chat through.
@@ -1005,7 +1012,7 @@
           if(bar&&getComputedStyle(bar).borderBottomColor==='rgb(229, 231, 235)')slot(bar,paintValue(bar,'backgroundColor')===TRANSPARENT?'shell c26-header-line':'c26-header-line');
           all(logoScope,'div,header').forEach(e=>{if(LIGHT.includes(paintValue(e,'backgroundColor')))paint(e,'shell');});
           all(logoScope,'[data-slot="select-trigger"]').forEach(e=>{if(LIGHT.includes(paintValue(e,'backgroundColor')))paint(e,'c26-field');});
-          all(logoScope,'svg[role="img"]').forEach(mono);
+          all(logoScope,'svg[role="img"]').forEach(s=>{mono(s);logoInk(s);});
           all(logoScope,'[data-slot$="badge"],span[data-testid$="-badge"]').forEach(badge);
           boundaries.push([logoScope,family]);walk(logoScope);
         }
