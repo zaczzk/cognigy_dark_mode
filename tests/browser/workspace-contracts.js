@@ -683,7 +683,13 @@ document.querySelector('#run').addEventListener('click',async()=>{
          mount(editor(),'/project/a/b/flow/f/chart/c');chan(W,'rgb(236, 245, 254)');await wait();
          check('Say node channel menu: the popover paints as a global overlay with menu items and mapped ink',has('#t16Chan','overlay')&&has('#t16ChanA','menu-item')&&tx13('#t16ChanA')==='text'&&document.querySelector('#multiChannelForm-channelsMenu').getAttribute('data-cg-owner')==='global'&&slotOf('#editSidebarWrapper')==='panel');report({chan:slotOf('#t16Chan')});
          mount(editor(),'/project/a/b/flow/f/chart/c');chan(W,'rgb(200, 200, 200)');await wait();
-         check('Say node channel menu: an item on an unexpected fill refuses global with no partial paint',bare('#t16Chan')&&refusedAt('global'));report();}
+         check('Say node channel menu: an item on an unexpected fill refuses global with no partial paint',bare('#t16Chan')&&refusedAt('global'));report();
+         // A channel tab (Webchat) ends with a grey "Delete Channel" pill in a dark red.
+         const del=bg=>'<div><button id="t16Del" type="button" style="background-color:'+bg+';color:rgb(204, 0, 0)">Delete Channel</button></div>';
+         mount(editor('',del('rgb(245, 245, 246)')),'/project/a/b/flow/f/chart/c');await wait();
+         check('Say node channel tab: Delete Channel takes the secondary button with error ink',slotOf('#editSidebarWrapper')==='panel'&&has('#t16Del','secondary-button')&&tx13('#t16Del')==='error'&&!refusedAt('inspector'));report({del:slotOf('#t16Del')});
+         mount(editor('',del('rgb(200, 200, 200)')),'/project/a/b/flow/f/chart/c');await wait();
+         check('Say node channel tab: Delete Channel on an unexpected fill refuses the inspector',bare('#editSidebarWrapper')&&refusedAt('inspector'));report();}
         // Module page blocks: translucent heads, icon tiles, read-only boxes, disabled controls, skeletons
         mount(mod('<table><thead style="background-color:oklab(0.5 0 0 / 0.8)"><tr><th style="color:'+ink+'">Head</th></tr></thead></table>'),'/project/a/b/locales');await wait();
         check('translucent table heads: a dark translucent head is not painted and refuses the page at a text: site',!painted(document.querySelector('main'))&&sideOk()&&refusedAt('c26-page','text:'));report();

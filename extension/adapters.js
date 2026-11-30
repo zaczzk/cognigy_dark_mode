@@ -2205,6 +2205,8 @@
             if(b.childElementCount||!Array.from(b.childNodes).some(n=>n.nodeType===3&&n.length))continue;
             // The List output's "Add Item" is the solid accent one of the pair (lighter while hovered).
             if(paintValue(b,'color')==='rgb(255, 255, 255)'&&surface(b,'primary',['rgb(18, 107, 206)','rgb(94, 169, 253)'])){plan(b,'data-cg-text','on-button');continue;}
+            // A channel tab's "Delete Channel" is a grey pill in a dark red.
+            if(paintValue(b,'color')==='rgb(204, 0, 0)'){if(surface(b,'secondary-button',['rgb(245, 245, 246)',...LIGHT,TRANSPARENT]))plan(b,'data-cg-text','error');else rejected.add(family);continue;}
             if(![...LINK,'rgb(94, 169, 253)'].includes(paintValue(b,'color')))continue;
             if(surface(b,'secondary-button',[...LIGHT,TRANSPARENT,'rgb(236, 245, 254)']))plan(b,'data-cg-text','accent');else rejected.add(family);
           }
