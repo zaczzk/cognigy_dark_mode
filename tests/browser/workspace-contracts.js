@@ -33,6 +33,7 @@ document.querySelector('#run').addEventListener('click',async()=>{
     await reset();document.querySelector('#app-container').append(document.querySelector('main'));await wait();check('broken frame discards queued nav plans',!any());
     await reset();rt.route('/insights/a/dashboard/overview');await wait();check('route/body mismatch refuses Admin',!any());
     await reset();document.querySelector('main').insertAdjacentHTML('beforeend','<span style="color:rgb(1,2,3)">Unknown</span>');await wait();check('unknown visible ink restores owner',!any());
+    check('a refusal that leaves the Admin page fully native still names its site',/(^| )admin@text:span/.test(document.documentElement.getAttribute('data-cg-refused')||''));
     {
       // Admin sweep (live, 2026-12-01): New LLM drawer with provider/model choices, a disabled text Save and an
       // autofocused pale Cancel; Dashboard disabled year field and chart tooltip; a hovered row-menu item.
