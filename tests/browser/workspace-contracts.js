@@ -331,6 +331,70 @@ document.querySelector('#run').addEventListener('click',async()=>{
       rt.mode('native');await wait();check('Original after route round trip leaves no markers',!any()&&marks()===0);
       rt.mode('dark');await wait();check('Dark after Original repaints identically',marks()===first);
       rt.mode('native');await wait();rt.mode('dark');await wait();rt.mode('native');await wait();check('rapid mode toggles end clean',!any()&&marks()===0);
+      // Exact restoration of the new-UI families across every way paint can end.
+      // Pause: the worker's SITE_PAUSE only persists the disabled registry entry (worker.js);
+      // the page gate then runs stop() = session lapse + CogGraphiteController.destroy(). That
+      // content-side sequence is modelled here. The worker-side unregister stays covered by
+      // tests/site-manager.test.cjs.
+      {
+        const core=CogGraphiteCore,origin='https://trial.cognigy.ai';let live=true;
+        const boot=withSession=>{globalThis.CogGraphiteController?.destroy();live=true;
+          if(withSession)globalThis.CogGraphiteSession={siteId:core.sites[origin],origin,basePath:'',rev:1,active:()=>live,location:{get origin(){return origin;},get pathname(){return rt.location.pathname;}}};
+          else delete globalThis.CogGraphiteSession;
+          CogGraphiteStart();};
+        const mountNative=(main,path)=>{rt.mode('native');box.innerHTML=unified(main);rt.route(path);};
+        const portal=html=>{const host=document.createElement('div');host.className='rtPortal';host.innerHTML=html;document.body.append(host);};
+        const colours=()=>[...document.body.querySelectorAll('*')].map(e=>{const s=getComputedStyle(e);return s.color+'|'+s.backgroundColor+'|'+s.borderTopColor+'|'+s.fill+'|'+s.stroke;}).join('\n');
+        const stray=allowStartup=>[...document.querySelectorAll('*')].flatMap(e=>[...e.attributes].filter(a=>a.name.startsWith('data-cg-')&&!(allowStartup&&e===document.documentElement&&a.name==='data-cg-startup')).map(a=>a.name));
+        const dialog='<div data-scope="c26-foundation" style="background-color:'+W+'"><div><div data-slot="dialog-overlay" style="background-color:rgba(0, 0, 0, 0.5)"></div><div role="dialog" data-slot="dialog-content" style="background-color:'+W+';border:1px solid '+line+'"><h2 style="color:rgb(0, 0, 0)">Delete Confirmation</h2><p style="color:'+ink2+'">Sure?</p><div data-slot="dialog-footer"><button data-slot="button" style="color:rgb(11, 35, 61);background-color:transparent;border:1px solid '+line+'">Cancel</button><button data-slot="button" style="background-color:rgb(227, 41, 38);color:'+W+'">Confirm</button></div></div></div></div>';
+        const chat='<aside data-platform-agent-root="" data-platform-agent-view="open" style="background-color:'+W+'"><div data-scope="platform-agent-microfrontend" style="background-color:'+W+'"><p style="color:'+ink2+'">Ask me anything</p><div data-slot="input-group" role="group" style="background-color:'+W+';border:1px solid rgb(209, 213, 219)"><input aria-label="Message" style="color:'+ink2+'"></div></div></aside>';
+        const onboarding='<div data-scope="platform-agent-microfrontend" role="dialog" aria-modal="true" style="background-color:'+W+';color:'+ink+'"><div data-testid="onboarding-stepper"><div aria-hidden="true" style="background-color:rgb(243, 244, 246);color:rgb(107, 114, 128);border-radius:9999px;border:1px solid '+line+'">1</div><div class="h-px" aria-hidden="true" style="background-color:'+line+'"></div></div><h1 style="color:'+ink2+'">Hi</h1></div>';
+        const unknown=moduleMain.slice(0,-6)+'<span style="color:rgb(1,2,3)">Unknown</span></div>';
+        const surfaces=[
+          ['sidebar shell and Projects home',()=>mountNative(home,'/projects'),['[data-slot="sidebar-inner"]','[data-slot="card"]']],
+          ['module page with read-only box, skeleton and disabled controls',()=>mountNative(moduleMain,'/project/a/b/locales'),['[data-slot="sidebar-inner"]','#uRo','#uSkel','#uDisSel','#uDis']],
+          ['flow editor stage',()=>mountNative(editor(),'/project/a/b/flow/f/chart/c'),['#chartEditor','#chartContent','#editSidebarWrapper']],
+          ['chat panel and AI Assist onboarding',()=>{mountNative(moduleMain,'/project/a/b/locales');box.querySelector('#app-container').insertAdjacentHTML('beforeend',chat);portal(onboarding);},['aside[data-platform-agent-root]','[data-testid="onboarding-stepper"] [aria-hidden]']],
+          ['Radix popover with owner',()=>{mountNative(home,'/projects');popover();},['[data-slot="popover-content"]','[data-radix-popper-content-wrapper][data-cg-owner]']],
+          ['Radix dialog',()=>{mountNative(moduleMain,'/project/a/b/locales');box.querySelector('#app-container').insertAdjacentHTML('beforeend',dialog);},['[data-slot="dialog-content"]']],
+          ['refused module page with diagnostics',()=>mountNative(unknown,'/project/a/b/locales'),['[data-slot="sidebar-inner"]'],true]
+        ];
+        const transitions=[
+          ['Original',async()=>{rt.mode('native');}],
+          ['pause',async label=>{live=false;rt.route(rt.location.pathname);await wait();
+            check(label+': a lapsed session clears every marker',stray(true).length===0);
+            globalThis.CogGraphiteController.destroy();delete globalThis.CogGraphiteSession;document.documentElement.removeAttribute('data-cg-startup');},true],
+          ['route exit',async()=>{rt.route('/login');}],
+          ['teardown',async()=>{globalThis.CogGraphiteController.destroy();}],
+          ['suspend',async()=>{dispatchEvent(new Event('pagehide'));}]
+        ];
+        for(const [sname,build,expect,refuses] of surfaces)for(const [tname,act,withSession] of transitions) {
+          document.querySelectorAll('.rtPortal').forEach(e=>e.remove());
+          boot(!!withSession);build();
+          const html=document.body.outerHTML,cols=colours(),rootStyle=document.documentElement.getAttribute('style');
+          rt.mode('dark');await wait();
+          const dark=expect.every(s=>painted(document.querySelector(s))||document.querySelector(s)?.hasAttribute('data-cg-owner'))&&colours()!==cols&&(!refuses||document.documentElement.hasAttribute('data-cg-refused'));
+          await act(sname+' / '+tname);await wait();
+          const why={dark,markers:stray(false),html:document.body.outerHTML===html,rootStyle:document.documentElement.getAttribute('style')===rootStyle,refused:document.documentElement.hasAttribute('data-cg-refused'),palette:document.documentElement.hasAttribute('data-cg-palette'),colours:colours()===cols};
+          check(sname+' / '+tname+' restores exactly (no markers, byte-identical styles, no diagnostics, native colours)',dark&&!why.markers.length&&why.html&&why.rootStyle&&!why.refused&&!why.palette&&why.colours);
+          if(!results[results.length-1].pass)results[results.length-1].details=why;
+        }
+        document.querySelectorAll('.rtPortal').forEach(e=>e.remove());
+        // System mode follows the scheme; the harness cannot flip the browser scheme mid-run, so
+        // matchMedia is doubled for the dark query only while a controller is booted.
+        const realMedia=window.matchMedia.bind(window),scheme=new EventTarget();scheme.matches=true;scheme.media='(prefers-color-scheme: dark)';
+        window.matchMedia=query=>query==='(prefers-color-scheme: dark)'?scheme:realMedia(query);
+        try {
+          boot(false);mountNative(home,'/projects');
+          const html=document.body.outerHTML,cols=colours(),flip=dark=>{scheme.matches=dark;scheme.dispatchEvent(new Event('change'));};
+          rt.mode('system');await wait();
+          check('System-dark paints the new Projects home',painted(document.querySelector('[data-slot="sidebar-inner"]'))&&colours()!==cols);
+          flip(false);await wait();
+          check('System-light restores the new Projects home exactly',!stray(false).length&&document.body.outerHTML===html&&colours()===cols);
+          flip(true);await wait();check('System-dark repaints after System-light',painted(document.querySelector('[data-slot="sidebar-inner"]')));
+          rt.mode('native');await wait();check('Original after System restores exactly',!stray(false).length&&document.body.outerHTML===html&&colours()===cols);
+        } finally {window.matchMedia=realMedia;boot(false);}
+      }
       rt.mode('dark');
     }
   } catch(error){results.push({name:'workspace exception',pass:false,error:String(error)});}
