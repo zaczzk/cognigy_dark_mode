@@ -1404,7 +1404,8 @@
         if(resource==='extensions')all(utilityPage,'a[id^="installedExtensionCard-"],a[id^="marketPlaceExtensionCard-"]').forEach(card=>{
           surface(card.parentElement,'panel');
           all(card,'div:has(> p.MuiTypography-root)').forEach(e=>{
-            if(paintValue(e,'backgroundColor')==='rgba(11, 54, 148, 0.1)')surface(e,'panel',['rgba(11, 54, 148, 0.1)']);
+            // Version badge: Cognigy navy tint, or the unified layout's blue tint.
+            const bg=paintValue(e,'backgroundColor');if(['rgba(11, 54, 148, 0.1)','rgba(18, 107, 206, 0.1)'].includes(bg))surface(e,'panel',[bg]);
           });
           all(card,'.MuiTypography-root').forEach(e=>{
             const c=paintValue(e,'color');
