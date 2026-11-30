@@ -155,7 +155,8 @@ globalThis.CogGraphiteStart=() => {
       // A route qualify rejects before planning (no failedFamilies) stays fully
       // native: drop the startup canvas once the app has mounted. A supported
       // route that is still loading keeps it. resolve() restores it on the next route.
-      if (!result.applied && !hasPaint) { clear(); if(session&&!result.failedFamilies&&document.querySelector?.('#app-container'))document.documentElement.removeAttribute('data-cg-startup'); state.status='unsupported'; return; }
+      // Bare /admincenter only redirects client-side to /admincenter/dashboard: keep the canvas through it.
+      if (!result.applied && !hasPaint) { clear(); if(session&&!result.failedFamilies&&!/^\/admincenter\/?$/.test(loc.pathname||'')&&document.querySelector?.('#app-container'))document.documentElement.removeAttribute('data-cg-startup'); state.status='unsupported'; return; }
       own(document.documentElement, 'data-cg-palette', 'graphite-v3');
       if(contrast==='more')own(document.documentElement,'data-cg-contrast','more');else disown(document.documentElement,'data-cg-contrast');
       own(document.documentElement, 'data-cg-build', build.candidateId);
