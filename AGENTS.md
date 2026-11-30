@@ -42,7 +42,7 @@ This is a Chrome Manifest V3 extension that recolours the Cognigy.AI web app dar
 
 There are two kinds of "family". Do not confuse them:
 - **Route names** come from `core.js` `routeFamily()`, for example `flow-chart` and `admin`. They are used for status and diagnostics only.
-- **Component families** are where the work happens. They are listed in `content.js` `families`: shell, banner, dashboard, settings, list, agents, menu, chart, inspector, chat, global, admin, insights, project-index, utility.
+- **Component families** are where the work happens. They are listed in `content.js` `families`: c26-page (the Nov 2026 unified layout), shell, banner, dashboard, settings, list, agents, menu, chart, inspector, chat, global, admin, insights, project-index, utility.
 
 In `adapters.js` `qualify()`, each block looks like this:
 
@@ -89,10 +89,11 @@ Never call `own` from an adapter.
 | `data-cg-palette` | Set on the root |
 | `data-cg-startup`, `data-cg-native-read`, `data-cg-placeholder-guard` | Startup and transition plumbing in `content.js` |
 | `data-cg-build` | Build identity; tested |
+| `data-cg-refused` | Development builds only: set on `<html>`, naming the refused family and the adapters.js line, e.g. `inspector@1650`. Removed in packaged builds |
 
 ### Debugging
 
-The popup shows only a status label. "Dark · some areas kept original" appears on every project or workspace route, so on its own it does **not** mean a family was refused. To see real refusals, open DevTools on the popup (right-click the popup → Inspect) and run `chrome.tabs.sendMessage(<tabId>,{type:'GET_STATUS',requestId:1})`. The response includes `refusedFamilies`, `activeFamilies` and `reasonCodes`. Remove all diagnostics before finishing.
+The popup shows only a status label. "Dark · some areas kept original" appears on every project or workspace route, so on its own it does **not** mean a family was refused. To see real refusals, open DevTools on the popup (right-click the popup → Inspect) and run `chrome.tabs.sendMessage(<tabId>,{type:'GET_STATUS',requestId:1})`. The response includes `refusedFamilies`, `activeFamilies` and `reasonCodes`. Remove all diagnostics before finishing. The one intended exception is the gated development-only diagnostics (`data-cg-refused`, written only when `build.candidateId==='development'`); they stay.
 
 ## Never commit
 

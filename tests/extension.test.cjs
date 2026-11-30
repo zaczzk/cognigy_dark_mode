@@ -24,12 +24,12 @@ class Element {
   setAttribute(name,value){this.attrs.set(name,value);}
   removeAttribute(name){this.attrs.delete(name);}
 }
-function harness({initial='native',missing=false,defer=false,origin='https://trial.cognigy.ai',navigation=true,retry=false}={}) {
+function harness({initial='native',missing=false,defer=false,origin='https://trial.cognigy.ai',navigation=true,retry=false,build}={}) {
   const storageKey='cogDepth.v1.'+core.sites[origin];
-  const root=new Element(),paint=new Element(),events={},nav={},media={},qualifications=[],observations=[];let stored=missing?undefined:{mode:initial},contrastStored,storageListener,receiver,resolveGet,mutation;
+  const root=new Element(),paint=new Element(),events={},nav={},media={},qualifications=[],diagnosticFlags=[],observations=[];let stored=missing?undefined:{mode:initial},contrastStored,storageListener,receiver,resolveGet,mutation;
   const timers=new Map(),frames=new Map();let timerId=0;
-  const environment={location:{origin},document:{documentElement:root,addEventListener(name,fn){events[name]=fn;}},CogGraphiteCore:core,
-    CogGraphiteAdapters:{qualify(doc,loc,own,only){qualifications.push(only?[...only]:null);own(paint,'data-cg-slot','panel','chart');return {applied:true,partial:retry,retryFamilies:retry&&(!only||only.has('chat'))?['chat']:[]};}},
+  const environment={location:{origin},document:{documentElement:root,addEventListener(name,fn){events[name]=fn;}},CogGraphiteCore:core,...(build?{CogGraphiteBuild:build}:{}),
+    CogGraphiteAdapters:{qualify(doc,loc,own,only,diagnostics){qualifications.push(only?[...only]:null);diagnosticFlags.push(diagnostics);own(paint,'data-cg-slot','panel','chart');return {applied:true,partial:retry,failedFamilies:build?['chat']:[],refusalSites:build?{chat:'1'}:{},retryFamilies:retry&&(!only||only.has('chat'))?['chat']:[]};}},
     matchMedia(query){return media[query]??={matches:false,addEventListener(name,fn){this.listener=fn;}};},
     queueMicrotask,setTimeout(fn){timers.set(++timerId,fn);return timerId;},clearTimeout(id){timers.delete(id);},requestAnimationFrame(fn){frames.set(++timerId,fn);return timerId;},cancelAnimationFrame(id){frames.delete(id);},MutationObserver:class{constructor(fn){mutation=fn;}observe(target,options){observations.push(options);}disconnect(){}},
     addEventListener(name,fn){events[name]=fn;},
@@ -38,7 +38,7 @@ function harness({initial='native',missing=false,defer=false,origin='https://tri
   environment.window=environment;environment.top=environment;
   if(navigation)environment.navigation={addEventListener(name,fn){nav[name]=fn;}};
   vm.runInNewContext(fs.readFileSync(path.join(base,'content.js'),'utf8'),environment);
-  return {root,paint,events,nav,media,environment,qualifications,observations,timers,frames,runFrames(){for(const [id,fn] of [...frames]){frames.delete(id);fn();}},runTimers(){for(const [id,fn] of [...timers]){timers.delete(id);fn();}},mutate(records){mutation(records);},
+  return {diagnosticFlags,root,paint,events,nav,media,environment,qualifications,observations,timers,frames,runFrames(){for(const [id,fn] of [...frames]){frames.delete(id);fn();}},runTimers(){for(const [id,fn] of [...timers]){timers.delete(id);fn();}},mutate(records){mutation(records);},
     set(mode){stored={mode};storageListener({[storageKey]:{newValue:stored}},'local');},
     stored(mode){stored={mode};},
     contrast(level){contrastStored={level};storageListener({[core.contrastKey]:{newValue:contrastStored}},'local');},
@@ -48,6 +48,13 @@ function harness({initial='native',missing=false,defer=false,origin='https://tri
   };
 }
 const flush=()=>new Promise(r=>setImmediate(r));
+test('non-development builds keep the refusal diagnostic off and skip stack parsing',async()=>{
+  const h=harness({initial:'dark',build:{candidateId:'6f1c2a3e-8b4d-4e0a-9c57-2d1f3a4b5c6d',version:'1.0.0',protocolVersion:1}});await flush();
+  h.set('native');await flush();h.set('dark');await flush();
+  assert.ok(h.diagnosticFlags.length>0);assert.ok(h.diagnosticFlags.every(flag=>flag===false));
+  assert.equal(h.root.hasAttribute('data-cg-refused'),false);
+  assert.deepEqual(Array.from((await h.status()).refusedFamilies),['chat']);
+});
 test('destroy is terminal during pending preference reads and queued qualification',async()=>{
   const h=harness({initial:'dark',defer:true});h.environment.CogGraphiteController.destroy();h.complete('dark');await flush();
   assert.equal(h.root.attrs.size,0);assert.equal(h.paint.attrs.size,0);assert.equal(h.qualifications.length,0);assert.equal(h.environment.CogGraphiteController,undefined);
@@ -344,4 +351,19 @@ test('routeFamily names the new-UI project routes and still refuses unknown ones
   for(const slug of ['ai-agents-v2','knowledge-v2','simulator-v2','goals-v2','logs-v2','endpoints-v2','handover-providers-v2','connections-v2','functions-v2','playbooks-v2','nlu-settings','snapshot-2','copilot','ai-voice-providers','directory','contact-profiles'])
     assert.equal(core.routeFamily('trial','/project/a/b/'+slug),slug);
   assert.equal(core.routeFamily('trial','/project/a/b/not-a-page'),'unmapped');
+});
+test('routeFamily names the onboarding, wizard and endpoint detail sub-routes by their page',()=>{
+  for(const [path,family] of [['/project/a/b','dashboard'],['/project/a/b/ai-voice-providers/llm','ai-voice-providers'],['/project/a/b/ai-voice-providers/llm/new','ai-voice-providers'],
+    ['/project/a/b/knowledge-v2/new','knowledge-v2'],['/project/a/b/knowledge-v2/s/sources/new/file','knowledge-v2'],['/project/a/b/knowledge-v2/s/connectors','knowledge-v2'],
+    ['/project/a/b/endpoints-v2/e/setup','endpoints-v2'],['/project/a/b/endpoints-v2/e/layout','endpoints-v2']])
+    assert.equal(core.routeFamily('trial',path),family);
+});
+test('AI Assist panel mutations requalify chat on workspace routes',async()=>{
+  const h=harness({initial:'dark'});await flush();
+  const panel={nodeType:1,matches(){return false;},querySelector(){return null;},closest(s){return s==='[data-platform-agent-root],[data-scope="platform-agent-microfrontend"][role="dialog"]'?this:null;}};
+  for(const pathname of ['/projects','/admincenter/dashboard','/insights/a/dashboard/overview']) {
+    h.environment.location.pathname=pathname;
+    h.mutate([{type:'childList',target:panel,addedNodes:[],removedNodes:[]}]);await flush();h.runFrames();await flush();
+    assert.deepEqual(h.qualifications.at(-1),['chat']);
+  }
 });

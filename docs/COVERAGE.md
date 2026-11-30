@@ -20,6 +20,22 @@ Last surveyed on 2026-10-27, against 0.14.100. In that capture survey, each list
 
 `index`, `menu`
 
+## Unified layout (Nov 2026)
+
+Verified on 2026-11-30, against development builds loaded unpacked in a signed-in Chrome on trial.cognigy.ai.
+
+**Surfaces:** the sidebar shell and top bar, `/projects` home, module list and table pages (flows, AI Agents, Knowledge, Connections, Extensions, Logs and others), create panels, Radix popovers, menus and dialogs, native confirmation dialogs including the delete warning tile, the flow editor stage with node and Edit Node panels, AI Agent builder tabs, interaction and AI Assist chat panels, the refreshed Admin Center (users, Create new User drawer, Included models) and Ops metric cards, Insights KPI values, and the empty knowledge store gallery.
+
+**Method:** roughly 105 states were captured as computed-style snapshots from the live DOM, replayed headless against the real adapters to read `refusedFamilies` and `refusalSites`, then spot-checked live. In Chrome the `data-cg-refused` attribute on `<html>` (development builds only) names any refused family. Contracts in `tests/browser/workspace-contracts.js` cover each fix. Original, pause and teardown restore is asserted by the contracts; it was not re-run in live Chrome for every state.
+
+**Intentionally native:** Admin voice and telephony pages outside the voice admin route, Monaco editor content, and images, avatars and other media.
+
+**Live re-scan, 2026-11-30 (later):** every project module route, `/projects`, the flow editor stage with category tints, the New Flow panel, the New endpoint type chooser, Extensions, the AI Assist panel with real chat history and its history list, and Admin Center dashboard, users, audit events, global LLMs and the Ops Center overview were scanned for light surfaces and `data-cg-refused` in a signed-in Chrome. The fixes from that pass (flow-chart category tints, top bar and layout holder, AI Assist frame and toggle, Extensions version badges, Projects home badges and skeletons, Admin disabled headings, startup holder) were re-checked live after reload. Brand logo mats in the endpoint chooser stay native by design.
+
+**Not covered:** the Knowledge store wizard beyond its first screen (needs an embedding model), endpoint creation past the type chooser, later AI onboarding steps, the Build Mode dropdown (not shown in the trial project), Ops Center Alerts, Errors, Voice, Endpoints, Flows and Handover tabs (locked behind an upgrade in the trial), and a live Original-mode sweep (the popup cannot be driven from the test tools; restore is covered by contracts).
+
+**Remaining gaps:** populated card galleries other than flows and tables, and any screen not listed here. "Dark · some areas kept original" is still the expected popup label on project and workspace routes.
+
 ## Live follow-up and known gaps
 
 - **Dashboard startup repair verified, 2026-10-29:** a native reload filmstrip on `7185752a` revealed a 3.8-second white main-area interval. Pending-picker, empty-analytics and zero-dot chart phases were repaired in `e0ca18ad`. Its exported reload trace has 312 visually reviewed frames across eight sheets, all application surfaces dark through startup/loading and settlement; automated light-area checks flagged zero frames. Original restoration passed. This verifies the recorded dashboard journey; other routes and general hosted performance remain outside this result. See the [source checkpoint](STATUS-2026-10-29.md).

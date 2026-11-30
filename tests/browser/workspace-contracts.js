@@ -33,6 +33,17 @@ document.querySelector('#run').addEventListener('click',async()=>{
     await reset();document.querySelector('#app-container').append(document.querySelector('main'));await wait();check('broken frame discards queued nav plans',!any());
     await reset();rt.route('/insights/a/dashboard/overview');await wait();check('route/body mismatch refuses Admin',!any());
     await reset();document.querySelector('main').insertAdjacentHTML('beforeend','<span style="color:rgb(1,2,3)">Unknown</span>');await wait();check('unknown visible ink restores owner',!any());
+    {
+      // Access Control "Create new User" drawer: its editable fields sit on the pale-blue admin tint.
+      const drawer=tint=>{document.querySelector('#app-container').insertAdjacentHTML('beforeend','<form><div id="editSidebarWrapper" role="region" aria-labelledby="editSidebarTitle" data-test="EditSidebar" style="background-color:white"><h1 id="editSidebarTitle" class="MuiTypography-root">New User</h1>'
+        +'<div id="t12Name" class="MuiInputBase-root MuiInput-root Mui-focused" style="background-color:'+tint+'"><input id="field-newName" type="text" class="MuiInputBase-input" style="background:transparent"></div>'
+        +'<div id="t12Mail" class="MuiInputBase-root MuiInput-root" style="background-color:'+tint+'"><input id="field-newEmail" type="text" class="MuiInputBase-input" style="background:transparent"></div></div></form>');};
+      await reset();drawer('rgb(240, 246, 253)');await wait();
+      check('Admin New User drawer paints with its pale-blue fields',document.querySelector('#editSidebarWrapper').getAttribute('data-cg-slot')==='overlay'&&document.querySelector('#t12Name').getAttribute('data-cg-slot')==='field'&&document.querySelector('#t12Mail').getAttribute('data-cg-slot')==='field'&&painted(document.querySelector('main')));
+      await reset();drawer('rgb(240, 246, 250)');await wait();
+      check('Admin New User drawer with an unlisted field tint restores the page',!any());
+      await reset();
+    }
     await reset('insights');check('Insights identity paints',painted(document.querySelector('main')));
     {
       // Report KPI value ("-" while there is no data) is brand-blue ink on a nested leaf.
@@ -72,6 +83,9 @@ document.querySelector('#run').addEventListener('click',async()=>{
     const projectChip=document.querySelector('[datatest="projectChip"]'),disabledHeading=document.querySelector('[role="columnheader"] button');
     check('Admin project chip neutral backing and text are dark themed',getComputedStyle(projectChip).backgroundColor==='rgb(36, 42, 52)'&&projectChip.firstElementChild.getAttribute('data-cg-text')==='secondary');
     check('Admin disabled column heading remains disabled and readable',disabledHeading.disabled&&disabledHeading.firstElementChild.getAttribute('data-cg-text')==='secondary');
+    disabledHeading.parentElement.insertAdjacentHTML('afterend','<div role="columnheader"><button id="blueHead" class="MuiButton-textPrimary Mui-disabled" disabled style="background:transparent;color:rgb(18,107,206)"><span class="MuiButton-label" style="color:rgb(18,107,206)">Action</span></button></div>');await wait();
+    check('Admin disabled column heading in the refreshed primary blue is readable',document.querySelector('#blueHead').disabled&&document.querySelector('#blueHead').getAttribute('data-cg-text')==='secondary'&&document.querySelector('#blueHead > span').getAttribute('data-cg-text')==='secondary');
+    document.querySelector('#blueHead').parentElement.remove();await wait();
     rt.mode('native');await wait();check('Original restores Admin project chip',getComputedStyle(projectChip).backgroundColor==='rgb(215, 215, 215)'&&!projectChip.hasAttribute('data-cg-slot'));rt.mode('dark');await wait();
     projectChip.style.background='rgb(255,215,90)';await wait();check('unrecognised project chip background remains native',!projectChip.hasAttribute('data-cg-slot'));
     await reset();rt.mode('native');document.querySelector('a[aria-current]').href='/admincenter/resources/global-llms';document.querySelector('header').insertAdjacentHTML('beforeend','<h2 id="llmEditorId">Editor</h2>');document.querySelector('main').innerHTML='<form aria-labelledby="llmEditorId"><div><div style="background:white"><button type="submit" data-test="globalLLMFormSubmit" disabled>Save</button></div></div><div role="button" class="MuiChip-root MuiChip-deletable" datatest="projectChip" style="background:rgb(215,215,215);color:rgb(104,104,104)"><span class="MuiChip-label" style="color:rgb(104,104,104)">Project</span><svg class="MuiChip-deleteIcon" style="color:rgb(104,104,104)"></svg></div></form>';document.querySelector('#app-container').insertAdjacentHTML('beforeend','<aside aria-labelledby="compactListHeader"><div class="MuiPaper-root"><h1 id="compactListHeader">LLMs</h1><button class="MuiIconButton-root" aria-label="List of Global LLMs"></button><a class="MuiListItem-button" role="link" href="/admincenter/resources/global-llm/example" style="background:rgb(227,233,248)"><div class="MuiListItemText-primary"><div><div style="color:black">Model</div></div></div></a></div></aside>');rt.route('/admincenter/resources/global-llm/example');rt.mode('dark');await wait();
@@ -193,13 +207,17 @@ document.querySelector('#run').addEventListener('click',async()=>{
         +'<ul aria-label="All projects"><li><a href="#" style="color:'+ink+'"><span style="color:'+ink2+'">Alpha</span></a></li></ul></nav>'
         +'<div id="mainContent"><h1 style="color:'+ink+'">Good morning <span style="color:'+ink+'">x</span></h1><p style="color:rgb(55, 65, 81)">Caught up</p>'
         +'<div data-slot="card" style="background-color:'+W+';border:1px solid '+line+'"><span id="uChip" aria-hidden="true" style="background-color:rgba(18, 107, 206, 0.1);color:rgb(23, 23, 23)">'+svg('rgb(23, 23, 23)')+'</span>'
-        +'<span id="uBadge" data-slot="badge" style="background-color:rgb(238, 240, 251);color:rgb(59, 67, 159)">Recent</span><a href="#" style="color:'+ink+'"><span style="color:'+ink+'">Item</span></a><span style="color:'+sub+'">Opened</span></div></div></div></div>';
+        +'<span id="uBadge" data-slot="badge" style="background-color:rgb(238, 240, 251);color:rgb(59, 67, 159)">Recent</span><span id="uOrange" data-slot="badge" style="background-color:rgb(255, 239, 230);color:rgb(178, 59, 0)">Pinned</span>'
+        +'<span id="uGlyph" style="background-color:rgb(243, 244, 246);color:rgb(55, 65, 81);border-radius:9999px;display:inline-block;height:26px;width:26px">'+svg('rgb(55, 65, 81)')+'</span><a href="#" style="color:'+ink+'"><span style="color:'+ink+'">Item</span></a><span style="color:'+sub+'">Opened</span></div></div></div></div>';
       const mount=(main,path)=>{rt.mode('native');box.innerHTML=unified(main);rt.route(path);rt.mode('dark');};
       const slotOf=s=>document.querySelector(s)?.getAttribute('data-cg-slot')||'';
       mount(home,'/projects');await wait();
       check('new Projects home paints sidebar, toolbar, cards and ink',slotOf('[data-slot="sidebar-inner"]')==='shell'&&slotOf('[data-scope="global-toolbar-microfrontend"]')==='shell'&&slotOf('[data-slot="card"]')==='panel'&&document.querySelector('#mainContent h1').getAttribute('data-cg-text')==='text'&&document.querySelector('nav[aria-label="Projects"] > span').getAttribute('data-cg-text')==='secondary');
       check('active nav item and field use the new slots',slotOf('[data-sidebar="menu-button"][data-active="true"]')==='c26-nav'&&slotOf('[data-slot="input-group"]')==='c26-field'&&slotOf('[data-slot="sidebar-separator"]')==='c26-sep');
-      check('icon on a translucent chip is lightened but native badge keeps its own ink',document.querySelector('#uChip svg').getAttribute('data-cg-text')==='icon'&&!document.querySelector('#uBadge').hasAttribute('data-cg-text')&&!document.querySelector('#uBadge').hasAttribute('data-cg-slot'));
+      check('icon on a translucent chip is lightened and card badges take dark tints with mapped ink',document.querySelector('#uChip svg').getAttribute('data-cg-text')==='icon'&&slotOf('#uBadge')==='c26-badge'&&document.querySelector('#uBadge').getAttribute('data-cg-text')==='text'&&slotOf('#uOrange')==='c26-badge-warn'&&document.querySelector('#uOrange').getAttribute('data-cg-text')==='warning');
+      {const card=document.querySelector('#mainContent [data-slot="card"]');card.insertAdjacentHTML('beforeend','<div id="uHomeSkel" data-slot="skeleton" style="background-color:rgb(229, 231, 235);height:48px"></div>');await wait();
+       check('Projects home loading skeleton bars are painted',slotOf('#uHomeSkel')==='c26-sep');document.querySelector('#uHomeSkel').remove();await wait();}
+      check('a grey glyph circle on a project card is painted with icon ink',slotOf('#uGlyph')==='node'&&document.querySelector('#uGlyph svg').getAttribute('data-cg-text')==='icon');
       check('toolbar AI Assist label stays native gradient ink',!painted(document.querySelector('[data-scope="global-toolbar-microfrontend"] button:not([aria-label])')));
       rt.mode('native');await wait();check('Original restores the new Projects home exactly',!any());
       mount(home,'/projects');document.querySelector('#mainContent').insertAdjacentHTML('beforeend','<span style="color:rgb(1,2,3)">Unknown</span>');await wait();check('unknown ink keeps the new Projects home native',!any());
@@ -252,8 +270,11 @@ document.querySelector('#run').addEventListener('click',async()=>{
       const editor=(extraChart='',extraPanel='')=>'<div role="banner" style="background-color:'+W+'"><a id="flowChartEditorTabItem" href="#" style="color:rgb(11, 35, 61)">Chart</a></div>'
         +'<div id="flowChartEditorTabContent"><div id="chart" class="chart" style="background-color:rgb(245, 249, 254)"><div id="chartEditor" style="background-color:rgb(249, 250, 251)"><div id="chartContent" style="background-color:rgb(249, 250, 251)">'
         +'<svg style="position:absolute;width:100px;height:100px"><path style="fill:none;stroke:'+borderG+'"></path></svg>'
-        +'<div class="chartNode" role="button"><div class="chartNode-normal" style="background-color:'+W+'"><p id="nodeLabelFor-x" class="MuiTypography-root" style="color:'+ink2+'">Node</p><div id="uInner" style="background-color:'+W+'"><p class="MuiTypography-root" style="color:'+muted+'">Detail</p></div></div></div>'
-        +'<div class="chartNode" role="button"><div id="uMini" class="chartNode-mini" style="background-color:rgb(239, 251, 241)"><p class="MuiTypography-root" style="color:rgb(24, 99, 41)">Mini</p></div></div>'
+        +'<div class="chartNode" role="button"><div class="chartNode-normal" style="background-color:'+W+'"><p id="nodeLabelFor-x" class="MuiTypography-root" style="color:'+ink2+'">Node</p><div id="uInner" style="background-color:'+W+'"><p class="MuiTypography-root" style="color:'+muted+'">Detail</p></div><div id="uTile" style="background-color:rgb(242, 240, 250);color:rgb(0, 0, 0)">'+svg('rgb(110, 86, 207)')+'</div></div></div>'
+        +'<div class="chartNode" role="button"><div id="uMini" class="chartNode-mini" style="background-color:rgb(239, 251, 241);border:1px solid rgb(36, 148, 62)">'+svg('rgb(24, 99, 41)')+'<p class="MuiTypography-root" style="color:rgb(24, 99, 41)">Mini</p></div></div>'
+        +'<div class="chartNode" role="button"><div id="uCase" class="chartNode-mini" style="background-color:rgb(255, 248, 230);border:1px solid rgb(202, 188, 153)"><div style="color:rgb(0, 0, 0)"><p style="color:rgb(122, 88, 0)">Then</p></div></div></div>'
+        +'<div class="chartNode" role="button"><div id="uGreyMini" class="chartNode-mini" style="background-color:rgb(243, 244, 246);border:1px solid rgb(229, 231, 235)"><p style="color:rgb(75, 85, 99)">Default</p></div></div>'
+        +'<div class="chartNode" role="button"><div id="uOddMini" class="chartNode-mini" style="background-color:rgb(242, 240, 250)"><p style="color:rgb(1, 2, 3)">Odd</p></div></div>'
         +'<button id="uPlus" aria-label="Add node after node: A" style="background-color:'+W+';color:rgba(0, 0, 0, 0.54);border:1px solid '+muted+'">'+svg('rgba(0, 0, 0, 0.54)')+'</button>'+extraChart+'</div></div>'
         +'<div><button id="uFlowSel" style="background-color:'+W+';color:'+ink2+';border:1px solid '+line+'">Flow</button></div>'
         +'<div id="uZoom" style="background-color:'+W+';border:1px solid '+line+'"><button aria-label="Zoom Out" style="background-color:transparent;color:'+ink2+'">'+svg(ink2)+'</button><p id="uZoomText" style="color:'+ink2+'">100%</p></div></div></div>'
@@ -266,7 +287,11 @@ document.querySelector('#run').addEventListener('click',async()=>{
       check('an expanded accordion trigger in the Edit Node panel does not refuse the inspector',slotOf('#editSidebarWrapper')==='panel'&&document.querySelector('#uAcc').getAttribute('data-cg-text')==='text');
       check('flow editor stage behind a panned chart and the flow selector are painted',slotOf('#chartEditor')==='canvas'&&slotOf('#uFlowSel').includes('c26-field'));
       check('flow editor toolbar, banner tab and node ink are readable',slotOf('#uZoom').includes('toolbar')&&slotOf('#uZoom').includes('c26-line')&&document.querySelector('#uZoomText').getAttribute('data-cg-text')==='text'&&document.querySelector('#uZoom svg').getAttribute('data-cg-text')==='icon'&&document.querySelector('#flowChartEditorTabItem').getAttribute('data-cg-text')==='text'&&slotOf('[role="banner"]')==='shell');
-      check('native colour mini nodes keep their own surface and ink',!painted(document.querySelector('#uMini')));
+      check('tinted mini nodes and node icon tiles take a dark tint of their hue with matching ink and outline',slotOf('#uMini')==='c26-badge-ok c26-tint-line'&&document.querySelector('#uMini').getAttribute('data-cg-text')==='success'&&document.querySelector('#uMini p').getAttribute('data-cg-text')==='success'&&document.querySelector('#uMini svg').getAttribute('data-cg-text')==='success'
+        &&slotOf('#uCase')==='c26-badge-warn c26-tint-line'&&document.querySelector('#uCase p').getAttribute('data-cg-text')==='warning'&&slotOf('#uTile')==='c26-tint-violet'&&document.querySelector('#uTile svg').getAttribute('data-cg-text')==='violet'
+        &&getComputedStyle(document.querySelector('#uTile')).backgroundColor==='rgb(50, 42, 82)'&&getComputedStyle(document.querySelector('#uMini')).borderTopColor===getComputedStyle(document.querySelector('#uMini p')).color);
+      check('a grey mini node takes the node surface with secondary ink',slotOf('#uGreyMini')==='mini c26-tint-line'&&document.querySelector('#uGreyMini p').getAttribute('data-cg-text')==='secondary');
+      check('a tinted mini node with unknown ink keeps its native surface and ink',!painted(document.querySelector('#uOddMini'))&&!document.querySelector('#uOddMini p').hasAttribute('data-cg-text'));
       check('Edit Node panel maps subtitle, required mark and shadcn controls',slotOf('#editSidebarWrapper')==='panel'&&document.querySelector('#editSidebarSubtitle').getAttribute('data-cg-text')==='secondary'&&document.querySelector('#uStar').getAttribute('data-cg-text')==='error'&&slotOf('#uSel')==='c26-field'&&slotOf('#uIn')==='c26-field');
       rt.mode('native');await wait();check('Original restores the flow editor',!any());
       mount(editor('','<span style="color:rgb(1,2,3)">Unknown</span>'),'/project/a/b/flow/f/chart/c');await wait();
@@ -280,9 +305,12 @@ document.querySelector('#run').addEventListener('click',async()=>{
         +'<div id="uTile" style="background-color:rgb(236, 245, 254)"><svg style="color:rgb(18, 107, 206)"></svg></div><table><thead id="uThead" style="background-color:oklab(0.96695 -0.000229478 -0.00284159 / 0.8)"><tr><th id="uThT" style="color:rgb(17, 24, 39)">Head</th></tr></thead></table><div id="uRo" style="background-color:rgb(243, 244, 246);border:1px solid rgb(209, 213, 219)"><span id="uRoT" style="color:rgb(75, 85, 99)">OpenAI</span></div><button id="uDisSel" type="button" role="combobox" data-slot="select-trigger" disabled style="background-color:'+W+';color:'+ink+';border:1px solid '+line+';opacity:.5"><span id="uDisSelT" style="color:'+ink+'">Choose</span></button><div id="uSkel" style="background-color:rgb(243, 244, 246);height:18px"></div><div id="uSkel2" style="background-color:rgb(229, 231, 235);height:32px"></div><div id="uTile2" style="background-color:rgb(229, 242, 255)"><svg style="color:rgb(18, 107, 206)"></svg></div><button id="uDis2" data-slot="button" disabled style="background-color:transparent;color:rgb(11, 35, 61)">Save</button><button id="uDis" data-slot="tooltip-trigger" aria-disabled="true" style="background-color:transparent;color:'+ink+';opacity:.4">Upload</button><a id="uRowA" role="link" href="#" style="background-color:'+W+';color:'+ink2+'">Row</a>'
         +'<div id="uTint" style="background-color:oklab(0.96695 -0.000229478 -0.00284159 / 0.5)"><div id="uHint" style="color:'+muted+'">hint</div></div>'
         +'<input id="uBare" aria-label="Bare" style="background-color:'+W+';color:'+ink2+';border:1px solid '+line+'"></div>';
-      {const extPage='<div id="extPage"><div role="banner" data-test="AgentExtensionsHeader"><h1 id="genericHeaderId" class="MuiTypography-root MuiTypography-body1" style="color:rgb(18, 107, 206)">Extensions</h1></div><div id="mainContent"><div id="xPar" style="background-color:'+W+'"><a id="installedExtensionCard-1" style="background-color:transparent;color:rgb(0, 0, 238)"><p id="xT" class="MuiTypography-root" style="color:rgb(37, 37, 37)">Name</p><p id="xD" class="MuiTypography-root" style="color:rgb(58, 57, 74)">Description</p><p id="xA" class="MuiTypography-root" style="color:rgba(18, 107, 206, 0.8)">by us</p><span id="installedExtensionCardVersionNumberId-1" style="color:rgb(0, 0, 238)">1.0</span></a></div></div></div>';
+      {const extPage='<div id="extPage"><div role="banner" data-test="AgentExtensionsHeader"><h1 id="genericHeaderId" class="MuiTypography-root MuiTypography-body1" style="color:rgb(18, 107, 206)">Extensions</h1></div><div id="mainContent"><div id="xPar" style="background-color:'+W+'"><a id="installedExtensionCard-1" style="background-color:transparent;color:rgb(0, 0, 238)"><p id="xT" class="MuiTypography-root" style="color:rgb(37, 37, 37)">Name</p><p id="xD" class="MuiTypography-root" style="color:rgb(58, 57, 74)">Description</p><p id="xA" class="MuiTypography-root" style="color:rgba(18, 107, 206, 0.8)">by us</p><div><div id="xBadge" style="background-color:rgba(18, 107, 206, 0.1)"><p id="xV" class="MuiTypography-root MuiTypography-body1" style="color:rgba(18, 107, 206, 0.8)">0.1.0</p></div></div><span id="installedExtensionCardVersionNumberId-1" style="color:rgb(0, 0, 238)">1.0</span></a></div></div></div>';
       mount(extPage,'/project/a/b/extensions');await wait();
-      check('Extensions page cards with the refreshed ink are painted, not refused',slotOf('#extPage')==='canvas'&&document.querySelector('#xD').getAttribute('data-cg-text')==='secondary'&&document.querySelector('#xA').getAttribute('data-cg-text')==='accent');}
+      check('Extensions page cards with the refreshed ink are painted, not refused',slotOf('#extPage')==='canvas'&&document.querySelector('#xD').getAttribute('data-cg-text')==='secondary'&&document.querySelector('#xA').getAttribute('data-cg-text')==='accent');
+      check('Extensions card version badge with the blue tint is painted with accent ink',slotOf('#xBadge')==='panel'&&document.querySelector('#xV').getAttribute('data-cg-text')==='accent'&&slotOf('#installedExtensionCard-1')==='panel');}
+      box.querySelector('#app-container').insertAdjacentHTML('afterbegin','<div id="complementaryApplicationMenu" role="menubar"><button id="globalmenu_platformagent" role="menuitem" aria-label="AI Assist" aria-expanded="false" style="background:white;color:black"><svg><path style="fill:rgb(18,107,206)"></path></svg></button></div>');await wait();
+      {const ai=document.querySelector('#globalmenu_platformagent');check('old-layout AI Assist entry loses its white backing and keeps its brand sparkle',ai.getAttribute('data-cg-slot')==='global-button'&&getComputedStyle(ai).backgroundColor!=='rgb(255, 255, 255)'&&!ai.querySelector('path').hasAttribute('data-cg-slot'));}
       mount(moduleMain,'/project/a/b/locales');
       box.querySelector('[data-slot="sidebar-content"]').insertAdjacentHTML('beforeend','<a data-slot="sidebar-menu-sub-button" data-active="true" href="#" style="background-color:rgb(229, 242, 255);color:rgb(11, 35, 61)"><span style="color:rgb(11, 35, 61)">Flows</span><span id="uNew" data-slot="status-badge" style="background-color:rgb(229, 242, 255);color:rgb(18, 107, 206);border:1px solid rgb(18, 107, 206)">New</span></a>');
       await wait();
@@ -308,7 +336,7 @@ document.querySelector('#run').addEventListener('click',async()=>{
       mount(home,'/projects');rt.mode('dark');
       const popover=(extra='')=>box.insertAdjacentHTML('beforeend','<div data-radix-popper-content-wrapper=""><div data-slot="popover-content" role="dialog" style="background-color:'+W+';border:1px solid rgb(209, 213, 219)"><div style="color:rgb(107, 114, 128)">Projects</div><input aria-label="Search" style="background-color:'+W+';color:'+ink2+';border:1px solid rgb(209, 213, 219)"><button type="button" style="color:'+ink+';background-color:transparent"><span style="color:'+ink+'">All</span></button><button type="button" aria-current="true" style="background-color:rgb(210, 231, 254);color:'+ink2+'"><span style="color:'+ink2+'">Current</span></button>'+extra+'</div></div>');
       popover();await wait();
-      check('Radix popover portal paints with owner, selected row and field',slotOf('[data-slot="popover-content"]')==='overlay'&&document.querySelector('[data-radix-popper-content-wrapper]').getAttribute('data-cg-owner')==='global'&&slotOf('[aria-current="true"]')==='c26-selected'&&slotOf('[data-slot="popover-content"] input').includes('c26-field'));
+      check('Radix popover portal paints with owner, selected row and field',slotOf('[data-slot="popover-content"]')==='overlay c26-line'&&document.querySelector('[data-radix-popper-content-wrapper]').getAttribute('data-cg-owner')==='global'&&slotOf('[aria-current="true"]')==='c26-selected'&&slotOf('[data-slot="popover-content"] input').includes('c26-field'));
       document.querySelector('[data-radix-popper-content-wrapper]').remove();popover('<span style="color:rgb(1,2,3)">Unknown</span>');await wait();
       check('unknown popover ink refuses only the portal',!painted(document.querySelector('[data-slot="popover-content"]'))&&slotOf('[data-slot="sidebar-inner"]')==='shell');
       rt.mode('native');await wait();check('Original restores shell and portal',!any());
@@ -323,6 +351,220 @@ document.querySelector('#run').addEventListener('click',async()=>{
       mount(members,'/project/a/b/members');await wait();
       check('sidebar project trigger takes the hover-aware nav slot',slotOf('[data-slot="popover-trigger"][data-sidebar="menu-button"]')==='c26-nav');
       check('transparent table cells are cleared so row hover shows through',slotOf('#uCell')==='c26-clear'&&slotOf('tr[data-slot="table-row"]').includes('c26-row'));
+      // T11 interaction states: hover/active colour, focus-ring colour, validation error and empty states.
+      {
+        const cssRules=[];const walkRules=list=>{for(const r of list){if(r.cssRules&&!r.selectorText)walkRules(r.cssRules);else if(r.selectorText)cssRules.push(r);}};
+        for(const sheet of document.styleSheets){try{walkRules(sheet.cssRules);}catch(e){}}
+        const ruleFor=(slot,pseudo,prop)=>cssRules.some(r=>r.selectorText.includes('[data-cg-slot~="'+slot+'"]')&&r.selectorText.includes(pseudo)&&(!prop||r.style.getPropertyValue(prop)));
+        const gaps=['c26-nav','c26-row','c26-plus','c26-badge-err','primary'].filter(s=>!ruleFor(s,':hover','background-color')).concat(['c26-nav','c26-row','c26-plus','c26-badge-err'].filter(s=>!ruleFor(s,':active','background-color')),['c26-selected'].filter(s=>!ruleFor(s,':hover','background-color')));
+        check('every hover-capable new-UI slot has a hover and active colour rule',!gaps.length);if(gaps.length)results[results.length-1].details=gaps;
+        check('new-UI focus ring changes colour only',['c26-nav','c26-row','c26-field','c26-plus','primary','c26-badge-err'].every(s=>ruleFor(s,':focus-visible','outline-color'))&&!cssRules.some(r=>r.selectorText.includes(':focus-visible')&&/c26/.test(r.selectorText)&&(r.style.getPropertyValue('outline-width')||r.style.getPropertyValue('outline-offset')||r.style.getPropertyValue('box-shadow'))));
+        const form='<div data-scope="x-microfrontend" style="background-color:'+W+'"><div data-slot="input-group" id="vGroup" role="group" style="background-color:'+W+';border:1px solid rgb(209, 213, 219)"><input id="vInput" aria-invalid="true" aria-label="Name" style="color:'+ink2+'"></div><p id="vMsg" data-slot="form-message" style="color:rgb(220, 38, 38)">Name is required</p><span id="vIcon" style="color:rgb(185, 28, 28)">Required</span></div>';
+        mount(form,'/project/a/b/locales');await wait();
+        check('validation message ink takes the error role and the page stays painted',document.querySelector('#vMsg').getAttribute('data-cg-text')==='error'&&document.querySelector('#vIcon').getAttribute('data-cg-text')==='error'&&slotOf('#vGroup').includes('c26-field')&&slotOf('[data-slot="sidebar-inner"]')==='shell');
+        check('invalid field border takes the error colour in dark',getComputedStyle(document.querySelector('#vGroup')).borderLeftColor===getComputedStyle(document.documentElement).getPropertyValue('--cg-error').trim().replace(/^#(..)(..)(..)$/,(_,r,g,b)=>'rgb('+parseInt(r,16)+', '+parseInt(g,16)+', '+parseInt(b,16)+')'));
+        const empty='<div data-scope="x-microfrontend" style="background-color:'+W+'"><div id="eState" style="background-color:rgb(249, 250, 251);border:1px dashed rgb(209, 213, 219)"><div id="eTile" style="background-color:rgb(236, 245, 254)">'+svg('rgb(18, 107, 206)')+'</div><h3 id="eTitle" style="color:'+ink+'">No flows yet</h3><p id="eText" style="color:rgb(107, 114, 128)">Create one to get started</p></div></div>';
+        mount(empty,'/project/a/b/flows');await wait();
+        check('empty state paints surface, icon tile and ink',slotOf('#eState').includes('c26-clear')&&slotOf('#eState').includes('c26-line')&&slotOf('#eTile')==='c26-badge'&&document.querySelector('#eTitle').getAttribute('data-cg-text')==='text'&&document.querySelector('#eText').getAttribute('data-cg-text')==='secondary');
+        mount(empty.replace('rgb(107, 114, 128)','rgb(1, 2, 3)'),'/project/a/b/flows');await wait();
+        check('empty state with unknown ink refuses the module page only',!painted(document.querySelector('#eState'))&&slotOf('[data-slot="sidebar-inner"]')==='shell');
+        rt.mode('native');await wait();check('Original restores the interaction-state surfaces',!any());rt.mode('dark');
+      }
+      // Positive and intended-failure-mode contracts for each adapter block this branch added.
+      // A failure mode is either a family refusal (data-cg-refused names the family, with a text: site
+      // for unknown ink) or a natively skipped element carrying no marker at all (no partial paint).
+      // | Block                       | Anchor in adapters.js                                   | Positive contract                                                      | Intended-failure-mode contract(s)
+      // | c26-page main               | family='c26-page'                                       | Flows page paints banner, header cells, rows, fields and ink           | c26-page: a main without a data-scope root is skipped; c26-page: unknown ink refuses ...
+      // | shell sidebar               | const sideScope=unique(layout,                          | shell sidebar: on a project route ...                                  | shell sidebar: without its footer hook ...; shell sidebar: an unexpected light surface ...
+      // | /projects index             | main [data-scope="project-overview-microfrontend"]      | new Projects home paints sidebar, toolbar, cards and ink               | /projects index: without the Projects nav hook ...; /projects index: an unexpected light card ...
+      // | Radix popover (global)      | [data-radix-popper-content-wrapper]                     | Radix popover portal paints with owner, selected row and field         | Radix popover: an unlisted content slot is skipped ...; unknown popover ink refuses only the portal
+      // | Radix menu (global)         | [data-slot="dropdown-menu-content"]                     | Radix menu: dropdown content paints ...                                | Radix menu: an unexpected light menu surface refuses global ...
+      // | Radix dialog (global)       | // Radix dialogs (confirmations, wizards)               | confirmation dialog is painted with a dark destructive button ...      | Radix dialog: an unlisted content slot is skipped ...; Radix dialog: an unexpected light dialog surface refuses global
+      // | chat panels                 | family='chat'                                           | chat panels: AI Assist aside and interaction panel paint ...           | chat panels: a closed AI Assist aside is skipped ...; chat panels: unknown chat ink refuses ...
+      // | AI Assist onboarding        | :has([data-testid="onboarding-stepper"])                | AI Assist onboarding dialog paints its stepper                         | chat panels: an onboarding dialog without its stepper is skipped ...
+      // | flow editor stage           | stage.id==='chartEditor'                                | flow editor stage behind a panned chart and the flow selector ...      | flow editor stage: without the #chartEditor hook ...
+      // | flow editor selectors       | if(doc.querySelector('[data-unified-layout-root]')) {   | flow editor stage behind a panned chart and the flow selector ...      | flow editor selectors: an unexpected selector surface is skipped ...
+      // | dim-ink map                 | 'rgb(105, 105, 105)' in SUB                             | dim-ink map: rgb(105, 105, 105) in a Radix dialog maps to secondary    | dim-ink map: a neighbouring unlisted grey refuses the dialog ...
+      // | accordion-owner exclusion   | // an expanded accordion section, not a popup           | an expanded accordion trigger in the Edit Node panel does not refuse   | accordion-owner exclusion: a region target behind a popup trigger ...
+      // | translucent table heads     | else if(lightTint(bg)&&                                 | translucent light table head is painted and its ink mapped            | translucent table heads: a dark translucent head ...
+      // | blue icon tiles             | // Pale accent tiles that only frame an icon            | icon tile and a white link row are painted dark; chat panels: ...      | blue icon tiles: a tile that frames an image is skipped ...
+      // | read-only value boxes       | // Read-only value boxes                                | read-only grey value box is a field with readable ink                  | read-only boxes: a grey box with an unknown edge is skipped ...
+      // | disabled fields             | // Disabled shadcn fields stay interactive-native        | disabled select, skeleton bar and disabled-attribute button ...        | disabled fields: a disabled select with an unknown surface is skipped ...
+      // | disabled buttons            | // Disabled shadcn buttons stay native                  | a disabled shadcn button with no surface gets readable ink             | disabled buttons: unknown ink on a surfaceless disabled button refuses ...
+      // | skeleton bars               | // Skeleton bars and progress tracks                    | disabled select, skeleton bar and disabled-attribute button ...        | skeletons: a grey box taller than a skeleton bar is skipped ...
+      // | chat history rows / quota   | // Chat history rows                                    | chat history: the open row is selected ...                             | chat history: a row with an unexpected fill and a track ...
+      // | chat code blocks            | const HLJS=                                             | chat code blocks: highlight.js tokens map to ...                       | chat code blocks: an unlisted token colour refuses ...
+      // | disabled menu items         | // Disabled menu items keep their native dimming        | Radix menu: a disabled item gets readable ink ...                      | Radix menu: unknown ink on a disabled item refuses global ...
+      // | Radix toast (global)        | // Radix toasts in the fixed notification region        | Radix toast: a late success toast is painted ...                       | Radix toast: unknown toast ink refuses ...; a natively coloured toast is skipped ...
+      const toastHtml=(bg,title)=>'<div data-scope="c26-foundation" style="background-color:'+W+';display:contents"><div role="region" aria-label="Notifications (F8)" tabindex="-1"><ol data-slot="toast-viewport" tabindex="-1"><li id="t10Toast" data-slot="toast" data-variant="success" data-state="open" tabindex="0" style="background-color:'+bg+';border:1px solid rgb(36, 148, 62)">'+svg('rgb(24, 99, 41)')+'<div><div data-slot="toast-title" style="color:'+title+'">Success</div><div data-slot="toast-description" style="color:rgb(107, 114, 128)">Copied to Clipboard</div></div><div><button data-slot="toast-close" type="button" aria-label="Close notification" style="background-color:transparent;color:rgb(107, 114, 128)">'+svg('rgb(107, 114, 128)')+'</button></div></li></ol></div></div>';
+      {
+        const refusedAt=(f,site='')=>new RegExp('(^| )'+f+'@'+site).test(document.documentElement.getAttribute('data-cg-refused')||'');
+        const bare=s=>{const e=document.querySelector(s);return !!e&&!painted(e)&&!e.hasAttribute('data-cg-owner')&&!e.querySelector('[data-cg-owner]');};
+        const mod=extra=>moduleMain.slice(0,-6)+extra+'</div>';
+        const sideOk=()=>slotOf('[data-slot="sidebar-inner"]')==='shell';
+        const pageOk=()=>slotOf('main [data-scope="x-microfrontend"]')==='canvas';
+        const has=(s,t)=>slotOf(s).split(' ').includes(t);
+        const report=extra=>{if(!results.at(-1).pass)results.at(-1).error=JSON.stringify({refused:document.documentElement.getAttribute('data-cg-refused'),any:any(),...extra});};
+        // c26-page main
+        mount('<div style="background-color:'+W+'"><h2 style="color:'+ink2+'">Plain</h2></div>','/project/a/b/locales');await wait();
+        check('c26-page: a main without a data-scope root is skipped, not refused',!painted(document.querySelector('main'))&&sideOk()&&!refusedAt('c26-page'));report();
+        mount(mod('<p style="color:rgb(1, 2, 3)">Unknown</p>'),'/project/a/b/locales');await wait();
+        check('c26-page: unknown ink refuses the family at a text: site with no partial paint',!painted(document.querySelector('main'))&&sideOk()&&refusedAt('c26-page','text:'));report();
+        // shell sidebar
+        mount(moduleMain,'/project/a/b/locales');await wait();
+        check('shell sidebar: on a project route the sidebar, its active item and ink use the shell family',sideOk()&&slotOf('[data-sidebar="menu-button"][data-active="true"]')==='c26-nav'&&document.querySelector('[data-active="true"] > span').getAttribute('data-cg-text')==='text'&&!refusedAt('shell'));report();
+        mount(moduleMain,'/project/a/b/locales');document.querySelector('[data-slot="sidebar-footer"]').remove();await wait();
+        check('shell sidebar: without its footer hook the sidebar is skipped with no partial paint',bare('[data-scope="sidebar-microfrontend"]')&&slotOf('[data-scope="global-toolbar-microfrontend"]')==='shell'&&!refusedAt('shell'));report();
+        mount(moduleMain,'/project/a/b/locales');document.querySelector('[data-slot="sidebar-inner"]').style.backgroundColor='rgb(240, 240, 240)';await wait();
+        check('shell sidebar: an unexpected light surface refuses the shell family (sidebar and toolbar stay native)',bare('[data-scope="sidebar-microfrontend"]')&&bare('[data-scope="global-toolbar-microfrontend"]')&&refusedAt('shell'));report();
+        // /projects index
+        mount(home,'/projects');document.querySelector('nav[aria-label="Projects"]').removeAttribute('aria-label');await wait();
+        // A refusal that leaves nothing painted reports the route unsupported, so no data-cg-refused is written.
+        check('/projects index: without the Projects nav hook the project-index family is refused and nothing paints',!any()&&!document.documentElement.hasAttribute('data-cg-palette'));report();
+        mount(home,'/projects');document.querySelector('[data-slot="card"]').style.backgroundColor='rgb(240, 240, 240)';await wait();
+        check('/projects index: an unexpected light card refuses the family',!any()&&!document.documentElement.hasAttribute('data-cg-palette'));report();
+        // Radix popover and menu (global)
+        mount(home,'/projects');await wait();popover();document.querySelector('[data-slot="popover-content"]').setAttribute('data-slot','hover-card-content');await wait();
+        check('Radix popover: an unlisted content slot is skipped (no owner, no paint) without refusing global',bare('[data-radix-popper-content-wrapper]')&&sideOk()&&!refusedAt('global'));report();
+        const menuPortal=bg=>box.insertAdjacentHTML('beforeend','<div data-radix-popper-content-wrapper=""><div id="t5Menu" data-slot="dropdown-menu-content" role="menu" style="background-color:'+bg+';border:1px solid '+line+'"><div role="menuitem" style="background-color:transparent;color:'+ink+'">Rename</div><div role="separator" data-slot="dropdown-menu-separator" style="background-color:'+line+';height:1px"></div><div id="t5Del" role="menuitem" style="background-color:transparent;color:rgb(227, 41, 38)">Delete</div></div></div>');
+        mount(home,'/projects');await wait();menuPortal(W);await wait();
+        check('Radix menu: dropdown content paints as an overlay with owned rows, separator and ink',has('#t5Menu','overlay')&&document.querySelector('#t5Menu').parentElement.getAttribute('data-cg-owner')==='global'&&[...document.querySelectorAll('#t5Menu [role="menuitem"]')].every(e=>e.getAttribute('data-cg-slot')?.split(' ').includes('c26-row'))&&has('#t5Menu [role="separator"]','c26-sep')&&document.querySelector('#t5Del').getAttribute('data-cg-text')==='error'&&document.querySelector('#t5Menu [role="menuitem"]').getAttribute('data-cg-text')==='text');report({menu:slotOf('#t5Menu'),sep:slotOf('#t5Menu [role="separator"]')});
+        mount(home,'/projects');await wait();menuPortal('rgb(240, 240, 240)');await wait();
+        check('Radix menu: an unexpected light menu surface refuses global with no partial paint',bare('[data-radix-popper-content-wrapper]')&&sideOk()&&refusedAt('global'));report();
+        // Radix dialog (global) and the dim-ink map
+        const dlgHtml=(slotName,bg,dim='rgb(105, 105, 105)')=>'<div id="t5Host" data-scope="c26-foundation" style="background-color:'+W+'"><div id="t5Dlg" role="dialog" data-slot="'+slotName+'" style="background-color:'+bg+';border:1px solid '+line+'"><h2 style="color:'+ink2+'">Title</h2><p id="t5Dim" style="color:'+dim+'">Details</p></div></div>';
+        const dlgMount=(...a)=>{mount(moduleMain,'/project/a/b/locales');box.querySelector('#app-container').insertAdjacentHTML('beforeend',dlgHtml(...a));};
+        dlgMount('sheet-content',W);await wait();
+        check('Radix dialog: an unlisted content slot is skipped (no owner, no paint) without refusing global',bare('#t5Host')&&pageOk()&&!refusedAt('global'));report();
+        dlgMount('dialog-content','rgb(240, 240, 240)');await wait();
+        check('Radix dialog: an unexpected light dialog surface refuses global with no partial paint',bare('#t5Host')&&pageOk()&&refusedAt('global'));report();
+        dlgMount('dialog-content',W);await wait();
+        check('dim-ink map: rgb(105, 105, 105) in a Radix dialog maps to secondary',has('#t5Dlg','overlay')&&document.querySelector('#t5Dim').getAttribute('data-cg-text')==='secondary'&&document.querySelector('#t5Host').getAttribute('data-cg-owner')==='global');report();
+        dlgMount('dialog-content',W,'rgb(105, 105, 106)');await wait();
+        check('dim-ink map: a neighbouring unlisted grey refuses the dialog at a text: site',bare('#t5Host')&&pageOk()&&refusedAt('global','text:'));report();
+        // Chat panels and AI Assist onboarding
+        const chatAside=(view,pInk)=>'<aside data-platform-agent-root="" data-platform-agent-view="'+view+'" style="background-color:'+W+'"><div id="t5Chat" data-scope="platform-agent-microfrontend" style="background-color:'+W+'"><p id="t5ChatP" style="color:'+pInk+'">Ask me anything</p><div data-slot="input-group" role="group" style="background-color:'+W+';border:1px solid rgb(209, 213, 219)"><input aria-label="Message" style="color:'+ink2+'"></div></div></aside>';
+        const interaction='<aside id="interactionPanel" style="background-color:'+W+'"><div id="t5Ip" data-scope="interaction-panel-microfrontend" style="background-color:'+W+'"><h2 style="color:'+ink2+'">Chat</h2><div id="t5IpTile" style="background-color:rgb(236, 245, 254)">'+svg('rgb(18, 107, 206)')+'</div></div></aside>';
+        const chatMount=html=>{mount(moduleMain,'/project/a/b/locales');box.querySelector('#app-container').insertAdjacentHTML('beforeend',html);};
+        chatMount(chatAside('open',ink2)+interaction);await wait();
+        check('chat panels: AI Assist aside and interaction panel paint as panels with mapped ink, fields and icon tiles',slotOf('#t5Chat')==='panel'&&document.querySelector('#t5ChatP').getAttribute('data-cg-text')==='text'&&has('#t5Chat [data-slot="input-group"]','c26-field')&&slotOf('#t5Ip')==='panel'&&document.querySelector('#t5Ip h2').getAttribute('data-cg-text')==='text'&&slotOf('#t5IpTile')==='c26-badge');report();
+        // Live: the open side panel sits inside the app wrapper, which pads the layout and shows a pale frame.
+        {mount(moduleMain,'/project/a/b/locales');const wr=box.querySelector('#platform-agent-app-wrapper');wr.insertAdjacentHTML('beforeend',chatAside('closed',ink2));await wait();
+         const topBar=box.querySelector('#main-content-toolbar-root').parentElement.parentElement;
+         check('with the AI Assist panel closed the white layout holder and the transparent top bar stay dark',slotOf('#platform-agent-app-wrapper > div')==='c26-clear'&&!wr.hasAttribute('data-cg-slot')&&topBar.getAttribute('data-cg-slot')==='shell c26-header-line'&&getComputedStyle(topBar).backgroundColor!=='rgba(0, 0, 0, 0)');report();
+         wr.querySelector('aside').remove();wr.setAttribute('style','background-color:rgb(249, 250, 251);padding:14px');wr.insertAdjacentHTML('beforeend',chatAside('side-panel',ink2));await wait();
+         check('the app wrapper frame around the layout is dark while the AI Assist side panel is open',slotOf('#platform-agent-app-wrapper')==='canvas'&&slotOf('#platform-agent-app-wrapper > div')==='c26-clear'&&slotOf('#t5Chat')==='panel'&&getComputedStyle(wr).backgroundColor!=='rgb(249, 250, 251)');report();
+         rt.mode('native');await wait();
+         check('Original restores the app wrapper frame',!wr.hasAttribute('data-cg-slot')&&!wr.firstElementChild.hasAttribute('data-cg-slot')&&getComputedStyle(wr).backgroundColor==='rgb(249, 250, 251)');report();}
+        chatMount(chatAside('closed',ink2));await wait();
+        check('chat panels: a closed AI Assist aside is skipped with no partial paint',bare('aside[data-platform-agent-root]')&&pageOk()&&!refusedAt('chat'));report();
+        chatMount(chatAside('open','rgb(1, 2, 3)'));await wait();
+        check('chat panels: unknown chat ink refuses the chat family at a text: site',bare('aside[data-platform-agent-root]')&&pageOk()&&refusedAt('chat','text:'));report();
+        chatMount('<div id="t5Ob" data-scope="platform-agent-microfrontend" role="dialog" aria-modal="true" style="background-color:'+W+'"><div data-testid="other-stepper"><div aria-hidden="true" style="background-color:rgb(243, 244, 246);border-radius:9999px">1</div></div><h1 style="color:'+ink2+'">Hi</h1></div>');await wait();
+        check('chat panels: an onboarding dialog without its stepper is skipped with no partial paint',bare('#t5Ob')&&pageOk()&&!refusedAt('chat'));report();
+        // AI Assist chat history (live): the open row keeps a pale accent fill, usage quota tracks are grey bars.
+        const histRow=(id,bg,cur)=>'<div id="'+id+'" role="button" tabindex="0"'+(cur?' aria-current="true"':'')+' style="background-color:'+bg+'"><div><span style="color:'+ink+'">Testing</span><div style="color:rgb(107, 114, 128)">17d ago</div></div><button data-slot="dropdown-menu-trigger" style="background-color:transparent;color:rgb(107, 114, 128)">'+svg('rgb(107, 114, 128)')+'</button></div>';
+        const quota=fill=>'<section style="border-top:1px solid '+line+'"><h2 style="color:rgb(107, 114, 128)">Usage</h2><div id="t10Bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="background-color:rgb(243, 244, 246);height:6px"><div style="background-color:'+fill+';height:6px;width:0%"></div></div></section>';
+        const histAside=(rows,fill='rgb(18, 107, 206)')=>'<aside data-platform-agent-root="" data-platform-agent-view="open" style="background-color:'+W+'"><div id="t10Chat" data-scope="platform-agent-microfrontend" style="background-color:'+W+'"><div>'+rows+'</div>'+quota(fill)+'</div></aside>';
+        chatMount(histAside(histRow('t10Cur','rgb(243, 244, 246)',true)+histRow('t10Other','transparent',false)));await wait();
+        check('chat history: the open row is selected, other rows hover-aware and quota tracks are bars, with mapped ink',has('#t10Cur','c26-selected')&&has('#t10Other','c26-row')&&document.querySelector('#t10Cur span').getAttribute('data-cg-text')==='text'&&slotOf('#t10Bar')==='c26-sep'&&slotOf('#t10Chat')==='panel');report({cur:slotOf('#t10Cur'),bar:slotOf('#t10Bar')});
+        chatMount(histAside(histRow('t10Cur','rgb(200, 200, 200)',true),'rgb(1, 2, 3)'));await wait();
+        check('chat history: a row with an unexpected fill and a track with an unknown fill are skipped (no slot, no ink on the row)',slotOf('#t10Cur')===''&&!document.querySelector('#t10Cur span').hasAttribute('data-cg-text')&&bare('#t10Bar'));report();
+        // AI Assist tool-call payloads are highlight.js JSON in the GitHub light token colours.
+        const hljs=tok=>'<aside data-platform-agent-root="" data-platform-agent-view="open" style="background-color:'+W+'"><div id="t10Chat" data-scope="platform-agent-microfrontend" style="background-color:'+W+'"><div data-slot="collapsible" data-state="open"><div data-slot="collapsible-content" data-state="open"><div style="background-color:oklab(0 0 0 / 0.03)"><div><span style="color:rgb(107, 114, 128)">json</span></div><pre style="color:rgb(107, 114, 128)"><code id="t10Code" class="hljs language-json" style="color:rgb(36, 41, 46)"><span class="hljs-punctuation" style="color:rgb(36, 41, 46)">{</span> <span id="t10Attr" class="hljs-attr" style="color:rgb(0, 92, 197)">"a"</span>: <span id="t10Str" class="hljs-string" style="color:rgb(3, 47, 98)">"b"</span> <span id="t10Kw" class="hljs-keyword" style="color:'+tok+'">null</span></code></pre></div></div></div></div></aside>';
+        chatMount(hljs('rgb(215, 58, 73)'));await wait();
+        check('chat code blocks: highlight.js tokens map to text, accent, success and error roles',slotOf('#t10Chat')==='panel'&&document.querySelector('#t10Code').getAttribute('data-cg-text')==='text'&&document.querySelector('#t10Code .hljs-punctuation').getAttribute('data-cg-text')==='text'&&document.querySelector('#t10Attr').getAttribute('data-cg-text')==='accent'&&document.querySelector('#t10Str').getAttribute('data-cg-text')==='success'&&document.querySelector('#t10Kw').getAttribute('data-cg-text')==='error'&&!refusedAt('chat'));report();
+        chatMount(hljs('rgb(227, 98, 9)'));await wait();
+        check('chat code blocks: an unlisted token colour refuses the chat family at a text: site',bare('aside[data-platform-agent-root]')&&pageOk()&&refusedAt('chat','text:'));report();
+        // Disabled Radix menu items (interaction panel options) keep native dimming but need readable ink.
+        const disMenu=c=>box.insertAdjacentHTML('beforeend','<div data-radix-popper-content-wrapper=""><div id="t10Menu" data-slot="dropdown-menu-content" role="menu" style="background-color:'+W+';border:1px solid '+line+'"><div id="t10Dis" data-slot="dropdown-menu-item" role="menuitem" aria-disabled="true" data-disabled="" style="background-color:transparent;color:'+c+';opacity:0.5">'+svg(c)+'Reset</div><div data-slot="dropdown-menu-item" role="menuitem" style="background-color:transparent;color:'+ink2+'">Disable markdown</div></div></div>');
+        mount(home,'/projects');await wait();disMenu(ink2);await wait();
+        check('Radix menu: a disabled item gets readable ink and icon on the overlay',has('#t10Menu','overlay')&&document.querySelector('#t10Dis').getAttribute('data-cg-text')==='text'&&document.querySelector('#t10Dis svg').getAttribute('data-cg-text')==='icon');report();
+        mount(home,'/projects');await wait();disMenu('rgb(1, 2, 3)');await wait();
+        check('Radix menu: unknown ink on a disabled item refuses global with no partial paint',bare('[data-radix-popper-content-wrapper]')&&sideOk()&&refusedAt('global'));report();
+        // Radix toast in the fixed notification region outside the app; it arrives after the page is painted.
+        const toast=(bg,title)=>{const host=document.createElement('div');host.className='t10Toast';host.innerHTML=toastHtml(bg,title);document.body.append(host);};
+        const clearToasts=()=>document.querySelectorAll('.t10Toast').forEach(e=>e.remove());
+        mount(moduleMain,'/project/a/b/locales');await wait();toast(W,'rgb(24, 99, 41)');await wait();
+        check('Radix toast: a late success toast is painted as an overlay with semantic ink and its own border',slotOf('#t10Toast')==='overlay'&&document.querySelector('#t10Toast [data-slot="toast-title"]').getAttribute('data-cg-text')==='success'&&document.querySelector('#t10Toast [data-slot="toast-description"]').getAttribute('data-cg-text')==='secondary'&&has('#t10Toast [data-slot="toast-close"]','c26-row')&&document.querySelector('#t10Toast > svg').getAttribute('data-cg-text')==='success'&&pageOk());report({toast:slotOf('#t10Toast')});
+        clearToasts();mount(moduleMain,'/project/a/b/locales');await wait();toast(W,'rgb(1, 2, 3)');await wait();
+        check('Radix toast: unknown toast ink refuses global at a text: site with no partial paint',bare('#t10Toast')&&pageOk()&&refusedAt('global','text:'));report();
+        clearToasts();mount(moduleMain,'/project/a/b/locales');await wait();toast('rgb(227, 41, 38)',W);await wait();
+        check('Radix toast: a natively coloured toast is skipped without refusing global',bare('#t10Toast')&&pageOk()&&!refusedAt('global'));report();
+        clearToasts();
+        // Flow editor stage, selectors and the accordion-owner exclusion
+        mount(editor(),'/project/a/b/flow/f/chart/c');document.querySelector('#chartEditor').id='t5Stage';await wait();
+        check('flow editor stage: without the #chartEditor hook the stage is skipped while the chart still paints',slotOf('#t5Stage')===''&&slotOf('#chartContent')==='canvas'&&slotOf('#chart')==='canvas');report();
+        mount(editor(),'/project/a/b/flow/f/chart/c');document.querySelector('#uFlowSel').style.backgroundColor='rgb(240, 240, 240)';await wait();
+        check('flow editor selectors: an unexpected selector surface is skipped (no slot, no ink) while the chart still paints',bare('#uFlowSel')&&slotOf('#chartContent')==='canvas'&&slotOf('#chartEditor')==='canvas');report({sel:slotOf('#uFlowSel')});
+        mount(editor(),'/project/a/b/flow/f/chart/c');document.querySelector('#uAcc').setAttribute('aria-haspopup','listbox');await wait();
+        check('accordion-owner exclusion: a region target behind a popup trigger still refuses the inspector',bare('#editSidebarWrapper')&&slotOf('#chartContent')==='canvas'&&refusedAt('inspector'));report();
+        // Module page blocks: translucent heads, icon tiles, read-only boxes, disabled controls, skeletons
+        mount(mod('<table><thead style="background-color:oklab(0.5 0 0 / 0.8)"><tr><th style="color:'+ink+'">Head</th></tr></thead></table>'),'/project/a/b/locales');await wait();
+        check('translucent table heads: a dark translucent head is not painted and refuses the page at a text: site',!painted(document.querySelector('main'))&&sideOk()&&refusedAt('c26-page','text:'));report();
+        mount(mod('<div id="t5Tile" style="background-color:rgb(236, 245, 254)">'+svg('rgb(18, 107, 206)')+'<img alt="" width="4" height="4"></div>'),'/project/a/b/locales');await wait();
+        check('blue icon tiles: a tile that frames an image is skipped with no partial paint while the page paints',bare('#t5Tile')&&pageOk());report();
+        mount(mod('<div id="t5Ro" style="background-color:rgb(243, 244, 246);border:1px solid rgb(200, 200, 200)"><span style="color:rgb(75, 85, 99)">OpenAI</span></div>'),'/project/a/b/locales');await wait();
+        check('read-only boxes: a grey box with an unknown edge is skipped with no partial paint while the page paints',bare('#t5Ro')&&pageOk());report();
+        mount(mod('<button id="t5DisSel" type="button" role="combobox" data-slot="select-trigger" disabled style="background-color:rgb(240, 240, 240);color:'+ink+'"><span style="color:'+ink+'">Choose</span></button>'),'/project/a/b/locales');await wait();
+        check('disabled fields: a disabled select with an unknown surface is skipped with no partial paint',bare('#t5DisSel')&&pageOk());report();
+        mount(mod('<button id="t5DisSel2" type="button" role="combobox" data-slot="select-trigger" disabled style="background-color:'+W+';color:'+ink+'"><span style="color:rgb(1, 2, 3)">Choose</span></button>'),'/project/a/b/locales');await wait();
+        check('disabled fields: a disabled select holding unknown ink is skipped whole rather than painted around it',bare('#t5DisSel2')&&pageOk());report({sel:slotOf('#t5DisSel2')});
+        // Disabled subtrees are outside the text guard (safe() excludes them), so unknown ink there skips, never refuses.
+        mount(mod('<button id="t5DisBtn" data-slot="button" disabled style="background-color:transparent;color:rgb(1, 2, 3)">Save</button>'),'/project/a/b/locales');await wait();
+        check('disabled buttons: unknown ink on a surfaceless disabled button leaves it natively skipped with no markers',bare('#t5DisBtn')&&pageOk());report();
+        mount(mod('<div id="t5Skel" style="background-color:rgb(243, 244, 246);height:48px"></div>'),'/project/a/b/locales');await wait();
+        check('skeletons: a grey box taller than a skeleton bar is skipped while the page paints',bare('#t5Skel')&&pageOk());report();
+        const tx=s=>document.querySelector(s)?.getAttribute('data-cg-text')||'';
+        // Endpoint detail tabs (scanned read-only): primary-700 action links, the preview pane's live status
+        // badge (oklch green) and the amber "not in preview" badges.
+        const epDetail=live=>mod('<label><span id="t12Link" style="color:rgb(22, 68, 121)">Open target</span></label><button id="t12Act" data-slot="button" style="background-color:transparent;color:rgb(22, 68, 121)">Add key</button>'
+          +'<div id="t12Pv" style="background-color:rgb(243, 244, 246)"><aside role="region" data-testid="endpoint-preview-pane"><span id="t12Live" data-slot="badge" role="status" style="background-color:'+live+';color:oklch(0.527 0.154 150.069)">+<span id="t12LiveT" style="color:oklch(0.527 0.154 150.069)">Live preview</span></span><span id="t12Wait" data-slot="badge" role="status" style="background-color:oklch(0.987 0.022 95.277);color:oklch(0.555 0.163 48.998)">Loading</span></aside></div>'
+          +'<span id="t12Np" data-slot="tooltip-trigger" role="img" data-testid="not-in-preview-badge" style="background-color:rgb(255, 246, 224);color:rgb(122, 88, 0);border-radius:9999px">'+svg('rgb(122, 88, 0)')+'<span data-testid="not-in-preview-badge-label"><span><span id="t12NpT" style="color:rgb(122, 88, 0)">Not in preview</span></span></span></span>');
+        mount(epDetail('oklch(0.982 0.018 155.826)'),'/project/a/b/endpoints-v2/e/setup');await wait();
+        check('endpoint detail: primary-700 links take accent ink and preview badges take dark tints with semantic ink',pageOk()&&slotOf('#t12Pv')==='canvas'&&tx('#t12Link')==='accent'&&tx('#t12Act')==='accent'&&has('#t12Live','c26-badge-ok')&&tx('#t12Live')==='success'&&tx('#t12LiveT')==='success'&&has('#t12Wait','c26-badge-warn')&&tx('#t12Wait')==='warning'&&has('#t12Np','c26-badge-warn')&&tx('#t12NpT')==='warning'&&tx('#t12Np svg')==='warning');report();
+        mount(epDetail('oklch(0.9 0.05 155.826)'),'/project/a/b/endpoints-v2/e/setup');await wait();
+        check('endpoint detail: a status badge on an unlisted tint refuses the page at a text: site',!painted(document.querySelector('main'))&&sideOk()&&refusedAt('c26-page','text:'));report();
+        // New endpoint chooser (Radix dialog): Experimental channel badges, and deprecated channels as disabled tiles.
+        const chooser=(expInk,expBg='rgb(199, 208, 248)')=>'<div id="t12Host" data-scope="c26-foundation" style="background-color:'+W+'"><div id="t12Dlg" role="dialog" data-slot="dialog-content" style="background-color:'+W+';border:1px solid '+line+'"><h2 style="color:'+ink2+'">New endpoint</h2><div data-testid="new-endpoint-modal-list">'
+          +'<button id="t12Tile" type="button" aria-pressed="false" data-slot="tooltip-trigger" style="background-color:'+W+';color:'+ink+';border:1px solid rgb(209, 213, 219)"><span style="color:'+ink+'">MCP Server</span><span id="t12Exp" data-slot="badge" style="background-color:'+expBg+';color:'+expInk+';border:1px solid rgb(127, 145, 237)">Experimental</span></button>'
+          +'<button id="t12Off" type="button" aria-pressed="false" aria-disabled="true" data-slot="tooltip-trigger" style="background-color:transparent;color:'+ink+';border:1px solid rgb(209, 213, 219)"><span id="t12OffT" style="color:'+ink+'">Alexa</span><span id="t12Dep" data-slot="badge" style="background-color:oklch(0.987 0.022 95.277);color:oklch(0.555 0.163 48.998)">Deprecated</span></button></div></div></div>';
+        mount(moduleMain,'/project/a/b/endpoints-v2');box.querySelector('#app-container').insertAdjacentHTML('beforeend',chooser('oklch(0.488 0.243 264.376)'));await wait();
+        check('new endpoint chooser: Experimental badges take a dark tint with accent ink and disabled tiles a dark border, deprecated chips stay native',has('#t12Dlg','overlay')&&has('#t12Tile','c26-row')&&has('#t12Exp','c26-badge')&&tx('#t12Exp')==='accent'&&has('#t12Off','c26-line')&&tx('#t12OffT')==='text'&&bare('#t12Dep'));report({exp:slotOf('#t12Exp'),off:slotOf('#t12Off')});
+        mount(moduleMain,'/project/a/b/endpoints-v2');box.querySelector('#app-container').insertAdjacentHTML('beforeend',chooser('oklch(0.488 0.243 264.376)','rgb(199, 208, 240)'));await wait();
+        check('new endpoint chooser: a channel badge on an unlisted tint stays a native chip while the dialog paints',has('#t12Dlg','overlay')&&bare('#t12Exp')&&!refusedAt('global'));report();
+        // Knowledge store gallery: a new, empty store shows a white outline "No sources" badge.
+        const storeCard=c=>mod('<div id="t12Card" role="button" tabindex="0" style="background-color:'+W+';color:'+ink+'"><span style="color:'+ink2+'">zz-store</span><span id="t12None" data-slot="badge" style="background-color:'+W+';color:'+c+';border:1px solid '+line+'">No sources</span></div>');
+        mount(storeCard('rgb(11, 35, 61)'),'/project/a/b/knowledge-v2');await wait();
+        check('knowledge gallery: a white outline badge on a store card turns clear with a dark outline and mapped ink',pageOk()&&has('#t12None','c26-clear')&&has('#t12None','c26-line')&&tx('#t12None')==='text');report({b:slotOf('#t12None')});
+        mount(storeCard('rgb(1, 2, 3)'),'/project/a/b/knowledge-v2');await wait();
+        check('knowledge gallery: unknown ink on a white outline badge refuses the page at a text: site',!painted(document.querySelector('main'))&&sideOk()&&refusedAt('c26-page','text:'));report();
+        // AI Assist onboarding chat: activity summaries use oklab ink (gray-900/90 while working, primary blue when done).
+        const obChat=work=>'<aside data-platform-agent-root="" data-platform-agent-view="open" style="background-color:'+W+'"><div id="t12Chat" data-scope="platform-agent-microfrontend" style="background-color:'+W+'"><div data-testid="chat-message-content"><div data-slot="collapsible"><button data-slot="collapsible-trigger" style="background-color:transparent;color:'+muted+'"><span id="t12Work" style="color:'+work+'">Working</span><span id="t12Done" style="color:oklab(0.536287 -0.0422337 -0.166585)">Thought for 1s</span></button></div></div></div></aside>';
+        chatMount(obChat('oklab(0.210081 -0.00294439 -0.0316202 / 0.9)'));await wait();
+        check('chat panels: oklab activity-summary ink maps to text and accent',slotOf('#t12Chat')==='panel'&&tx('#t12Work')==='text'&&tx('#t12Done')==='accent');report();
+        chatMount(obChat('oklab(0.3 0 0 / 0.9)'));await wait();
+        check('chat panels: an unlisted oklab ink refuses the chat family at a text: site',bare('aside[data-platform-agent-root]')&&pageOk()&&refusedAt('chat','text:'));report();
+        // The AI Assist toolbar toggle takes a pale accent fill while its panel is open (onboarding opens it).
+        const openToggle=fill=>{mount(moduleMain,'/project/a/b/locales');const b=document.querySelector('[data-scope="global-toolbar-microfrontend"] button:not([aria-label])');b.id='t12Ai';b.setAttribute('data-slot','button');b.setAttribute('aria-expanded','true');b.style.backgroundColor=fill;};
+        openToggle('rgb(229, 242, 255)');await wait();
+        check('AI Assist toggle: the open state fill is repainted while its gradient label stays native',slotOf('#t12Ai')==='c26-selected'&&!painted(document.querySelector('#t12Ai span')));report();
+        openToggle('rgb(220, 230, 255)');await wait();
+        check('AI Assist toggle: an unlisted open fill stays native',bare('#t12Ai')&&slotOf('[data-scope="global-toolbar-microfrontend"]')==='shell');report();
+        // Live: the toggle is still hovered when it opens, so the fill read is the hover tint.
+        openToggle('rgb(236, 245, 254)');await wait();
+        check('AI Assist toggle: an open toggle read while hovered is repainted',slotOf('#t12Ai')==='c26-selected');report();
+        // Delete confirmations (knowledge store, project): an alert dialog with a pale red icon tile.
+        const alertDlg=tile=>'<div id="t12AHost" data-scope="c26-foundation" style="background-color:'+W+'"><div id="t12Alert" role="alertdialog" data-slot="alert-dialog-content" style="background-color:'+W+';border:1px solid '+line+'"><div data-slot="alert-dialog-header"><div id="t12Icon" data-slot="alert-dialog-icon" aria-hidden="true" style="background-color:'+tile+'">'+svg('rgb(227, 41, 38)')+'</div><h2 style="color:'+ink2+'">Delete project?</h2></div></div></div>';
+        mount(moduleMain,'/project/a/b/knowledge-v2');box.querySelector('#app-container').insertAdjacentHTML('beforeend',alertDlg('rgb(253, 234, 234)'));await wait();
+        check('delete confirmation: the pale red icon tile takes a dark red tint and the icon error ink',has('#t12Alert','overlay')&&slotOf('#t12Icon')==='c26-tile-err'&&tx('#t12Icon svg')==='error');report({icon:slotOf('#t12Icon')});
+        mount(moduleMain,'/project/a/b/knowledge-v2');box.querySelector('#app-container').insertAdjacentHTML('beforeend',alertDlg('rgb(253, 230, 230)'));await wait();
+        check('delete confirmation: an icon tile with an unlisted tint stays native while the dialog paints',has('#t12Alert','overlay')&&bare('#t12Icon'));report();
+        // Card "More options" menus: the Radix menu's own light outline is repainted with the overlay.
+        mount(moduleMain,'/project/a/b/endpoints-v2');await wait();menuPortal(W);await wait();
+        check('Radix menu: the menu outline takes the dark line colour',has('#t5Menu','overlay')&&has('#t5Menu','c26-line'));report();
+        mount(members,'/project/a/b/members');await wait();
+      }
       // Route exit and Dark/Original toggling restore and repaint exactly.
       const marks=()=>document.querySelectorAll('[data-cg-slot],[data-cg-text],[data-cg-owner]').length;
       const first=marks();
@@ -331,6 +573,71 @@ document.querySelector('#run').addEventListener('click',async()=>{
       rt.mode('native');await wait();check('Original after route round trip leaves no markers',!any()&&marks()===0);
       rt.mode('dark');await wait();check('Dark after Original repaints identically',marks()===first);
       rt.mode('native');await wait();rt.mode('dark');await wait();rt.mode('native');await wait();check('rapid mode toggles end clean',!any()&&marks()===0);
+      // Exact restoration of the new-UI families across every way paint can end.
+      // Pause: the worker's SITE_PAUSE only persists the disabled registry entry (worker.js);
+      // the page gate then runs stop() = session lapse + CogGraphiteController.destroy(). That
+      // content-side sequence is modelled here. The worker-side unregister stays covered by
+      // tests/site-manager.test.cjs.
+      {
+        const core=CogGraphiteCore,origin='https://trial.cognigy.ai';let live=true;
+        const boot=withSession=>{globalThis.CogGraphiteController?.destroy();live=true;
+          if(withSession)globalThis.CogGraphiteSession={siteId:core.sites[origin],origin,basePath:'',rev:1,active:()=>live,location:{get origin(){return origin;},get pathname(){return rt.location.pathname;}}};
+          else delete globalThis.CogGraphiteSession;
+          CogGraphiteStart();};
+        const mountNative=(main,path)=>{rt.mode('native');box.innerHTML=unified(main);rt.route(path);};
+        const portal=html=>{const host=document.createElement('div');host.className='rtPortal';host.innerHTML=html;document.body.append(host);};
+        const colours=()=>[...document.body.querySelectorAll('*')].map(e=>{const s=getComputedStyle(e);return s.color+'|'+s.backgroundColor+'|'+s.borderTopColor+'|'+s.fill+'|'+s.stroke;}).join('\n');
+        const stray=allowStartup=>[...document.querySelectorAll('*')].flatMap(e=>[...e.attributes].filter(a=>a.name.startsWith('data-cg-')&&!(allowStartup&&e===document.documentElement&&a.name==='data-cg-startup')).map(a=>a.name));
+        const dialog='<div data-scope="c26-foundation" style="background-color:'+W+'"><div><div data-slot="dialog-overlay" style="background-color:rgba(0, 0, 0, 0.5)"></div><div role="dialog" data-slot="dialog-content" style="background-color:'+W+';border:1px solid '+line+'"><h2 style="color:rgb(0, 0, 0)">Delete Confirmation</h2><p style="color:'+ink2+'">Sure?</p><div data-slot="dialog-footer"><button data-slot="button" style="color:rgb(11, 35, 61);background-color:transparent;border:1px solid '+line+'">Cancel</button><button data-slot="button" style="background-color:rgb(227, 41, 38);color:'+W+'">Confirm</button></div></div></div></div>';
+        const chat='<aside data-platform-agent-root="" data-platform-agent-view="open" style="background-color:'+W+'"><div data-scope="platform-agent-microfrontend" style="background-color:'+W+'"><p style="color:'+ink2+'">Ask me anything</p><div data-slot="input-group" role="group" style="background-color:'+W+';border:1px solid rgb(209, 213, 219)"><input aria-label="Message" style="color:'+ink2+'"></div></div></aside>';
+        const onboarding='<div data-scope="platform-agent-microfrontend" role="dialog" aria-modal="true" style="background-color:'+W+';color:'+ink+'"><div data-testid="onboarding-stepper"><div aria-hidden="true" style="background-color:rgb(243, 244, 246);color:rgb(107, 114, 128);border-radius:9999px;border:1px solid '+line+'">1</div><div class="h-px" aria-hidden="true" style="background-color:'+line+'"></div></div><h1 style="color:'+ink2+'">Hi</h1></div>';
+        const unknown=moduleMain.slice(0,-6)+'<span style="color:rgb(1,2,3)">Unknown</span></div>';
+        const surfaces=[
+          ['sidebar shell and Projects home',()=>mountNative(home,'/projects'),['[data-slot="sidebar-inner"]','[data-slot="card"]']],
+          ['module page with read-only box, skeleton and disabled controls',()=>mountNative(moduleMain,'/project/a/b/locales'),['[data-slot="sidebar-inner"]','#uRo','#uSkel','#uDisSel','#uDis']],
+          ['flow editor stage',()=>mountNative(editor(),'/project/a/b/flow/f/chart/c'),['#chartEditor','#chartContent','#editSidebarWrapper']],
+          ['chat panel and AI Assist onboarding',()=>{mountNative(moduleMain,'/project/a/b/locales');box.querySelector('#app-container').insertAdjacentHTML('beforeend',chat);portal(onboarding);},['aside[data-platform-agent-root]','[data-testid="onboarding-stepper"] [aria-hidden]']],
+          ['Radix popover with owner',()=>{mountNative(home,'/projects');popover();},['[data-slot="popover-content"]','[data-radix-popper-content-wrapper][data-cg-owner]']],
+          ['Radix dialog',()=>{mountNative(moduleMain,'/project/a/b/locales');box.querySelector('#app-container').insertAdjacentHTML('beforeend',dialog);},['[data-slot="dialog-content"]']],
+          ['Radix toast',()=>{mountNative(moduleMain,'/project/a/b/locales');portal(toastHtml(W,'rgb(24, 99, 41)'));},['li[data-slot="toast"]']],
+          ['refused module page with diagnostics',()=>mountNative(unknown,'/project/a/b/locales'),['[data-slot="sidebar-inner"]'],true]
+        ];
+        const transitions=[
+          ['Original',async()=>{rt.mode('native');}],
+          ['pause',async label=>{live=false;rt.route(rt.location.pathname);await wait();
+            check(label+': a lapsed session clears every marker',stray(true).length===0);
+            globalThis.CogGraphiteController.destroy();delete globalThis.CogGraphiteSession;document.documentElement.removeAttribute('data-cg-startup');},true],
+          ['route exit',async()=>{rt.route('/login');}],
+          ['teardown',async()=>{globalThis.CogGraphiteController.destroy();}],
+          ['suspend',async()=>{dispatchEvent(new Event('pagehide'));}]
+        ];
+        for(const [sname,build,expect,refuses] of surfaces)for(const [tname,act,withSession] of transitions) {
+          document.querySelectorAll('.rtPortal').forEach(e=>e.remove());
+          boot(!!withSession);build();
+          const html=document.body.outerHTML,cols=colours(),rootStyle=document.documentElement.getAttribute('style');
+          rt.mode('dark');await wait();
+          const dark=expect.every(s=>painted(document.querySelector(s))||document.querySelector(s)?.hasAttribute('data-cg-owner'))&&colours()!==cols&&(!refuses||document.documentElement.hasAttribute('data-cg-refused'));
+          await act(sname+' / '+tname);await wait();
+          const why={dark,markers:stray(false),html:document.body.outerHTML===html,rootStyle:document.documentElement.getAttribute('style')===rootStyle,refused:document.documentElement.hasAttribute('data-cg-refused'),palette:document.documentElement.hasAttribute('data-cg-palette'),colours:colours()===cols};
+          check(sname+' / '+tname+' restores exactly (no markers, byte-identical styles, no diagnostics, native colours)',dark&&!why.markers.length&&why.html&&why.rootStyle&&!why.refused&&!why.palette&&why.colours);
+          if(!results[results.length-1].pass)results[results.length-1].details=why;
+        }
+        document.querySelectorAll('.rtPortal').forEach(e=>e.remove());
+        // System mode follows the scheme; the harness cannot flip the browser scheme mid-run, so
+        // matchMedia is doubled for the dark query only while a controller is booted.
+        const realMedia=window.matchMedia.bind(window),scheme=new EventTarget();scheme.matches=true;scheme.media='(prefers-color-scheme: dark)';
+        window.matchMedia=query=>query==='(prefers-color-scheme: dark)'?scheme:realMedia(query);
+        try {
+          boot(false);mountNative(home,'/projects');
+          const html=document.body.outerHTML,cols=colours(),flip=dark=>{scheme.matches=dark;scheme.dispatchEvent(new Event('change'));};
+          rt.mode('system');await wait();
+          check('System-dark paints the new Projects home',painted(document.querySelector('[data-slot="sidebar-inner"]'))&&colours()!==cols);
+          flip(false);await wait();
+          check('System-light restores the new Projects home exactly',!stray(false).length&&document.body.outerHTML===html&&colours()===cols);
+          flip(true);await wait();check('System-dark repaints after System-light',painted(document.querySelector('[data-slot="sidebar-inner"]')));
+          rt.mode('native');await wait();check('Original after System restores exactly',!stray(false).length&&document.body.outerHTML===html&&colours()===cols);
+        } finally {window.matchMedia=realMedia;boot(false);}
+      }
       rt.mode('dark');
     }
   } catch(error){results.push({name:'workspace exception',pass:false,error:String(error)});}

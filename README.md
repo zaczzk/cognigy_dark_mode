@@ -40,6 +40,8 @@ It starts in **System** mode, so Cognigy follows your computer's light or dark s
 
 Flows, AI Agents, Knowledge, Simulator, Trainer, settings, Admin Center, Insights and the project list. Only `/projects`, `/project/…`, `/admincenter` and `/insights` pages are recoloured. Anything not yet themed keeps Cognigy's normal colours.
 
+Cognigy's November 2026 unified layout (the new sidebar shell, module pages, create panels, dialogs, flow editor, AI Agent builder and chat panels) is covered by the `c26-page` family. Admin voice and telephony pages stay original by design.
+
 Still a preview. See the [known gaps](docs/COVERAGE.md).
 
 ## Troubleshooting

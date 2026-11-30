@@ -16,7 +16,7 @@
   const unique=(doc,s)=>{const nodes=doc.querySelectorAll(s);return nodes.length===1?nodes[0]:null;};
   // Weak identities retain only previously committed Audit tooltips through native exit.
   const auditTooltipLinks=new WeakMap(),agentTooltipLinks=new WeakMap();
-  function qualify(doc, loc, own, only=null) {
+  function qualify(doc, loc, own, only=null,diagnostics=false) {
     const pendingAuditTooltipLinks=[],pendingAgentTooltipLinks=[];
     // All qualification reads precede the commit below. These caches live for
     // one synchronous pass only; no native style survives a later mutation.
@@ -76,7 +76,7 @@
     const boundaries=[];
     const rejected=new Set(),refusalSites=new Map();
     // Diagnostics only: remember the adapters.js line of each family's first refusal.
-    {const add=rejected.add.bind(rejected);rejected.add=f=>{if(!refusalSites.has(f))refusalSites.set(f,/:(\d+):\d+\)?$/.exec((new Error().stack||'').split('\n')[2]||'')?.[1]||'?');return add(f);};}
+    if(diagnostics){const add=rejected.add.bind(rejected);rejected.add=f=>{if(!refusalSites.has(f))refusalSites.set(f,/:(\d+):\d+\)?$/.exec((new Error().stack||'').split('\n')[2]||'')?.[1]||'?');return add(f);};}
     const retryFamilies=new Set();
     const slotted=new WeakSet(),texted=new WeakSet(),c26roots=[];
     let c26Run=null;
@@ -155,8 +155,9 @@
         const focusedNode=e.matches('.MuiInputBase-root.Mui-focused')&&unique(e,':scope > :is(input,textarea):not([aria-hidden="true"]).MuiInputBase-input');
         const autocompleteHover=(family==='admin'||family==='inspector'&&(loc.pathname.endsWith('/nlu/slots-filler')||loc.pathname.endsWith('/large-language-models'))&&root.id==='editSidebarWrapper'||family==='utility'&&(loc.pathname.endsWith('/settings/configuration')&&root.id==='flowSettingsTabContent'||loc.pathname.endsWith('/simulator/create')&&root.matches('[data-test="SimulationEditorHeader"]')&&unique(e,'input#selectFieldForGoal'))) &&e.matches('.MuiInputBase-root.MuiAutocomplete-inputRoot.c26-legacy-select-input-row')&&e.closest('[role="combobox"].MuiAutocomplete-root')&&unique(e,'input.MuiAutocomplete-input');
         const wizardField=family==='project-index'&&e.matches('.MuiInputBase-root')&&e.closest('[data-test="AgentCreationWizard"] form[role="form"]')&&unique(e,':scope > input#field-name,:scope > input#selectField-locale');
-        // Admin Center shows a few fields as pale-blue read-only boxes with an accent edge.
-        const adminReadonly=family==='admin'&&paintValue(e,'backgroundColor')==='rgb(240, 246, 253)'&&getComputedStyle(e).borderLeftWidth==='4px';
+        // Admin Center shows a few fields as pale-blue read-only boxes with an accent edge, and the
+        // editable single-input fields of its side drawer (Create new User) on the same tint.
+        const adminReadonly=family==='admin'&&paintValue(e,'backgroundColor')==='rgb(240, 246, 253)'&&(getComputedStyle(e).borderLeftWidth==='4px'||root.id==='editSidebarWrapper'&&e.matches('.MuiInputBase-root.MuiInput-root')&&!!unique(e,':scope > input.MuiInputBase-input'));
         if(surface(e,'field',[...LIGHT,TRANSPARENT,'rgb(245, 245, 246)',...(adminReadonly?['rgb(240, 246, 253)']:[]),...(wizardField||agentEditable||focusedAgent||focusedSlot||focusedNode||focusedHandover||focusedKnowledge||focusedScenario||autocompleteHover||goalStepField||trainerField?['rgb(236, 236, 237)']:[])])) {
           if(e.matches('.MuiInputBase-root'))text(e);
           all(e,':scope > .MuiOutlinedInput-notchedOutline').forEach(outline=>slot(outline,'field-outline'));
@@ -601,7 +602,8 @@
         for(const button of main.querySelectorAll('[role="columnheader"] > button.MuiButton-textPrimary.Mui-disabled:disabled')) {
           const label=unique(button,':scope > span.MuiButton-label');
           if(!label||label.childElementCount||button.closest(PROTECTED)||
-            [button,label].some(e=>e.style.getPropertyPriority('color')||getComputedStyle(e).backgroundImage!=='none'||paintValue(e,'backgroundColor')!==TRANSPARENT||paintValue(e,'color')!=='rgb(11, 54, 148)'))continue;
+            // Cognigy navy, or the refreshed primary blue of the unified layout.
+            [button,label].some(e=>e.style.getPropertyPriority('color')||getComputedStyle(e).backgroundImage!=='none'||paintValue(e,'backgroundColor')!==TRANSPARENT||!['rgb(11, 54, 148)','rgb(18, 107, 206)'].includes(paintValue(e,'color'))))continue;
           plan(button,'data-cg-text','secondary');plan(label,'data-cg-text','secondary');
         }
       }
@@ -775,13 +777,15 @@
       if(layout&&(enabled(uFamily)||enabled('global')||enabled('c26-page')||enabled('chat'))) {
         family=uFamily;
         const owns=enabled(uFamily);
-        const INK=['rgb(17, 24, 39)','rgb(31, 41, 55)','rgb(55, 65, 81)','rgb(11, 35, 61)','rgb(23, 23, 23)','rgb(0, 0, 0)','rgba(0, 0, 0, 0.87)'];
+        const INK=['rgb(17, 24, 39)','rgb(31, 41, 55)','rgb(55, 65, 81)','rgb(11, 35, 61)','rgb(23, 23, 23)','rgb(0, 0, 0)','rgba(0, 0, 0, 0.87)','oklab(0.210081 -0.00294439 -0.0316202 / 0.9)'];
         const SUB=['rgba(0, 0, 0, 0.54)','rgb(105, 105, 105)','rgb(75, 85, 99)','rgb(107, 114, 128)','rgb(156, 163, 175)','rgba(11, 35, 61, 0.5)','color(srgb 0.121569 0.160784 0.215686 / 0.8)'];
+        // Validation messages and invalid-field glyphs: Cognigy red plus the Tailwind destructive shades.
+        const ERR=['rgb(227, 41, 38)','rgb(220, 38, 38)','rgb(185, 28, 28)'];
         const HOVER=[TRANSPARENT,'rgb(236, 245, 254)','rgb(229, 242, 255)','rgb(210, 231, 254)','rgb(243, 244, 246)','rgb(249, 250, 251)'];
         const planned=new Set(),cleared=new Set();
         const paint=(el,kind,allowed=LIGHT)=>{if(surface(el,kind,allowed)){planned.add(el);return true;}return false;};
         // Native tinted pills and badges are repainted with dark tints so their ink never sits on a light chip.
-        const BADGES={'rgb(229, 242, 255)':['c26-badge','text'],'rgb(236, 245, 254)':['c26-badge','text'],'rgb(238, 240, 251)':['c26-badge','text'],'rgb(243, 244, 246)':['c26-badge','text'],'rgb(229, 231, 235)':['c26-badge','text'],'rgb(239, 251, 241)':['c26-badge-ok','success'],'rgb(227, 41, 38)':['c26-badge-err','on-button'],'rgb(18, 107, 206)':['primary','on-button']};
+        const BADGES={'rgb(229, 242, 255)':['c26-badge','text'],'rgb(236, 245, 254)':['c26-badge','text'],'rgb(238, 240, 251)':['c26-badge','text'],'rgb(243, 244, 246)':['c26-badge','text'],'rgb(229, 231, 235)':['c26-badge','text'],'rgb(239, 251, 241)':['c26-badge-ok','success'],'oklch(0.982 0.018 155.826)':['c26-badge-ok','success'],'rgb(255, 246, 224)':['c26-badge-warn','warning'],'oklch(0.987 0.022 95.277)':['c26-badge-warn','warning'],'rgb(255, 239, 230)':['c26-badge-warn','warning'],'rgb(199, 208, 248)':['c26-badge','accent'],'rgb(255, 255, 255)':['c26-clear',null],'rgb(227, 41, 38)':['c26-badge-err','on-button'],'rgb(18, 107, 206)':['primary','on-button']};
         const ownText=e=>Array.from(e.childNodes).some(n=>n.nodeType===3&&n.length);
         // Semi-transparent light fills (muted panels) still read as a light surface under dark ink.
         const lightTint=bg=>{
@@ -791,18 +795,20 @@
           return !!m&&+m[1]>=200&&+m[2]>=200&&+m[3]>=200&&+m[4]<1&&+m[4]>0;
         };
         const badge=e=>{
-          const pill=e.matches('[data-slot$="badge"]')||(e.tagName==='SPAN'||e.matches('[data-testid="onboarding-stepper"] div[aria-hidden="true"]'))&&parseFloat(getComputedStyle(e).borderTopLeftRadius)>=999&&ownText(e);
+          const pill=e.matches('[data-slot$="badge"],span[data-testid$="-badge"]')||(e.tagName==='SPAN'||e.matches('[data-testid="onboarding-stepper"] div[aria-hidden="true"]'))&&parseFloat(getComputedStyle(e).borderTopLeftRadius)>=999&&ownText(e);
           const bg=paintValue(e,'backgroundColor'),kind=pill&&BADGES[bg];
           if(!kind||!paint(e,kind[0],[bg]))return false;
-          if(ownText(e))plan(e,'data-cg-text',kind[1]);
+          // A white outline badge keeps its own ink role (mapped by the walk, unknown ink refuses).
+          if(ownText(e)&&kind[1])plan(e,'data-cg-text',kind[1]);
           return true;
         };
         // Text inside an unpainted opaque native surface (badge, avatar, image mat) keeps its own ink.
+        // Opaque oklab/oklch fills (Tailwind v4 palette chips) count too.
         const island=el=>{
           for(let p=el;p&&p!==app;p=p.parentElement){
             if(planned.has(p))return false;
             if(cleared.has(p))continue;
-            if(getComputedStyle(p).backgroundImage!=='none'||/^rgb\(/.test(paintValue(p,'backgroundColor'))||lightTint(paintValue(p,'backgroundColor')))return true;
+            if(getComputedStyle(p).backgroundImage!=='none'||/^(?:rgb|oklab|oklch)\([^/]*\)$/.test(paintValue(p,'backgroundColor'))||lightTint(paintValue(p,'backgroundColor')))return true;
           }
           return false;
         };
@@ -812,9 +818,10 @@
           const c=paintValue(el,'color');
           if(INK.includes(c))plan(el,'data-cg-text',role);
           else if(SUB.includes(c))plan(el,'data-cg-text','secondary');
-          else if(c==='rgb(18, 107, 206)'||c==='rgb(23, 86, 155)')plan(el,'data-cg-text','accent');
-          else if(c==='rgb(227, 41, 38)')plan(el,'data-cg-text','error');
-          else if(c==='rgb(24, 99, 41)')plan(el,'data-cg-text','success');
+          else if(c==='rgb(18, 107, 206)'||c==='rgb(23, 86, 155)'||c==='rgb(22, 68, 121)'||c==='oklch(0.488 0.243 264.376)'||c==='oklab(0.536287 -0.0422337 -0.166585)')plan(el,'data-cg-text','accent');
+          else if(ERR.includes(c))plan(el,'data-cg-text','error');
+          else if(c==='rgb(24, 99, 41)'||c==='oklch(0.527 0.154 150.069)')plan(el,'data-cg-text','success');
+          else if(c==='rgb(122, 88, 0)'||c==='oklch(0.555 0.163 48.998)')plan(el,'data-cg-text','warning');
         };
         const walk=root=>{
           for(const e of all(root,'*')) {
@@ -825,6 +832,9 @@
           // Disabled shadcn buttons stay native, but one with no surface of its own would keep dark ink on the dark page.
           for(const b of root.querySelectorAll('button[aria-disabled="true"][data-slot],button[disabled][data-slot]')) {
             if(b.closest(PROTECTED)||paintValue(b,'backgroundColor')!==TRANSPARENT||getComputedStyle(b).backgroundImage!=='none')continue;
+            // Its light outline (a disabled chooser tile) would glare on the dark page too.
+            const st=getComputedStyle(b);
+            if(['Top','Right','Bottom','Left'].some(side=>parseFloat(st['border'+side+'Width'])>0&&LINES.includes(paintValue(b,'border'+side+'Color'))))plan(b,'data-cg-slot','c26-line');
             for(const e of [b,...b.querySelectorAll('*')]) {
               if(e.tagName.toLowerCase()==='svg')ink(e,'icon');
               else if(!e.closest('svg')&&Array.from(e.childNodes).some(n=>n.nodeType===3&&n.length))ink(e);
@@ -834,6 +844,8 @@
         const LINES=['rgb(229, 231, 235)','rgb(209, 213, 219)'];
         // strict: supplement older-style families, touching only elements of the shared components that the
         // older code has not already slotted.
+        // Small neutral grey circles that only frame an icon (project card glyphs).
+        const greyGlyph=e=>{const bg=paintValue(e,'backgroundColor');return bg==='rgb(243, 244, 246)'&&e.matches('span,div')&&parseFloat(getComputedStyle(e).borderTopLeftRadius)>=999&&parseFloat(getComputedStyle(e).height)<=48&&!e.textContent.trim()&&!!e.querySelector('svg')&&!e.querySelector('img,canvas,video')&&paint(e,'node',[bg]);};
         const c26Surfaces=(region,strict=false)=>{
           for(const e of all(region,'*')) {
             if(e.closest('svg'))continue;
@@ -842,11 +854,16 @@
             if(badge(e)){}
             // Pale accent tiles that only frame an icon (empty states, avatars, step markers).
             else if(['rgb(236, 245, 254)','rgb(229, 242, 255)'].includes(bg)&&e.tagName==='DIV'&&!e.textContent.trim()&&e.querySelector('svg')&&!e.querySelector('img,canvas,video')&&paint(e,'c26-badge',[bg])){}
+            else if(greyGlyph(e)){}
+            // The pale red tile framing the warning icon of a delete confirmation.
+            else if(bg==='rgb(253, 234, 234)'&&e.tagName==='DIV'&&!e.textContent.trim()&&e.querySelector('svg')&&!e.querySelector('img,canvas,video')&&paint(e,'c26-tile-err',[bg])){}
             else if(e.matches('[data-slot="card"]')&&light)paint(e,'panel',[...LIGHT,'rgb(249, 250, 251)']);
             else if(e.matches('[role="banner"]')&&light)paint(e,'shell',[...LIGHT,'rgb(249, 250, 251)']);
             else if(e.matches('[role="columnheader"],th')&&['rgb(243, 244, 246)','rgb(229, 231, 235)'].includes(bg))paint(e,'c26-head',[bg]);
             else if(e.matches('[role="tablist"]')&&bg!==TRANSPARENT&&(light||HOVER.includes(bg)))paint(e,'c26-head',[bg]);
             else if(e.matches('[data-slot="input-group"],[data-slot="select-trigger"],[data-slot="popover-trigger"],[role="radiogroup"],textarea,select,input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([data-slot="input-group-control"])')&&light)paint(e,'c26-field',[...LIGHT,'rgb(249, 250, 251)']);
+            // Endpoint detail: the grey backdrop behind the live preview pane.
+            else if(e.matches('div:has(> aside[role="region"][data-testid="endpoint-preview-pane"])')&&bg==='rgb(243, 244, 246)'&&paint(e,'canvas',[bg])){}
             // Read-only value boxes: a bordered grey div standing in for a disabled field.
             else if(e.tagName==='DIV'&&bg==='rgb(243, 244, 246)'&&parseFloat(getComputedStyle(e).borderTopWidth)>0&&paintValue(e,'borderTopColor')==='rgb(209, 213, 219)'&&paint(e,'c26-field',[bg])){}
             else if(e.matches('button,a')&&bg==='rgb(18, 107, 206)'&&paint(e,'primary',[bg])) {
@@ -877,11 +894,11 @@
           // Disabled shadcn fields stay interactive-native, but a bright white box on the dark page is paint-only fixable.
           if(!strict) for(const e of region.querySelectorAll('[data-slot="select-trigger"][disabled],[data-slot="input"][disabled],[data-slot="textarea"][disabled]')) {
             if(e.closest(PROTECTED)||!LIGHT.includes(paintValue(e,'backgroundColor'))||getComputedStyle(e).backgroundImage!=='none')continue;
+            const leaves=[e,...e.querySelectorAll('*')].filter(t=>t.tagName.toLowerCase()==='svg'||!t.closest('svg')&&(t.matches('input,textarea')||ownText(t)));
+            // The text guard skips disabled subtrees, so a leaf with unmapped ink would sit unreadable on the repainted box.
+            if(leaves.some(t=>![...INK,...SUB,'rgb(18, 107, 206)','rgb(23, 86, 155)',...ERR,'rgb(24, 99, 41)'].includes(paintValue(t,'color'))))continue;
             plan(e,'data-cg-slot','c26-field');planned.add(e);
-            for(const t of [e,...e.querySelectorAll('*')]) {
-              if(t.tagName.toLowerCase()==='svg')ink(t,'icon');
-              else if(!t.closest('svg')&&(t.matches('input,textarea')||Array.from(t.childNodes).some(n=>n.nodeType===3&&n.length)))ink(t);
-            }
+            for(const t of leaves)ink(t,t.tagName.toLowerCase()==='svg'?'icon':'text');
           }
         };
         c26Run=r=>c26Surfaces(r,true);
@@ -904,12 +921,19 @@
           for(const b of all(toolScope,'button[aria-label][data-slot],a[aria-label][data-slot="button"]')) {
             boundaries.push([b,family]);paint(b,'c26-nav',HOVER);walk(b);
           }
+          // While the AI Assist panel is open its toggle sits on a pale accent fill; only that fill is repainted.
+          // The toggle is usually still hovered when it opens, so its fill is then the hover tint.
+          for(const b of all(toolScope,'button[data-slot="button"][aria-expanded="true"]:not([aria-label])'))if(['rgb(229, 242, 255)','rgb(236, 245, 254)'].includes(paintValue(b,'backgroundColor')))paint(b,'c26-selected',['rgb(229, 242, 255)','rgb(236, 245, 254)']);
         }
+        // The layout sits on a white holder inside the app wrapper; the holder shows through gaps in the top bar.
+        const frame=layout.parentElement?.parentElement;
+        if(owns&&frame?.id==='platform-agent-app-wrapper'&&frame.parentElement===app&&unique(frame,':scope > aside[data-platform-agent-root]'))paint(layout.parentElement,'c26-clear',LIGHT);
         const headerRoot=unique(layout,'#main-content-toolbar-root');
         const logoScope=headerRoot&&(unique(headerRoot,':scope > [data-scope]')||unique(headerRoot,':scope > div:not([data-scope]):has(> div[data-scope="c26-foundation"]:only-child)'));
         if(owns&&logoScope&&paint(logoScope,'shell')) {
           const bar=headerRoot.parentElement?.parentElement;
-          if(bar&&getComputedStyle(bar).borderBottomColor==='rgb(229, 231, 235)')slot(bar,'c26-header-line');
+          // A transparent bar shows the layout holder above and below the toolbar scope; give it the shell fill.
+          if(bar&&getComputedStyle(bar).borderBottomColor==='rgb(229, 231, 235)')slot(bar,paintValue(bar,'backgroundColor')===TRANSPARENT?'shell c26-header-line':'c26-header-line');
           all(logoScope,'div,header').forEach(e=>{if(LIGHT.includes(paintValue(e,'backgroundColor')))paint(e,'shell');});
           all(logoScope,'[data-slot="select-trigger"]').forEach(e=>{if(LIGHT.includes(paintValue(e,'backgroundColor')))paint(e,'c26-field');});
           all(logoScope,'svg[role="img"]').forEach(mono);
@@ -930,6 +954,11 @@
             all(pageScope,'[data-slot="button"]').forEach(e=>paint(e,'c26-nav',HOVER));
             all(pageScope,'ul[aria-label="All projects"] > li,[data-slot="card-content"] ul > li > a').forEach(e=>paint(e,'c26-row',HOVER));
             all(pageScope,':scope > div > a[href="#mainContent"]').forEach(e=>paint(e,'panel'));
+            // Card badges and glyph circles take the same dark tints as on module pages.
+            all(pageScope,'[data-slot$="badge"]').forEach(badge);
+            all(pageScope,'[data-slot="card"] span:not([data-slot]),[data-slot="card"] div:not([data-slot])').forEach(greyGlyph);
+            // Loading skeleton bars of the activity and recent lists: empty grey boxes.
+            all(pageScope,'div:empty').forEach(e=>{const bg=paintValue(e,'backgroundColor');if(['rgb(243, 244, 246)','rgb(229, 231, 235)'].includes(bg)&&parseFloat(getComputedStyle(e).height)<=64)paint(e,'c26-sep',[bg]);});
             walk(pageScope);
           } else rejected.add(family);
         }
@@ -955,13 +984,23 @@
         }
         // Chat panels of the unified layout: the interaction panel and the AI Assist side panel.
         family='chat';
+        const HLJS={'rgb(36, 41, 46)':'text','rgb(106, 115, 125)':'secondary','rgb(0, 92, 197)':'accent','rgb(111, 66, 193)':'accent','rgb(3, 47, 98)':'success','rgb(34, 134, 58)':'success','rgb(215, 58, 73)':'error'};
         if(enabled(family)) {
           for(const [host,scope] of [['aside#interactionPanel','[data-scope="interaction-panel-microfrontend"]'],['aside[data-platform-agent-root]:not([data-platform-agent-view="closed"])','[data-scope="platform-agent-microfrontend"]']]) {
             const aside=unique(app,host),sc=aside&&unique(aside,scope);
             if(!sc)continue;
             boundaries.push([sc,family]);
             if(!paint(sc,'panel',[...LIGHT,TRANSPARENT]))rejected.add(family);
+            // The open side panel pads the app wrapper around the layout, which shows its own pale frame.
+            const frame=aside.parentElement;
+            if(frame?.id==='platform-agent-app-wrapper'&&frame.parentElement===app&&paintValue(frame,'backgroundColor')!==TRANSPARENT)paint(frame,'canvas',[...LIGHT,'rgb(249, 250, 251)']);
             c26Surfaces(sc);
+            // Chat history rows (each carries its own options trigger): the open one keeps a pale accent fill.
+            all(sc,'div[role="button"][tabindex="0"]:has(> [data-slot="dropdown-menu-trigger"])').forEach(e=>paint(e,e.matches('[aria-current="true"]')&&paintValue(e,'backgroundColor')!==TRANSPARENT?'c26-selected':'c26-row',HOVER));
+            // Usage quota tracks: a grey bar that holds only its blue fill.
+            all(sc,'[role="progressbar"][aria-valuemax]').forEach(e=>{if(e.childElementCount===1&&!e.textContent.trim()&&paintValue(e.firstElementChild,'backgroundColor')==='rgb(18, 107, 206)')paint(e,'c26-sep',['rgb(243, 244, 246)','rgb(229, 231, 235)']);});
+            // Tool-call payloads are highlight.js blocks in its GitHub light token colours; an unlisted token colour refuses.
+            for(const code of all(sc,'pre > code.hljs'))for(const e of [code,...all(code,'span[class^="hljs-"]')]){const role=HLJS[paintValue(e,'color')];if(role)plan(e,'data-cg-text',role);}
             walk(sc);
           }
           // Full-screen onboarding of the AI Assist (a modal dialog portal outside the aside).
@@ -981,6 +1020,7 @@
           if(!pop||!pop.matches('[data-slot="popover-content"],[data-slot="dropdown-menu-content"],[data-slot="select-content"]'))continue;
           boundaries.push([pop,family]);plan(wrap,'data-cg-owner',family);
           if(!paint(pop,'overlay'))rejected.add(family);
+          if(LINES.includes(paintValue(pop,'borderTopColor'))&&parseFloat(getComputedStyle(pop).borderTopWidth)>0)slot(pop,'c26-line');
           c26Surfaces(pop);
           all(pop,'button,[role="menuitem"],[role="option"]').forEach(e=>{
             if(paintValue(e,'backgroundColor')==='rgb(210, 231, 254)')paint(e,'c26-selected',['rgb(210, 231, 254)']);
@@ -988,6 +1028,12 @@
           });
           all(pop,'[data-slot="separator"],[data-slot="dropdown-menu-separator"],[role="separator"],[role="none"]').forEach(e=>paint(e,'c26-sep',['rgb(229, 231, 235)','rgb(209, 213, 219)']));
           walk(pop);
+          // Disabled menu items keep their native dimming, but their dark ink would vanish on the repainted overlay.
+          for(const it of pop.querySelectorAll('[role="menuitem"][aria-disabled="true"][data-slot]')) {
+            const leaves=[it,...it.querySelectorAll('*')].filter(t=>t.tagName.toLowerCase()==='svg'||!t.closest('svg')&&ownText(t));
+            if(it.closest(PROTECTED)||paintValue(it,'backgroundColor')!==TRANSPARENT||getComputedStyle(it).backgroundImage!=='none'||leaves.some(t=>![...INK,...SUB].includes(paintValue(t,'color')))){rejected.add(family);continue;}
+            for(const t of leaves)ink(t,t.tagName.toLowerCase()==='svg'?'icon':'text');
+          }
         }
         // Radix dialogs (confirmations, wizards). The overlay stays native; only the dialog surface is repainted.
         if(enabled(family)) for(const dlg of all(doc,'[role="dialog"][data-slot$="dialog-content"],[role="alertdialog"][data-slot$="dialog-content"]')) {
@@ -997,6 +1043,14 @@
           slot(dlg,'c26-line');
           c26Surfaces(dlg);
           walk(dlg);
+        }
+        // Radix toasts in the fixed notification region. A natively coloured toast stays native; its semantic border is kept.
+        if(enabled(family)) for(const toast of all(doc,'[role="region"] > ol[data-slot="toast-viewport"] > li[data-slot="toast"]')) {
+          if(!LIGHT.includes(paintValue(toast,'backgroundColor')))continue;
+          boundaries.push([toast,family]);
+          if(!paint(toast,'overlay'))rejected.add(family);
+          c26Surfaces(toast);
+          walk(toast);
         }
       }
       }
@@ -1360,7 +1414,8 @@
         if(resource==='extensions')all(utilityPage,'a[id^="installedExtensionCard-"],a[id^="marketPlaceExtensionCard-"]').forEach(card=>{
           surface(card.parentElement,'panel');
           all(card,'div:has(> p.MuiTypography-root)').forEach(e=>{
-            if(paintValue(e,'backgroundColor')==='rgba(11, 54, 148, 0.1)')surface(e,'panel',['rgba(11, 54, 148, 0.1)']);
+            // Version badge: Cognigy navy tint, or the unified layout's blue tint.
+            const bg=paintValue(e,'backgroundColor');if(['rgba(11, 54, 148, 0.1)','rgba(18, 107, 206, 0.1)'].includes(bg))surface(e,'panel',[bg]);
           });
           all(card,'.MuiTypography-root').forEach(e=>{
             const c=paintValue(e,'color');
@@ -1904,13 +1959,23 @@
             const g=getComputedStyle(e);
             if(g.fill==='none'&&['rgb(234, 234, 234)','rgb(156, 163, 175)'].includes(g.stroke))slot(e,'connector');else partial=true;
           });
+          // Category tints (icon tiles, tinted mini nodes) take a dark tint of the same hue when every glyph and text leaf has the hue's native ink.
+          const TINTS={'rgb(242, 240, 250)':['c26-tint-violet','violet','rgb(110, 86, 207)'],'rgb(236, 245, 254)':['c26-badge','accent','rgb(18, 107, 206)'],'rgb(255, 248, 230)':['c26-badge-warn','warning','rgb(122, 88, 0)'],'rgb(239, 251, 241)':['c26-badge-ok','success','rgb(24, 99, 41)'],'rgb(243, 244, 246)':['mini','secondary','rgb(75, 85, 99)']};
+          const tint=(e,line)=>{
+            const bg=paintValue(e,'backgroundColor'),t=TINTS[bg];
+            if(!t||!safe(e)||getComputedStyle(e).backgroundImage!=='none'||e.querySelector('img,canvas,video,input,textarea'))return false;
+            const inks=all(e,'*').filter(k=>k.tagName==='svg'||Array.from(k.childNodes).some(n=>n.nodeType===3&&n.textContent.trim()));
+            if(!inks.length||Array.from(e.childNodes).some(n=>n.nodeType===3&&n.textContent.trim())||!inks.every(k=>paintValue(k,'color')===t[2]))return false;
+            if(!surface(e,line?t[0]+' c26-tint-line':t[0],[bg]))return false;
+            plan(e,'data-cg-text',t[1]);inks.forEach(k=>plan(k,'data-cg-text',t[1]));return true;
+          };
           all(chart,'.chartNode-normal').forEach(face=>{
             const wrapper=face.closest('.chartNode[role="button"]');
             if(!wrapper||!face.querySelector('[id^="nodeLabelFor-"]')) {partial=true;return;}
             if(surface(face,'node',['rgb(255, 255, 255)'])) {
               componentText(face);slot(wrapper,'node-owner');
               // The unified layout paints plain wrappers inside nodes white; let the node surface show through.
-              all(face,'div').forEach(d=>{if(!d.matches('[class*="MuiInputBase"]'))surface(d,'c26-clear',['rgb(255, 255, 255)']);});
+              all(face,'div').forEach(d=>{if(!d.matches('[class*="MuiInputBase"]')&&!tint(d,false))surface(d,'c26-clear',['rgb(255, 255, 255)']);});
               // Native preview text has .55 opacity. White composites to 5.08:1.
               all(face,'div:has(> [id^="nodeLabelFor-"]) + div > div > div').forEach(e=>text(e,'on-button'));
               all(face,':scope > div:first-child > div').forEach(e=>{
@@ -1919,6 +1984,7 @@
             }
           });
           all(chart,'.chartNode-mini').forEach(face=>{
+            if(tint(face,true))return;
             if(surface(face,'mini',['rgb(255, 255, 255)'])) {
               componentText(face);
               all(face,'.MuiSvgIcon-root').forEach(mono);
@@ -2166,6 +2232,9 @@
           });
         }
       }
+      // The AI Assist entry keeps its own brand-blue sparkle; only its white backing is repainted.
+      const assist=enabled(family)&&globalMenu?.matches('[role="menubar"]')&&unique(globalMenu,'button#globalmenu_platformagent[aria-label]');
+      if(assist&&!assist.querySelector('img,canvas,video'))surface(assist,'global-button',['rgb(255, 255, 255)']);
       if(enabled('global')&&globalMenu)for(const [hook,triggerHook] of [
         ['.MuiPopover-root [data-test-id="ProjectSwitcherPaper"]','[data-test-id="AgentBadgeDropdownButton"]'],
         ['.MuiPopover-root[data-test="SearchMenu"] [data-test="GlobalSearchInput"]','#globalmenu_search'],
@@ -2295,13 +2364,13 @@
         const context=contextFor(e);
         if(context.island)covered=context.opaque&&!mappedInk&&!context.ink&&!mappedFill;
         if(!covered) {
-          if(!refusalSites.has(owner))refusalSites.set(owner,'text:'+e.tagName.toLowerCase()+(e.id?'#'+e.id:'')+'.'+[...e.classList].filter(c=>!/^jss/.test(c)).slice(0,3).join('.')+' c='+paintValue(e,'color')+' in='+(e.closest('[data-slot]')?.getAttribute('data-slot')||e.parentElement?.tagName.toLowerCase()||''));
+          if(diagnostics&&!refusalSites.has(owner))refusalSites.set(owner,'text:'+e.tagName.toLowerCase()+(e.id?'#'+e.id:'')+'.'+[...e.classList].filter(c=>!/^jss/.test(c)).slice(0,3).join('.')+' c='+paintValue(e,'color')+' in='+(e.closest('[data-slot]')?.getAttribute('data-slot')||e.parentElement?.tagName.toLowerCase()||''));
           failed.add(owner);break;
         }
       }
     }
     for(const [el,attrs] of combined) for(const [name,{value,owner}] of attrs) {
-      if(name==='data-cg-slot'&&['background','background-color','background-image','box-shadow'].some(p=>el.style.getPropertyPriority(p))){if(!refusalSites.has(owner))refusalSites.set(owner,'inline-paint:'+el.tagName.toLowerCase()+(el.id?'#'+el.id:''));failed.add(owner);}
+      if(name==='data-cg-slot'&&['background','background-color','background-image','box-shadow'].some(p=>el.style.getPropertyPriority(p))){if(diagnostics&&!refusalSites.has(owner))refusalSites.set(owner,'inline-paint:'+el.tagName.toLowerCase()+(el.id?'#'+el.id:''));failed.add(owner);}
     }
     // Read transitions before any marker/style writes to avoid layout thrashing.
     const transitions=new Map();

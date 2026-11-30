@@ -15,7 +15,19 @@ document.querySelector('#run').addEventListener('click',async()=>{
     document.documentElement.setAttribute('data-cg-startup','dark');
     check('startup leaves rejected page frame native',getComputedStyle(document.querySelector('#mainContent')).backgroundColor==='rgb(255, 255, 255)'&&getComputedStyle(document.querySelector('[role="banner"]')).backgroundColor==='rgb(255, 255, 255)');
     document.querySelector('#mainContent').setAttribute('data-cg-native','true');await wait();check('startup preserves native page opt-out',getComputedStyle(document.querySelector('#mainContent')).backgroundColor==='rgb(255, 255, 255)');
-    document.documentElement.removeAttribute('data-cg-startup');await reset();
+    document.documentElement.removeAttribute('data-cg-startup');
+    {const root=document.documentElement,shell='<div id="platform-agent-app-wrapper" style="background:white"><div id="shellSide" style="background:white"></div><main id="shellMain" style="background:white">Unknown</main></div>',bg=s=>getComputedStyle(document.querySelector(s)).backgroundColor;
+    rt.mode('native');sandbox.innerHTML=shell;root.setAttribute('data-cg-startup','dark');await wait();
+    check('startup dark paints the new-shell canvas before qualify',bg('#platform-agent-app-wrapper')!=='rgb(255, 255, 255)'&&bg('#shellSide')==='rgb(255, 255, 255)'&&bg('#shellMain')==='rgb(255, 255, 255)');
+    root.setAttribute('data-cg-native-read','');check('native read drops the startup canvas so surface() sees light paint',bg('#platform-agent-app-wrapper')==='rgb(255, 255, 255)');root.removeAttribute('data-cg-native-read');
+    {const w=document.querySelector('#platform-agent-app-wrapper');w.insertAdjacentHTML('afterbegin','<div id="shellHolder" style="background:white"><div data-unified-layout-root="true"></div></div>');
+     check('startup dark paints the white layout holder inside the app wrapper',bg('#shellHolder')!=='rgb(255, 255, 255)');
+     root.setAttribute('data-cg-native-read','');check('native read drops the startup holder paint',bg('#shellHolder')==='rgb(255, 255, 255)');root.removeAttribute('data-cg-native-read');
+     document.querySelector('#shellHolder').remove();}
+    root.setAttribute('data-cg-startup','system');check('startup system follows the scheme: native when light, dark canvas when dark',(bg('#platform-agent-app-wrapper')==='rgb(255, 255, 255)')===!matchMedia('(prefers-color-scheme: dark)').matches);
+    root.setAttribute('data-cg-startup','dark');rt.route('/project/a/b/flows');rt.mode('dark');await wait();
+    check('refused new-shell families stay native while startup remains on the root',root.getAttribute('data-cg-startup')==='dark'&&bg('#shellSide')==='rgb(255, 255, 255)'&&bg('#shellMain')==='rgb(255, 255, 255)');
+    root.removeAttribute('data-cg-startup');await reset();}
     document.querySelector('#app-container').insertAdjacentHTML('beforeend','<div id="flowChartEditorTabContent"><div id="chart"><div id="chartContent" style="background:rgb(249,249,254)"><svg><path style="fill:none;stroke:rgb(234,234,234)" d="M0 0 L10 10"></path></svg></div><div id="history-toolbar" style="background:rgba(248,248,248,.85)"><span title="Undo"><button class="MuiIconButton-root" aria-label="Undo" disabled style="color:rgba(0,0,0,.26)"><svg style="fill:currentColor"><path d="M0 0 L10 10"></path></svg></button></span><span title="Redo"><button class="MuiIconButton-root" aria-label="Redo" disabled style="color:rgba(0,0,0,.26)"></button></span></div></div></div>');await wait();
     const history=document.querySelector('#history-toolbar'),undo=history.querySelector('button');
     check('history toolbar dark with disabled semantics retained',history.getAttribute('data-cg-slot')==='toolbar'&&undo.disabled&&getComputedStyle(undo).color!=='rgba(0, 0, 0, 0.26)');
@@ -166,6 +178,9 @@ document.querySelector('#run').addEventListener('click',async()=>{
     check('Confirmation warning border remains native',getComputedStyle(confirmation.querySelector('.MuiDialog-paper > div')).borderTopColor==='rgb(204, 0, 0)');
     confirmation.remove();await wait();
     rt.mode('native');await wait();check('Original removes all markers',!document.querySelector('[data-cg-slot],[data-cg-text],[data-cg-owner],[data-cg-palette]'));
+    await reset();insert('<input type="text" style="background:white !important">');await wait();
+    check('Development build reports the refused family and its site',/^inspector@\S+/.test(document.documentElement.getAttribute('data-cg-refused')||''));
+    rt.mode('native');await wait();check('Original removes the refusal diagnostic',!document.documentElement.hasAttribute('data-cg-refused'));
   } catch(error) {results.push({name:'journey exception',pass:false,error:String(error)});}
   document.querySelector('#results').textContent=JSON.stringify({boundary:'constructed real DOM + actual adapter/controller; Chrome/route doubles',passed:results.filter(x=>x.pass).length,total:results.length,results},null,2);
 });

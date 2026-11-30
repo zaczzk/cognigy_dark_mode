@@ -4,7 +4,7 @@
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),os=require('node:os');
 const {spawn}=require('node:child_process');
 const root=path.resolve(__dirname,'../..');
-const pages=['tests/browser/contracts.generated.html','tests/browser/workspace-contracts.generated.html'];
+const pages=['tests/browser/contracts.generated.html','tests/browser/workspace-contracts.generated.html','tests/browser/performance-contracts.generated.html'];
 const chrome=process.argv[2]||process.env.CHROME_PATH||{
   win32:'C:/Program Files/Google/Chrome/Application/chrome.exe',
   darwin:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
@@ -60,6 +60,8 @@ async function main() {
         const bad=report.results.filter(r=>!r.pass);failed+=bad.length;
         console.log((bad.length?'FAIL ':'PASS ')+page+': '+report.passed+'/'+report.total);
         for(const r of bad)console.log('  - '+r.name+(r.error?': '+r.error:''));
+        // Timing is advisory (never a failure): print it for the CI log.
+        for(const a of report.advisory||[])console.log('  advisory '+a.name+': '+JSON.stringify(a));
       }
       for(const e of errors)console.log('  page error: '+e);
     }

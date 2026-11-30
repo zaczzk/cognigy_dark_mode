@@ -191,5 +191,21 @@
 :root[data-cg-palette="graphite-v3"] [data-cg-slot~="c26-badge-ok"]{background-color:rgb(26 56 42)!important}
 :root[data-cg-palette="graphite-v3"] [data-cg-text="success"]{color:var(--cg-success)!important}
 :root[data-cg-palette="graphite-v3"] [data-cg-slot~="c26-badge-err"]{background-color:rgb(158 40 52)!important}
+:root[data-cg-palette="graphite-v3"] [data-cg-slot~="c26-tile-err"]{background-color:rgb(72 30 36)!important}
+:root[data-cg-palette="graphite-v3"] [data-cg-slot~="c26-badge-warn"]{background-color:rgb(66 52 24)!important}
+:root[data-cg-palette="graphite-v3"] [data-cg-text="warning"]{color:var(--cg-warning)!important}
+:root[data-cg-palette="graphite-v3"] [data-cg-slot~="c26-tint-violet"]{background-color:rgb(50 42 82)!important}
+:root[data-cg-palette="graphite-v3"] [data-cg-text="violet"]{color:var(--cg-violet)!important}
+:root[data-cg-palette="graphite-v3"] [data-cg-slot~="c26-tint-line"]{border-top-color:currentColor!important;border-right-color:currentColor!important;border-bottom-color:currentColor!important;border-left-color:currentColor!important}
 :root[data-cg-palette="graphite-v3"] [data-cg-slot~="c26-nogradient"]{background-image:none!important;background-color:var(--cg-panel)!important}
+/* Interaction states of the unified layout. Colour only: hover and active fills, focus-ring colour, validation. */
+:root[data-cg-palette="graphite-v3"] [data-cg-slot~="c26-nav"]:active,
+:root[data-cg-palette="graphite-v3"] [data-cg-slot~="c26-row"]:active{background-color:var(--cg-selected)!important}
+:root[data-cg-palette="graphite-v3"] [data-cg-slot~="c26-selected"]:hover{background-color:var(--cg-selected)!important}
+:root[data-cg-palette="graphite-v3"] [data-cg-slot~="c26-plus"]:active{background-color:var(--cg-selected)!important}
+:root[data-cg-palette="graphite-v3"] [data-cg-slot~="c26-badge-err"]:hover{background-color:rgb(176 48 60)!important}
+:root[data-cg-palette="graphite-v3"] [data-cg-slot~="c26-badge-err"]:active{background-color:rgb(142 34 46)!important}
+:root[data-cg-palette="graphite-v3"] [data-cg-slot~="c26-field"][aria-invalid="true"],
+:root[data-cg-palette="graphite-v3"] [data-cg-slot~="c26-field"]:has([aria-invalid="true"]){border-top-color:var(--cg-error)!important;border-right-color:var(--cg-error)!important;border-bottom-color:var(--cg-error)!important;border-left-color:var(--cg-error)!important}
+:root[data-cg-palette="graphite-v3"] :is([data-cg-slot~="c26-nav"],[data-cg-slot~="c26-row"],[data-cg-slot~="c26-field"],[data-cg-slot~="c26-plus"],[data-cg-slot~="primary"],[data-cg-slot~="c26-badge-err"]):focus-visible{outline-color:var(--cg-focus)!important}
 }

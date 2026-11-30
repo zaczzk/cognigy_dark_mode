@@ -6,6 +6,9 @@
   html[data-cg-startup="dark"] #app-container,
   html[data-cg-startup="dark"] #app-container > .SIDEBAR_AREA,
   html[data-cg-startup="dark"] #app-container > div:has(> #interactionPanel) {background-color:#15191f!important}
+  html[data-cg-startup="dark"]:not([data-cg-native-read]),html[data-cg-startup="dark"]:not([data-cg-native-read]) body,
+  html[data-cg-startup="dark"]:not([data-cg-native-read]) #platform-agent-app-wrapper,
+  html[data-cg-startup="dark"]:not([data-cg-native-read]) #platform-agent-app-wrapper > div:has(> [data-unified-layout-root]) {background-color:#15191f!important}
   html[data-cg-startup="dark"]:not([data-cg-native-read]) #app-container [role="banner"]:has(a[href$="/projects"]) {background-color:#1d2229!important}
 }
 @media (prefers-color-scheme: dark) and (forced-colors: none) {
@@ -13,5 +16,8 @@
   html[data-cg-startup="system"] #app-container,
   html[data-cg-startup="system"] #app-container > .SIDEBAR_AREA,
   html[data-cg-startup="system"] #app-container > div:has(> #interactionPanel) {background-color:#15191f!important}
+  html[data-cg-startup="system"]:not([data-cg-native-read]),html[data-cg-startup="system"]:not([data-cg-native-read]) body,
+  html[data-cg-startup="system"]:not([data-cg-native-read]) #platform-agent-app-wrapper,
+  html[data-cg-startup="system"]:not([data-cg-native-read]) #platform-agent-app-wrapper > div:has(> [data-unified-layout-root]) {background-color:#15191f!important}
   html[data-cg-startup="system"]:not([data-cg-native-read]) #app-container [role="banner"]:has(a[href$="/projects"]) {background-color:#1d2229!important}
 }
