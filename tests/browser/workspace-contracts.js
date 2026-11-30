@@ -719,7 +719,12 @@ document.querySelector('#run').addEventListener('click',async()=>{
          check('flow chart Code node: a teal tile with an unlisted glyph ink stays native',slotOf('#t20Tile')===''&&slotOf('#chartContent')==='canvas');report();
          // HTTP Request (Service): a pale pink tile with a magenta glyph.
          mount(editor(teal('rgb(183, 51, 122)').replace('rgb(230, 251, 248)','rgb(251, 230, 242)')),'/project/a/b/flow/f/chart/c');await wait();
-         check('flow chart HTTP Request node: the pale pink icon tile takes the dark pink tint with pink glyph ink',has('#t20Tile','c26-tint-pink')&&tx13('#t20Tile svg')==='pink');report({tile:slotOf('#t20Tile')});}
+         check('flow chart HTTP Request node: the pale pink icon tile takes the dark pink tint with pink glyph ink',has('#t20Tile','c26-tint-pink')&&tx13('#t20Tile svg')==='pink');report({tile:slotOf('#t20Tile')});
+         // Activate Profile (Analytics): pale indigo with an indigo glyph. Play (Voice): pale orange with an orange glyph.
+         mount(editor(teal('rgb(59, 67, 159)').replace('rgb(230, 251, 248)','rgb(233, 236, 251)')),'/project/a/b/flow/f/chart/c');await wait();
+         check('flow chart Activate Profile node: the pale indigo icon tile takes the dark indigo tint',has('#t20Tile','c26-tint-indigo')&&tx13('#t20Tile svg')==='indigo');report({tile:slotOf('#t20Tile')});
+         mount(editor(teal('rgb(255, 138, 0)').replace('rgb(230, 251, 248)','rgb(255, 239, 224)')),'/project/a/b/flow/f/chart/c');await wait();
+         check('flow chart Play node: the pale orange icon tile takes the dark orange tint',has('#t20Tile','c26-tint-orange')&&tx13('#t20Tile svg')==='orange');report({tile:slotOf('#t20Tile')});}
         // Live (flow Settings > Configuration): a sticky white action bar with disabled Cancel / Save, and a disabled Locale Settings tab.
         {const fs=(barBg,cancelInk)=>'<div id="flowSettingsTabContent" role="main" style="background-color:'+W+'"><div id="flowSettingsConfigurationTabContent" role="tabpanel">'
            +'<div role="tablist" data-slot="tabs-list" style="background-color:transparent"><button role="tab" data-slot="tabs-trigger" data-state="active" style="background-color:rgb(18, 107, 206);color:'+W+'">Configuration</button><button id="t18Tab" role="tab" data-slot="tabs-trigger" data-state="inactive" disabled style="background-color:transparent;color:rgba(11, 35, 61, 0.5)">Locale Settings</button></div>'

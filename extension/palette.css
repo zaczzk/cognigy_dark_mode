@@ -31,6 +31,8 @@
   --cg-violet: #BBA9F7;
   --cg-teal: #6FD6C6;
   --cg-pink: #F29BC9;
+  --cg-indigo: #A9B1F2;
+  --cg-orange: #F7AC5C;
   --cg-shadow-color: rgb(0 0 0 / 0.42);
   --cg-inset-color: rgb(255 255 255 / 0.07);
   --cg-agent-shadow: rgb(0 0 0 / 0.34);
@@ -62,4 +64,6 @@
   --cg-violet: #D3C7FF;
   --cg-teal: #9BE7DB;
   --cg-pink: #F8BDDC;
+  --cg-indigo: #C6CBF8;
+  --cg-orange: #FBC68C;
 }
