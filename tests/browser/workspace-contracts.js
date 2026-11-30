@@ -551,6 +551,9 @@ document.querySelector('#run').addEventListener('click',async()=>{
         check('AI Assist toggle: the open state fill is repainted while its gradient label stays native',slotOf('#t12Ai')==='c26-selected'&&!painted(document.querySelector('#t12Ai span')));report();
         openToggle('rgb(220, 230, 255)');await wait();
         check('AI Assist toggle: an unlisted open fill stays native',bare('#t12Ai')&&slotOf('[data-scope="global-toolbar-microfrontend"]')==='shell');report();
+        // Live: the toggle is still hovered when it opens, so the fill read is the hover tint.
+        openToggle('rgb(236, 245, 254)');await wait();
+        check('AI Assist toggle: an open toggle read while hovered is repainted',slotOf('#t12Ai')==='c26-selected');report();
         // Delete confirmations (knowledge store, project): an alert dialog with a pale red icon tile.
         const alertDlg=tile=>'<div id="t12AHost" data-scope="c26-foundation" style="background-color:'+W+'"><div id="t12Alert" role="alertdialog" data-slot="alert-dialog-content" style="background-color:'+W+';border:1px solid '+line+'"><div data-slot="alert-dialog-header"><div id="t12Icon" data-slot="alert-dialog-icon" aria-hidden="true" style="background-color:'+tile+'">'+svg('rgb(227, 41, 38)')+'</div><h2 style="color:'+ink2+'">Delete project?</h2></div></div></div>';
         mount(moduleMain,'/project/a/b/knowledge-v2');box.querySelector('#app-container').insertAdjacentHTML('beforeend',alertDlg('rgb(253, 234, 234)'));await wait();

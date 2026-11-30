@@ -922,7 +922,8 @@
             boundaries.push([b,family]);paint(b,'c26-nav',HOVER);walk(b);
           }
           // While the AI Assist panel is open its toggle sits on a pale accent fill; only that fill is repainted.
-          for(const b of all(toolScope,'button[data-slot="button"][aria-expanded="true"]:not([aria-label])'))if(paintValue(b,'backgroundColor')==='rgb(229, 242, 255)')paint(b,'c26-selected',['rgb(229, 242, 255)']);
+          // The toggle is usually still hovered when it opens, so its fill is then the hover tint.
+          for(const b of all(toolScope,'button[data-slot="button"][aria-expanded="true"]:not([aria-label])'))if(['rgb(229, 242, 255)','rgb(236, 245, 254)'].includes(paintValue(b,'backgroundColor')))paint(b,'c26-selected',['rgb(229, 242, 255)','rgb(236, 245, 254)']);
         }
         // The layout sits on a white holder inside the app wrapper; the holder shows through gaps in the top bar.
         const frame=layout.parentElement?.parentElement;
