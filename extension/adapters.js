@@ -948,6 +948,8 @@
             else if(e.matches('[data-slot="panel-root"]')&&getComputedStyle(e).backgroundImage.startsWith('radial-gradient')) {
               slot(e,'c26-nogradient');planned.add(e);
             }
+            // A table row hovered on neutral-100 (it stays hovered while its row menu is open and the page requalifies).
+            else if(e.matches('tr[data-slot="table-row"],[role="row"]')&&bg==='rgb(229, 231, 235)'&&paint(e,'c26-row',[bg])){}
             else if(e.matches('button,[role="tab"],[role="radio"],a[role="link"],[role="row"] a,tr,[role="row"]')&&(light||HOVER.includes(bg))) {
               const chosen=bg!==TRANSPARENT&&(!light&&e.matches('[role="tab"],[role="radio"],button[data-state="on"],button[data-active="true"],button[aria-pressed="true"],[aria-selected="true"],[aria-current="true"]')||e.matches('[role="tab"][data-state="active"]')&&!!e.parentElement?.matches('[role="tablist"][data-variant="contained"]'));
               paint(e,chosen?'c26-selected':'c26-row',[...HOVER,...LIGHT]);
