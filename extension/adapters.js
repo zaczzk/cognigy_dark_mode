@@ -965,7 +965,8 @@
             if(getComputedStyle(projects).borderRightColor==='rgb(229, 231, 235)')slot(projects,'rail-boundary');
             all(pageScope,'[data-slot="card"]').forEach(e=>{if(!paint(e,'panel'))rejected.add(family);});
             all(pageScope,'[data-slot="input-group"]').forEach(e=>paint(e,'c26-field'));
-            all(pageScope,'[data-slot="button"]').forEach(e=>paint(e,'c26-nav',HOVER));
+            // Project rows reveal a "More options" dropdown trigger that takes a pale hover fill.
+            all(pageScope,'[data-slot="button"],[data-slot="dropdown-menu-trigger"]').forEach(e=>paint(e,'c26-nav',HOVER));
             all(pageScope,'ul[aria-label="All projects"] > li,[data-slot="card-content"] ul > li > a').forEach(e=>paint(e,'c26-row',HOVER));
             all(pageScope,':scope > div > a[href="#mainContent"]').forEach(e=>paint(e,'panel'));
             // Card badges and glyph circles take the same dark tints as on module pages.
