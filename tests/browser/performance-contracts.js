@@ -46,12 +46,17 @@ document.querySelector('#run').addEventListener('click',async()=>{
   const full=since=>calls.slice(since).filter(c=>!c.families);
   const owns=list=>list.reduce((a,c)=>a+c.owns,0);
   const measure=async(name,main,path,verify)=>{
-    const since=calls.length;mount(main,path);await wait();
+    const since=calls.length,qs=Document.prototype.querySelector;let layoutReads=0;
+    // Count whole-document unified-layout lookups; qualify() reads it once per pass, never per controls() root.
+    Document.prototype.querySelector=function(s){if(s==='[data-unified-layout-root]')layoutReads++;return qs.call(this,s);};
+    try{mount(main,path);await wait();}finally{Document.prototype.querySelector=qs;}
     const passes=full(since),elements=document.querySelectorAll('*').length,writes=owns(passes),ms=passes.reduce((a,c)=>a+c.ms,0);
     check(name+': full resolve ran and painted',passes.length>=1&&verify());
     // Marker writes scale with what is painted: at most 3 per element of the page.
     check(name+': own() writes per full resolve stay bounded ('+writes+' for '+elements+' elements)',writes>0&&writes<=elements*3,{writes,elements});
     check(name+': a full mode toggle needs a bounded number of qualify passes ('+passes.length+')',passes.length<=3,{passes:passes.length});
+    const resolves=calls.length-since;
+    check(name+': unified-layout lookup runs once per resolve ('+layoutReads+' for '+resolves+')',layoutReads<=resolves,{layoutReads,resolves});
     advisory.push({name,elements,passes:passes.length,ownWrites:writes,qualifyMs:Math.round(ms),budgetMs:BUDGET_MS[name],withinBudget:ms<=BUDGET_MS[name]});
     return {elements,writes};
   };

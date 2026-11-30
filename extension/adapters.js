@@ -80,6 +80,8 @@
     const retryFamilies=new Set();
     const slotted=new WeakSet(),texted=new WeakSet(),c26roots=[];
     let c26Run=null;
+    // Read once per pass: the DOM is not written until the commit loop, and controls() runs per card.
+    const unifiedLayout=!!doc.querySelector('[data-unified-layout-root]');
     const plan=(el,name,value)=>{if(name==='data-cg-slot')slotted.add(el);else if(name==='data-cg-text')texted.add(el);plans.push([el,name,value,family]);};
     const slot=(el, value)=>{if(el && safe(el)) plan(el,'data-cg-slot',value);};
     const all=(root,s)=>Array.from(root.querySelectorAll(s)).filter(safe);
@@ -130,7 +132,7 @@
     }
     function controls(root) {
       componentText(root);
-      if(doc.querySelector('[data-unified-layout-root]'))c26roots.push([root,family]);
+      if(unifiedLayout)c26roots.push([root,family]);
       // The observed yellow Deprecated badge remains a native semantic island.
       // Own its existing foreground explicitly so themed heading ink cannot leak in.
       for(const chip of all(root,'.MuiChip-root.MuiChip-sizeSmall')) {
@@ -173,7 +175,7 @@
         } else rejected.add(family);
       });
       // Shared shadcn controls of the unified layout (identified by data-slot).
-      if(doc.querySelector('[data-unified-layout-root]'))all(root,'[data-slot="select-trigger"],[data-slot="input-group"],input[data-slot="input"],textarea[data-slot="textarea"]').forEach(e=>surface(e,'c26-field',[...LIGHT,'rgb(249, 250, 251)']));
+      if(unifiedLayout)all(root,'[data-slot="select-trigger"],[data-slot="input-group"],input[data-slot="input"],textarea[data-slot="textarea"]').forEach(e=>surface(e,'c26-field',[...LIGHT,'rgb(249, 250, 251)']));
       all(root,'.MuiAccordion-root').forEach(e=>{
         const lexiconGeneration=family==='inspector'&&root.id==='editSidebarWrapper'&&(loc.pathname.endsWith('/lexicons')&&unique(e,'input#field-generateEntries.MuiSwitch-input[type="checkbox"]')||loc.pathname.endsWith('/nlu/intents')&&unique(e,'button#flow-editor-toggle-field-shouldGenerateSentences[role="switch"]'));
         if(!surface(e,'panel',[...LIGHT,...(lexiconGeneration?['rgb(250, 252, 255)']:[])]))rejected.add(family);
@@ -909,6 +911,12 @@
           else if(c==='rgb(122, 88, 0)'||c==='oklch(0.555 0.163 48.998)'||c==='oklch(0.476 0.114 61.907)')plan(el,'data-cg-text','warning');
         };
         const walk=root=>{
+          // Brand initials discs (speech provider choices without a logo): small round spans of white initials on an
+          // opaque dark or brand fill. They stay native; their white ink is owned so a mapped parent label cannot leak in.
+          for(const e of all(root,'span.rounded-full:not(:has(*))')) {
+            const bg=paintValue(e,'backgroundColor'),m=/^rgb\((\d+), (\d+), (\d+)\)$/.exec(bg);
+            if(m&&Math.max(+m[1],+m[2],+m[3])<=230&&ownText(e)&&paintValue(e,'color')==='rgb(255, 255, 255)'&&getComputedStyle(e).backgroundImage==='none'&&parseFloat(getComputedStyle(e).height)<=24&&!e.style.getPropertyPriority('color')){slot(e,'native-semantic-surface');plan(e,'data-cg-text','on-button');}
+          }
           for(const e of all(root,'*')) {
             if(e.tagName.toLowerCase()==='svg')ink(e,'icon');
             else if(e.closest('svg'))continue;
@@ -2196,7 +2204,7 @@
               all(toolbar,':scope > button:not([aria-pressed="true"])').forEach(e=>surface(e,'c26-row',[TRANSPARENT,'rgb(243, 244, 246)']));
             }
           });
-          if(doc.querySelector('[data-unified-layout-root]')) {
+          if(unifiedLayout) {
             all(chart,'button[aria-label^="Add "]').forEach(e=>{if(surface(e,'c26-plus',['rgb(255, 255, 255)']))text(e,'icon');});
             for(const e of all(chartPanel,'div,button')) {
               if(chart.contains(e)||e.closest('.chartNode'))continue;
