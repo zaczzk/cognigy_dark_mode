@@ -1017,7 +1017,8 @@
           all(logoScope,'div,header').forEach(e=>{if(LIGHT.includes(paintValue(e,'backgroundColor')))paint(e,'shell');});
           all(logoScope,'[data-slot="select-trigger"]').forEach(e=>{if(LIGHT.includes(paintValue(e,'backgroundColor')))paint(e,'c26-field');});
           all(logoScope,'svg[role="img"]').forEach(s=>{mono(s);logoInk(s);});
-          all(logoScope,'[data-slot$="badge"],span[data-testid$="-badge"]').forEach(badge);
+          // Plain round spans count too (Agent Copilot "Not saved yet" pill); badge() still requires a pill and a listed tint.
+          all(logoScope,'[data-slot$="badge"],span[data-testid$="-badge"],span').forEach(badge);
           boundaries.push([logoScope,family]);walk(logoScope);
         }
         if(owns&&indexRoute) {

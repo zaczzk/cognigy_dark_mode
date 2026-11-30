@@ -285,6 +285,10 @@ document.querySelector('#run').addEventListener('click',async()=>{
       {const root=document.querySelector('#main-content-toolbar-root');root.replaceChildren();
        root.insertAdjacentHTML('beforeend','<div data-scope="endpoints-microfrontend" style="background-color:'+W+'"><div><h1 style="color:'+ink2+'">MCP Server</h1><span id="uExpB" data-slot="tooltip-trigger" data-testid="experimental-channel-badge" style="background-color:rgb(199, 208, 248);color:oklch(0.488 0.243 264.376);border:1px solid rgb(127, 145, 237);border-radius:8px">Experimental</span></div></div>');rt.mode('native');rt.mode('dark');await wait();
        check('endpoint title bar: the Experimental test-id badge takes the dark tint with accent ink',slotOf('#uExpB').split(' ').includes('c26-badge')&&document.querySelector('#uExpB').getAttribute('data-cg-text')==='accent');}
+      // A new Agent Copilot's title bar shows a plain round amber "Not saved yet" span with an icon.
+      {const root=document.querySelector('#main-content-toolbar-root');root.replaceChildren();
+       root.insertAdjacentHTML('beforeend','<div data-scope="copilot-microfrontend" style="background-color:'+W+'"><div><h1 style="color:'+ink2+'">zz</h1><span id="uUnsaved" style="background-color:rgb(255, 246, 224);color:rgb(122, 88, 0);border-radius:9999px">'+svg('rgb(122, 88, 0)')+'Not saved yet</span></div></div>');rt.mode('native');rt.mode('dark');await wait();
+       check('copilot title bar: the round amber Not saved yet pill takes the dark amber tint with warning ink',slotOf('#uUnsaved').split(' ').includes('c26-badge-warn')&&document.querySelector('#uUnsaved').getAttribute('data-cg-text')==='warning');}
       mount(home,'/projects');rt.mode('dark');
       // Flow editor in the unified layout: old-style hooks with new components, colours and inks.
       const muted='rgb(107, 114, 128)',borderG='rgb(156, 163, 175)';
