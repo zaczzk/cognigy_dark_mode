@@ -236,6 +236,16 @@ document.querySelector('#run').addEventListener('click',async()=>{
       {const root=document.querySelector('#main-content-toolbar-root');root.replaceChildren();await wait();
        root.insertAdjacentHTML('beforeend','<div data-scope="ai-agents-v2-microfrontend" style="background-color:'+W+'"><div style="background-color:'+W+'"><h1 style="color:'+ink2+'">AI Agents</h1></div></div>');await wait();
        check('late header micro-frontend in the toolbar root is painted',slotOf('#main-content-toolbar-root > [data-scope]')==='shell'&&root.querySelector('h1').getAttribute('data-cg-text')==='text');}
+      // AI Assist onboarding is a full-screen modal dialog portal with a three-step stepper.
+      {const dlg=document.createElement('div');dlg.setAttribute('data-scope','platform-agent-microfrontend');dlg.setAttribute('role','dialog');dlg.setAttribute('aria-modal','true');dlg.setAttribute('style','background-color:'+W+';color:'+ink);
+       dlg.innerHTML='<div data-testid="onboarding-stepper"><div id="obStep" aria-hidden="true" style="background-color:rgb(243, 244, 246);color:rgb(107, 114, 128);border-radius:9999px;border:1px solid '+line+'">1</div><span style="color:'+sub+'">Draft your agent</span><div id="obBar" class="h-px" aria-hidden="true" style="background-color:'+line+'"></div></div><h1 style="color:'+ink2+'">Hi</h1>';
+       document.body.appendChild(dlg);rt.mode('native');rt.mode('dark');await wait();
+       check('AI Assist onboarding dialog paints its stepper',slotOf('[data-testid="onboarding-stepper"]')===''&&dlg.getAttribute('data-cg-slot')==='panel'&&document.querySelector('#obStep').getAttribute('data-cg-slot').split(' ').includes('c26-badge')&&document.querySelector('#obBar').getAttribute('data-cg-slot')==='c26-sep'&&dlg.querySelector('h1').getAttribute('data-cg-text')==='text');
+       dlg.remove();rt.mode('native');rt.mode('dark');await wait();}
+      // Flows wraps its title bar in a plain MUI div around the c26-foundation scope.
+      {const root=document.querySelector('#main-content-toolbar-root');root.replaceChildren();
+       root.insertAdjacentHTML('beforeend','<div id="flowsBar" style="background-color:'+W+'"><div data-scope="c26-foundation" style="background-color:'+W+'"><h1 style="color:'+ink2+'">Flows</h1></div></div>');rt.mode('native');rt.mode('dark');await wait();
+       check('plain-div wrapped title bar of the Flows page is painted',slotOf('#flowsBar')==='shell'&&root.querySelector('h1').getAttribute('data-cg-text')==='text');}
       mount(home,'/projects');rt.mode('dark');
       // Flow editor in the unified layout: old-style hooks with new components, colours and inks.
       const muted='rgb(107, 114, 128)',borderG='rgb(156, 163, 175)';

@@ -791,7 +791,7 @@
           return !!m&&+m[1]>=200&&+m[2]>=200&&+m[3]>=200&&+m[4]<1&&+m[4]>0;
         };
         const badge=e=>{
-          const pill=e.matches('[data-slot$="badge"]')||e.tagName==='SPAN'&&parseFloat(getComputedStyle(e).borderTopLeftRadius)>=999&&ownText(e);
+          const pill=e.matches('[data-slot$="badge"]')||(e.tagName==='SPAN'||e.matches('[data-testid="onboarding-stepper"] div[aria-hidden="true"]'))&&parseFloat(getComputedStyle(e).borderTopLeftRadius)>=999&&ownText(e);
           const bg=paintValue(e,'backgroundColor'),kind=pill&&BADGES[bg];
           if(!kind||!paint(e,kind[0],[bg]))return false;
           if(ownText(e))plan(e,'data-cg-text',kind[1]);
@@ -883,7 +883,7 @@
           }
         }
         const headerRoot=unique(layout,'#main-content-toolbar-root');
-        const logoScope=headerRoot&&unique(headerRoot,':scope > [data-scope]');
+        const logoScope=headerRoot&&(unique(headerRoot,':scope > [data-scope]')||unique(headerRoot,':scope > div:not([data-scope]):has(> div[data-scope="c26-foundation"]:only-child)'));
         if(owns&&logoScope&&paint(logoScope,'shell')) {
           const bar=headerRoot.parentElement?.parentElement;
           if(bar&&getComputedStyle(bar).borderBottomColor==='rgb(229, 231, 235)')slot(bar,'c26-header-line');
@@ -939,6 +939,15 @@
             if(!paint(sc,'panel',[...LIGHT,TRANSPARENT]))rejected.add(family);
             c26Surfaces(sc);
             walk(sc);
+          }
+          // Full-screen onboarding of the AI Assist (a modal dialog portal outside the aside).
+          const onboarding=unique(doc,'[data-scope="platform-agent-microfrontend"][role="dialog"][aria-modal="true"]:has([data-testid="onboarding-stepper"])');
+          if(onboarding) {
+            boundaries.push([onboarding,family]);
+            if(!paint(onboarding,'panel',[...LIGHT,TRANSPARENT]))rejected.add(family);
+            c26Surfaces(onboarding);
+            all(onboarding,'[data-testid="onboarding-stepper"] div.h-px[aria-hidden="true"]').forEach(e=>paint(e,'c26-sep',['rgb(229, 231, 235)']));
+            walk(onboarding);
           }
         }
         // Radix popover / dropdown portals of the unified layout.
