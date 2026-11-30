@@ -862,6 +862,10 @@
             else if(bg==='rgb(253, 234, 234)'&&e.tagName==='DIV'&&!e.textContent.trim()&&e.querySelector('svg')&&!e.querySelector('img,canvas,video')&&paint(e,'c26-tile-err',[bg])){}
             else if(e.matches('[data-slot="card"]')&&light)paint(e,'panel',[...LIGHT,'rgb(249, 250, 251)']);
             else if(e.matches('[role="banner"]')&&light)paint(e,'shell',[...LIGHT,'rgb(249, 250, 251)']);
+            // The interaction panel's settings sheet is an absolute layer over the chat; clearing it would show the chat through.
+            else if(e.matches('[data-slot="settings-panel"]')&&light)paint(e,'panel',[...LIGHT,'rgb(249, 250, 251)']);
+            // Pale accent gradient card (the "Advanced mode" setting): the gradient is dropped and the card keeps a dark outline.
+            else if(e.tagName==='DIV'&&bg==='rgb(229, 242, 255)'&&getComputedStyle(e).backgroundImage==='linear-gradient(in oklab, rgb(229, 242, 255) 0%, rgb(210, 231, 254) 100%)'&&safe(e)){slot(e,'c26-nogradient c26-line');planned.add(e);}
             else if(e.matches('[role="columnheader"],th')&&['rgb(243, 244, 246)','rgb(229, 231, 235)'].includes(bg))paint(e,'c26-head',[bg]);
             else if(e.matches('[role="tablist"]')&&bg!==TRANSPARENT&&(light||HOVER.includes(bg)))paint(e,'c26-head',[bg]);
             else if(e.matches('[data-slot="input-group"],[data-slot="select-trigger"],[data-slot="popover-trigger"],[role="radiogroup"],textarea,select,input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([data-slot="input-group-control"])')&&light)paint(e,'c26-field',[...LIGHT,'rgb(249, 250, 251)']);
