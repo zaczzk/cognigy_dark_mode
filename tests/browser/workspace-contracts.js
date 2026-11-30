@@ -348,6 +348,8 @@ document.querySelector('#run').addEventListener('click',async()=>{
       // | chat history rows / quota   | // Chat history rows                                    | chat history: the open row is selected ...                             | chat history: a row with an unexpected fill and a track ...
       // | chat code blocks            | const HLJS=                                             | chat code blocks: highlight.js tokens map to ...                       | chat code blocks: an unlisted token colour refuses ...
       // | disabled menu items         | // Disabled menu items keep their native dimming        | Radix menu: a disabled item gets readable ink ...                      | Radix menu: unknown ink on a disabled item refuses global ...
+      // | Radix toast (global)        | // Radix toasts in the fixed notification region        | Radix toast: a late success toast is painted ...                       | Radix toast: unknown toast ink refuses ...; a natively coloured toast is skipped ...
+      const toastHtml=(bg,title)=>'<div data-scope="c26-foundation" style="background-color:'+W+';display:contents"><div role="region" aria-label="Notifications (F8)" tabindex="-1"><ol data-slot="toast-viewport" tabindex="-1"><li id="t10Toast" data-slot="toast" data-variant="success" data-state="open" tabindex="0" style="background-color:'+bg+';border:1px solid rgb(36, 148, 62)">'+svg('rgb(24, 99, 41)')+'<div><div data-slot="toast-title" style="color:'+title+'">Success</div><div data-slot="toast-description" style="color:rgb(107, 114, 128)">Copied to Clipboard</div></div><div><button data-slot="toast-close" type="button" aria-label="Close notification" style="background-color:transparent;color:rgb(107, 114, 128)">'+svg('rgb(107, 114, 128)')+'</button></div></li></ol></div></div>';
       {
         const refusedAt=(f,site='')=>new RegExp('(^| )'+f+'@'+site).test(document.documentElement.getAttribute('data-cg-refused')||'');
         const bare=s=>{const e=document.querySelector(s);return !!e&&!painted(e)&&!e.hasAttribute('data-cg-owner')&&!e.querySelector('[data-cg-owner]');};
@@ -425,6 +427,16 @@ document.querySelector('#run').addEventListener('click',async()=>{
         check('Radix menu: a disabled item gets readable ink and icon on the overlay',has('#t10Menu','overlay')&&document.querySelector('#t10Dis').getAttribute('data-cg-text')==='text'&&document.querySelector('#t10Dis svg').getAttribute('data-cg-text')==='icon');report();
         mount(home,'/projects');await wait();disMenu('rgb(1, 2, 3)');await wait();
         check('Radix menu: unknown ink on a disabled item refuses global with no partial paint',bare('[data-radix-popper-content-wrapper]')&&sideOk()&&refusedAt('global'));report();
+        // Radix toast in the fixed notification region outside the app; it arrives after the page is painted.
+        const toast=(bg,title)=>{const host=document.createElement('div');host.className='t10Toast';host.innerHTML=toastHtml(bg,title);document.body.append(host);};
+        const clearToasts=()=>document.querySelectorAll('.t10Toast').forEach(e=>e.remove());
+        mount(moduleMain,'/project/a/b/locales');await wait();toast(W,'rgb(24, 99, 41)');await wait();
+        check('Radix toast: a late success toast is painted as an overlay with semantic ink and its own border',slotOf('#t10Toast')==='overlay'&&document.querySelector('#t10Toast [data-slot="toast-title"]').getAttribute('data-cg-text')==='success'&&document.querySelector('#t10Toast [data-slot="toast-description"]').getAttribute('data-cg-text')==='secondary'&&has('#t10Toast [data-slot="toast-close"]','c26-row')&&document.querySelector('#t10Toast > svg').getAttribute('data-cg-text')==='success'&&pageOk());report({toast:slotOf('#t10Toast')});
+        clearToasts();mount(moduleMain,'/project/a/b/locales');await wait();toast(W,'rgb(1, 2, 3)');await wait();
+        check('Radix toast: unknown toast ink refuses global at a text: site with no partial paint',bare('#t10Toast')&&pageOk()&&refusedAt('global','text:'));report();
+        clearToasts();mount(moduleMain,'/project/a/b/locales');await wait();toast('rgb(227, 41, 38)',W);await wait();
+        check('Radix toast: a natively coloured toast is skipped without refusing global',bare('#t10Toast')&&pageOk()&&!refusedAt('global'));report();
+        clearToasts();
         // Flow editor stage, selectors and the accordion-owner exclusion
         mount(editor(),'/project/a/b/flow/f/chart/c');document.querySelector('#chartEditor').id='t5Stage';await wait();
         check('flow editor stage: without the #chartEditor hook the stage is skipped while the chart still paints',slotOf('#t5Stage')===''&&slotOf('#chartContent')==='canvas'&&slotOf('#chart')==='canvas');report();
@@ -484,6 +496,7 @@ document.querySelector('#run').addEventListener('click',async()=>{
           ['chat panel and AI Assist onboarding',()=>{mountNative(moduleMain,'/project/a/b/locales');box.querySelector('#app-container').insertAdjacentHTML('beforeend',chat);portal(onboarding);},['aside[data-platform-agent-root]','[data-testid="onboarding-stepper"] [aria-hidden]']],
           ['Radix popover with owner',()=>{mountNative(home,'/projects');popover();},['[data-slot="popover-content"]','[data-radix-popper-content-wrapper][data-cg-owner]']],
           ['Radix dialog',()=>{mountNative(moduleMain,'/project/a/b/locales');box.querySelector('#app-container').insertAdjacentHTML('beforeend',dialog);},['[data-slot="dialog-content"]']],
+          ['Radix toast',()=>{mountNative(moduleMain,'/project/a/b/locales');portal(toastHtml(W,'rgb(24, 99, 41)'));},['li[data-slot="toast"]']],
           ['refused module page with diagnostics',()=>mountNative(unknown,'/project/a/b/locales'),['[data-slot="sidebar-inner"]'],true]
         ];
         const transitions=[

@@ -1011,6 +1011,14 @@
           c26Surfaces(dlg);
           walk(dlg);
         }
+        // Radix toasts in the fixed notification region. A natively coloured toast stays native; its semantic border is kept.
+        if(enabled(family)) for(const toast of all(doc,'[role="region"] > ol[data-slot="toast-viewport"] > li[data-slot="toast"]')) {
+          if(!LIGHT.includes(paintValue(toast,'backgroundColor')))continue;
+          boundaries.push([toast,family]);
+          if(!paint(toast,'overlay'))rejected.add(family);
+          c26Surfaces(toast);
+          walk(toast);
+        }
       }
       }
       if(!workspaceRoute) {
