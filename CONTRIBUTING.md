@@ -7,8 +7,9 @@ Thanks for helping. This project is small, but it is careful on purpose: it runs
 1. **Colours only.** Do not change position, size, spacing, typography, border width, radius, opacity, shadow geometry or animation timing.
 2. **Never alter media.** No `filter`, `invert`, `mix-blend-mode` or opacity on images, SVG artwork, video, canvas or their ancestors. Recolour only monochrome UI icons that an adapter has positively identified.
 3. **Fail closed.** If an adapter cannot prove an element is the surface it expects, leave that element native. A light island is a bug report. Unreadable text is a regression.
-4. **Privacy.** Do not add permissions, network requests, remote code, analytics, polling or `<all_urls>` behaviour. Never read field values, project text or record IDs into storage or messages.
+4. **Privacy.** Do not add permissions, network requests, remote code, analytics, polling or `<all_urls>` behaviour. The only broad grant is the optional `https://*/*` host permission, which Chrome asks for per site when a user clicks Enable. Never read field values, project text or record IDs into storage or messages.
 5. **Restore exactly.** Choosing Original, pausing or navigating away must remove every `data-cg-*` marker and inline style the extension added.
+6. **Paint through markers, in the layer.** Rules in `application.css` select `data-cg-*` markers only, and all of them sit inside `@layer cg-dark{...}` with `!important` so they outrank the app's own layered utilities. Do not add unlayered theme rules. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#cascade-layer-cg-dark).
 
 [AGENTS.md](AGENTS.md) explains how adapters are written and which files a new screen touches. It is worth reading even if you're not an AI.
 
@@ -24,7 +25,7 @@ Thanks for helping. This project is small, but it is careful on purpose: it runs
 node --test "tests/*.test.cjs"
 ```
 
-These unit tests cover the settings contract, routing, the popup, site management and worker reconciliation.
+These unit tests cover the settings contract, routing, the popup, site management and worker reconciliation. They also assert the manifest permissions (`storage`, `activeTab`, `scripting`), so a permission change must edit that test in the same commit and explain why.
 
 The controller and adapter contracts use DOM built by the tests themselves, so they need no captures. With Chrome installed:
 
@@ -33,7 +34,15 @@ node tests/browser/build.cjs
 node tests/browser/run-headless.cjs   # optional: path to Chrome, or set CHROME_PATH
 ```
 
-CI runs both suites on every push and PR.
+`build.cjs` writes three generated pages (`contracts`, `workspace-contracts`, `performance-contracts`) and `run-headless.cjs` runs all three:
+
+| Page | What it checks |
+|---|---|
+| `contracts` | Controller and adapter behaviour on the established screens, including Original restoration. |
+| `workspace-contracts` | The Nov 2026 unified layout: `c26-page`, `global` and `chat` surfaces, one contract per fix. |
+| `performance-contracts` | Synthetic pages (2,000 rows, 1,500 nodes, a 500-mutation portal burst). Hard assertions are structural: marker writes per pass stay bounded, and a portal mutation re-runs only the families `owners` maps to it. Timings are reported against a generous budget and never fail the run. |
+
+The generated `tests/browser/*.generated.*` files are not committed. CI runs the unit and headless suites on every push and PR.
 
 ### Screen captures (adapter work)
 
@@ -57,12 +66,14 @@ The capture script strips scripts, input values, iframes, video and editor text,
 ## Making a change
 
 1. Branch from `main`. Keep each PR to one surface or one fix.
-2. Add or extend a unit test when you change `core.js`, `sites.js`, `worker.js`, `popup.js` or `site-ui.js`.
+2. Add or extend a unit test when you change `core.js`, `sites.js`, `worker.js`, `popup.js` or `site-ui.js`. Add or extend a browser contract when you change an adapter.
 3. For adapter changes, say in the PR which screen and states you checked, in both Dark and Original.
 4. Leave `manifest.json` `version` alone. Maintainers bump it on release.
 5. The `.gitignore` is an allowlist, so a new file is ignored until you add an explicit `!` rule for it.
 
-Component families are listed in `content.js` `families`: c26-page, shell, banner, dashboard, settings, list, agents, menu, chart, inspector, chat, global, admin, insights, project-index, utility. In development builds the page root carries `data-cg-refused`, naming any refused family and the adapters.js line; this gated diagnostic is intentional and stays in the source.
+Component families are listed in `content.js` `families`: c26-page, shell, banner, dashboard, settings, list, agents, menu, chart, inspector, chat, global, admin, insights, project-index, utility. The unified-layout work lives mostly in `c26-page` (module pages), `global` (dialogs, popovers, menus) and `chat` (interaction and AI Assist panels).
+
+To see why a family stayed native, load `extension/` unpacked (a development build) and read the `data-cg-refused` attribute on `<html>`. It names each refused family and the `adapters.js` line, for example `inspector@1650`. It is written only when `build.candidateId==='development'`, and the packager's frozen build never sets it. This gated diagnostic is intentional and stays in the source; remove any other diagnostics before you open a PR. For the status response with `refusedFamilies` and `reasonCodes`, see [AGENTS.md](AGENTS.md#debugging).
 
 ### PR checklist
 
@@ -71,7 +82,8 @@ Component families are listed in `content.js` `families`: c26-page, shell, banne
 - [ ] No new permissions, network calls, observers or timers
 - [ ] Original mode restores the page exactly
 - [ ] Images, avatars and editor content are untouched
-- [ ] No captures, screenshots or diagnostics committed
+- [ ] No captures, screenshots or diagnostics committed (the gated `data-cg-refused` is the one exception)
+- [ ] New theme CSS sits inside `@layer cg-dark` and selects `data-cg-*` markers only
 
 ## CI/CD and Automation
 
@@ -92,6 +104,8 @@ GitHub Actions automates continuous testing, package builds, and releases:
 
 ## Releasing (maintainers)
 
+Store submission steps and the listing text are in [docs/store/LISTING.md](docs/store/LISTING.md).
+
 Automated release:
 1. Bump the version in `extension/manifest.json` on `main`.
 2. Tag and push:
@@ -107,4 +121,4 @@ python scripts/package-extension.py --label <short-label>
 python scripts/stage-chrome-development.py --release <short-label>
 ```
 
-Freeze `releases/<label>/` (zip plus hash receipt), stage it to the stable dev install, verify it in the live app, and attach the zip to a GitHub release. Keep at most two local release checkpoints.
+The zip is named `cognigy-graphite-<version>-<label>.zip`. Freeze `releases/<label>/` (zip plus hash receipt), stage it to the stable dev install, verify it in the live app, and attach the zip to a GitHub release. Keep at most two local release checkpoints.
