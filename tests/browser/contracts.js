@@ -15,7 +15,15 @@ document.querySelector('#run').addEventListener('click',async()=>{
     document.documentElement.setAttribute('data-cg-startup','dark');
     check('startup leaves rejected page frame native',getComputedStyle(document.querySelector('#mainContent')).backgroundColor==='rgb(255, 255, 255)'&&getComputedStyle(document.querySelector('[role="banner"]')).backgroundColor==='rgb(255, 255, 255)');
     document.querySelector('#mainContent').setAttribute('data-cg-native','true');await wait();check('startup preserves native page opt-out',getComputedStyle(document.querySelector('#mainContent')).backgroundColor==='rgb(255, 255, 255)');
-    document.documentElement.removeAttribute('data-cg-startup');await reset();
+    document.documentElement.removeAttribute('data-cg-startup');
+    {const root=document.documentElement,shell='<div id="platform-agent-app-wrapper" style="background:white"><div id="shellSide" style="background:white"></div><main id="shellMain" style="background:white">Unknown</main></div>',bg=s=>getComputedStyle(document.querySelector(s)).backgroundColor;
+    rt.mode('native');sandbox.innerHTML=shell;root.setAttribute('data-cg-startup','dark');await wait();
+    check('startup dark paints the new-shell canvas before qualify',bg('#platform-agent-app-wrapper')!=='rgb(255, 255, 255)'&&bg('#shellSide')==='rgb(255, 255, 255)'&&bg('#shellMain')==='rgb(255, 255, 255)');
+    root.setAttribute('data-cg-native-read','');check('native read drops the startup canvas so surface() sees light paint',bg('#platform-agent-app-wrapper')==='rgb(255, 255, 255)');root.removeAttribute('data-cg-native-read');
+    root.setAttribute('data-cg-startup','system');check('startup system follows the scheme: native when light, dark canvas when dark',(bg('#platform-agent-app-wrapper')==='rgb(255, 255, 255)')===!matchMedia('(prefers-color-scheme: dark)').matches);
+    root.setAttribute('data-cg-startup','dark');rt.route('/project/a/b/flows');rt.mode('dark');await wait();
+    check('refused new-shell families stay native while startup remains on the root',root.getAttribute('data-cg-startup')==='dark'&&bg('#shellSide')==='rgb(255, 255, 255)'&&bg('#shellMain')==='rgb(255, 255, 255)');
+    root.removeAttribute('data-cg-startup');await reset();}
     document.querySelector('#app-container').insertAdjacentHTML('beforeend','<div id="flowChartEditorTabContent"><div id="chart"><div id="chartContent" style="background:rgb(249,249,254)"><svg><path style="fill:none;stroke:rgb(234,234,234)" d="M0 0 L10 10"></path></svg></div><div id="history-toolbar" style="background:rgba(248,248,248,.85)"><span title="Undo"><button class="MuiIconButton-root" aria-label="Undo" disabled style="color:rgba(0,0,0,.26)"><svg style="fill:currentColor"><path d="M0 0 L10 10"></path></svg></button></span><span title="Redo"><button class="MuiIconButton-root" aria-label="Redo" disabled style="color:rgba(0,0,0,.26)"></button></span></div></div></div>');await wait();
     const history=document.querySelector('#history-toolbar'),undo=history.querySelector('button');
     check('history toolbar dark with disabled semantics retained',history.getAttribute('data-cg-slot')==='toolbar'&&undo.disabled&&getComputedStyle(undo).color!=='rgba(0, 0, 0, 0.26)');
