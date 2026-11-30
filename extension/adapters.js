@@ -285,9 +285,10 @@
     }
     // Admin Center and Insights have independent page identities. Their plans
     // never overlap the authoring banner/list families below.
-    const adminRoute=/^\/admincenter\/(?:dashboard|users|user\/[^/]+|auditevents(?:\/[^/]+)?|resources\/global-(?:llms|connections|llm\/[^/]+|connection\/[^/]+)|opscenter\/(?:overview|voice-gateway|endpoints|flows|handover-provider)\/(?:metrics|alerts|errors)(?:\/[^/]+)?)\/?$/.test(loc.pathname);
+    const adminRoute=/^\/admincenter\/(?:dashboard|users|user\/[^/]+|auditevents(?:\/[^/]+)?|resources\/global-(?:llms|connections|llm\/[^/]+|connection\/[^/]+)|opscenter\/(?:overview|voice|endpoints|flows|handover-provider)\/(?:metrics|alerts|errors)(?:\/[^/]+)?)\/?$/.test(loc.pathname);
     const insightsRoute=/^\/insights\/[^/]+\/(?:dashboard\/(?:overview|business|engagement|liveAgent|goals|nlu)|transcript-explorer(?:\/[^/]+)?|conversation-analyzer\/(?:configuration|analysis\/(?:intent-discovery|basic-analysis|custom-evaluation)))\/?$/.test(loc.pathname);
     const indexRoute=/^\/projects\/?$/.test(loc.pathname);
+    const voiceAdminRoute=/^\/admincenter\/resources\/voice\/(?:speech|telephony(?:\/(?:outbound-call-routing|recordings))?)\/?$/.test(loc.pathname);
     const workspaceRoute=adminRoute||insightsRoute||indexRoute;
     function workspaceText(root) {
       componentText(root);
@@ -705,7 +706,7 @@
       const route=/^\/project\/[^/]+\/[^/]+(?:\/(flow\/[^/]+\/(chart|nlu|settings)(?:\/[^/]+)?|flows|ai-agents(?:\/edit\/[^/]+\/(?:jobs(?:\/[^/]+)?|persona)|\/[^/]+(?:\/[^/]+)?)?|knowledge(?:\/[^/]+(?:\/[^/]+)?)?|endpoints|endpoint\/[^/]+|snapshots|large-language-models|playbooks|settings|lexicons|goals|goal\/new|connections|nlu-connectors|functions|handover-providers|locales|tokens|members|contacts|simulator(?:\/(?:overview|scenarios|runner|create))?|logs|trainer|extensions|packaging|ai-agents-v2(?:\/new\/manual\/config)?|knowledge-v2|simulator-v2|goals-v2|logs-v2|endpoints-v2|handover-providers-v2|connections-v2|functions-v2|playbooks-v2|nlu-settings|snapshot-2|copilot|ai-voice-providers|directory|contact-profiles))?\/?$/.test(loc.pathname);
       // Project pages built from the shared shadcn components (see the c26-page family below).
       const c26Page=/^\/project\/[^/]+\/[^/]+\/(?:ai-agents-v2|flows|knowledge-v2|simulator-v2|goals-v2|logs-v2|endpoints-v2|handover-providers-v2|connections-v2|functions-v2|playbooks-v2|snapshot-2|packaging|locales|tokens|members|settings|ai-voice-providers|directory|contact-profiles|nlu-connectors|lexicons|trainer|copilot|extensions)(?:\/[^/]+)*\/?$/.test(loc.pathname);
-      if(!route&&!workspaceRoute&&!c26Page) return {applied:false,partial:true};
+      if(!route&&!workspaceRoute&&!c26Page&&!voiceAdminRoute) return {applied:false,partial:true};
       if(workspaceRoute)workspacePage(app);
       // Account navigation is rendered outside the workspace page. Own only
       // the exact reverse-linked global menu, on already recognized app routes.
@@ -911,7 +912,7 @@
         // Project pages built from the shared shadcn components. Every known light surface in <main>
         // is repainted and every text leaf must carry known ink, otherwise the page stays native.
         family='c26-page';
-        if(enabled(family)&&c26Page) {
+        if(enabled(family)&&(c26Page||voiceAdminRoute)) {
           // Pages nest <main id="mainContent"> inside the layout's own <main>; the outer one is the root.
           const mains=layout.querySelectorAll('main'),main=mains.length&&mains.length<=2?mains[0]:null;
           if(main&&main.querySelector('[data-scope]')) {

@@ -224,6 +224,13 @@ document.querySelector('#run').addEventListener('click',async()=>{
       check('AI Agents empty state paints with a primary button',slotOf('[data-scope="ai-agents-v2-microfrontend"]')==='canvas'&&document.querySelector('h2').getAttribute('data-cg-text')==='text'&&document.querySelector('p').getAttribute('data-cg-text')==='secondary'&&slotOf('main a')==='primary'&&document.querySelector('main a').getAttribute('data-cg-text')==='on-button');
       mount('<div data-scope="x-microfrontend" style="background-color:'+W+'"><p style="color:rgb(1,2,3)">Unknown</p></div>','/project/a/b/endpoints-v2');await wait();
       check('unknown ink on a page-adapter route keeps its content native',!painted(document.querySelector('main'))&&slotOf('[data-slot="sidebar-inner"]')==='shell');
+      // Admin Center voice resources are project-resources micro-frontends under the admin route.
+      mount('<div data-scope="project-resources-microfrontend" style="background-color:'+W+'"><h1 style="color:'+ink2+'">Speech Providers</h1><p style="color:rgb(55, 65, 81)">These are global resources.</p><p id="vsub" style="color:'+sub+'">Sub</p></div>','/admincenter/resources/voice/speech');await wait();
+      check('Admin voice resource page paints',slotOf('[data-scope="project-resources-microfrontend"]')==='canvas'&&document.querySelector('main h1').getAttribute('data-cg-text')==='text'&&document.querySelector('main p').getAttribute('data-cg-text')==='text'&&document.querySelector('#vsub').getAttribute('data-cg-text')==='secondary');
+      mount('<div data-scope="project-resources-microfrontend" style="background-color:'+W+'"><p style="color:rgb(1,2,3)">Unknown</p></div>','/admincenter/resources/voice/telephony');await wait();
+      check('Admin voice page with unknown ink stays native',!painted(document.querySelector('main')));
+      mount('<div data-scope="project-resources-microfrontend" style="background-color:'+W+'"><p style="color:rgb(55, 65, 81)">x</p></div>','/admincenter/resources/voice/unknown');await wait();
+      check('unlisted Admin voice route stays native',!painted(document.querySelector('main')));
       mount(home,'/projects');rt.mode('dark');
       // Flow editor in the unified layout: old-style hooks with new components, colours and inks.
       const muted='rgb(107, 114, 128)',borderG='rgb(156, 163, 175)';

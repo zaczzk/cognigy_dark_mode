@@ -214,7 +214,7 @@ globalThis.CogGraphiteStart=() => {
         if(family==='project-index'&&!/^\/projects\/?$/.test(loc.pathname))continue;
         if(family==='admin'&&!/^\/admincenter\//.test(loc.pathname))continue;
         if(family==='insights'&&!/^\/insights\//.test(loc.pathname))continue;
-        if(!['admin','insights','project-index','global'].includes(family)&&/^\/(admincenter|insights|projects)(?:\/|$)/.test(loc.pathname))continue;
+        if(!['admin','insights','project-index','global'].includes(family)&&/^\/(admincenter|insights|projects)(?:\/|$)/.test(loc.pathname)&&!/^\/admincenter\/resources\/voice\//.test(loc.pathname))continue;
         if(family==='utility'&&!/^\/project\/[^/]+\/[^/]+\/(logs|trainer|extensions|packaging|simulator|knowledge(?:\/[^/]+)?|endpoint\/[^/]+|goal\/new|ai-agents\/new|flow\/[^/]+\/(?:nlu|settings))(?:\/|$)/.test(loc.pathname))continue;
         if(family==='settings'&&!/^\/project\/[^/]+\/[^/]+\/settings\/?$/.test(loc.pathname))continue;
         if(target.closest(selector))dirty.add(family);
