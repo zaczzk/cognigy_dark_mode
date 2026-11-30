@@ -856,8 +856,9 @@
           for(const b of root.querySelectorAll('button[aria-disabled="true"][data-slot],a[aria-disabled="true"][data-slot="sidebar-menu-sub-button"],button[disabled][data-slot],button[disabled][role="combobox"][aria-haspopup="listbox"],button[disabled][role="tab"]')) {
             // A disabled secondary button (agent Advanced "Open Flow") keeps its pale accent fill; it takes the dark selected fill.
             // A disabled white outline button (skill editor "Optimize") is cleared to the dark surface under it.
+            // A disabled white picker (MCP endpoint "Node" before a Flow is chosen) takes the field fill.
             const fill=paintValue(b,'backgroundColor'),flat=getComputedStyle(b).backgroundImage==='none';
-            const pale=flat&&(b.matches('button[data-variant="secondary"]')&&['rgb(229, 242, 255)','rgb(236, 245, 254)'].includes(fill)?'c26-selected':b.matches('button[data-variant="outline"]')&&fill==='rgb(255, 255, 255)'?'c26-clear':'');
+            const pale=flat&&(b.matches('button[data-variant="secondary"]')&&['rgb(229, 242, 255)','rgb(236, 245, 254)'].includes(fill)?'c26-selected':b.matches('button[data-variant="outline"]')&&fill==='rgb(255, 255, 255)'?'c26-clear':b.matches('button[role="combobox"][data-slot="tooltip-trigger"]')&&fill==='rgb(255, 255, 255)'?'c26-field':'');
             if(b.closest(PROTECTED)||!pale&&(fill!==TRANSPARENT||!flat))continue;
             if(pale){plan(b,'data-cg-slot',pale);planned.add(b);}
             // Its light outline (a disabled chooser tile) would glare on the dark page too.
@@ -998,7 +999,7 @@
           all(logoScope,'div,header').forEach(e=>{if(LIGHT.includes(paintValue(e,'backgroundColor')))paint(e,'shell');});
           all(logoScope,'[data-slot="select-trigger"]').forEach(e=>{if(LIGHT.includes(paintValue(e,'backgroundColor')))paint(e,'c26-field');});
           all(logoScope,'svg[role="img"]').forEach(mono);
-          all(logoScope,'[data-slot$="badge"]').forEach(badge);
+          all(logoScope,'[data-slot$="badge"],span[data-testid$="-badge"]').forEach(badge);
           boundaries.push([logoScope,family]);walk(logoScope);
         }
         if(owns&&indexRoute) {
