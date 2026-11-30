@@ -358,3 +358,12 @@ test('routeFamily names the onboarding, wizard and endpoint detail sub-routes by
     ['/project/a/b/endpoints-v2/e/setup','endpoints-v2'],['/project/a/b/endpoints-v2/e/layout','endpoints-v2']])
     assert.equal(core.routeFamily('trial',path),family);
 });
+test('AI Assist panel mutations requalify chat on workspace routes',async()=>{
+  const h=harness({initial:'dark'});await flush();
+  const panel={nodeType:1,matches(){return false;},querySelector(){return null;},closest(s){return s==='[data-platform-agent-root],[data-scope="platform-agent-microfrontend"][role="dialog"]'?this:null;}};
+  for(const pathname of ['/projects','/admincenter/dashboard','/insights/a/dashboard/overview']) {
+    h.environment.location.pathname=pathname;
+    h.mutate([{type:'childList',target:panel,addedNodes:[],removedNodes:[]}]);await flush();h.runFrames();await flush();
+    assert.deepEqual(h.qualifications.at(-1),['chat']);
+  }
+});
