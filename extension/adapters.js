@@ -841,7 +841,7 @@
             const bg=paintValue(e,'backgroundColor'),light=[...LIGHT,'rgb(249, 250, 251)'].includes(bg);
             if(badge(e)){}
             // Pale accent tiles that only frame an icon (empty states, avatars, step markers).
-            else if(bg==='rgb(236, 245, 254)'&&e.tagName==='DIV'&&!e.textContent.trim()&&e.querySelector('svg')&&!e.querySelector('img,canvas,video')&&paint(e,'c26-badge',[bg])){}
+            else if(['rgb(236, 245, 254)','rgb(229, 242, 255)'].includes(bg)&&e.tagName==='DIV'&&!e.textContent.trim()&&e.querySelector('svg')&&!e.querySelector('img,canvas,video')&&paint(e,'c26-badge',[bg])){}
             else if(e.matches('[data-slot="card"]')&&light)paint(e,'panel',[...LIGHT,'rgb(249, 250, 251)']);
             else if(e.matches('[role="banner"]')&&light)paint(e,'shell',[...LIGHT,'rgb(249, 250, 251)']);
             else if(e.matches('[role="columnheader"],th')&&['rgb(243, 244, 246)','rgb(229, 231, 235)'].includes(bg))paint(e,'c26-head',[bg]);
@@ -868,8 +868,8 @@
             else if(strict){}
             else if(e.matches('main,[data-scope$="-microfrontend"]')&&light)paint(e,'canvas',[...LIGHT,'rgb(249, 250, 251)']);
             // Skeleton bars and progress tracks: empty grey boxes.
-            else if(e.tagName==='DIV'&&bg==='rgb(243, 244, 246)'&&!e.childElementCount&&!e.textContent.trim()&&parseFloat(getComputedStyle(e).height)<=40&&paint(e,'c26-sep',[bg])){}
-            else if(lightTint(bg)&&e.matches('div,section,aside,header,li,ul'))paint(e,'c26-head',[bg]);
+            else if(e.tagName==='DIV'&&['rgb(243, 244, 246)','rgb(229, 231, 235)'].includes(bg)&&!e.childElementCount&&!e.textContent.trim()&&parseFloat(getComputedStyle(e).height)<=40&&paint(e,'c26-sep',[bg])){}
+            else if(lightTint(bg)&&e.matches('div,section,aside,header,li,ul,thead,tbody,tfoot,tr,th,td'))paint(e,'c26-head',[bg]);
             else if(light&&e.matches('div,section,header,nav,ul,li,table,thead,tbody,tfoot,tr,td,h1,h2,h3,h4,h5,h6,form,fieldset,aside,article,footer,dl,dt,dd'))if(surface(e,'c26-clear',[...LIGHT,'rgb(249, 250, 251)']))cleared.add(e);
             const st=getComputedStyle(e);
             if(!strict&&!e.matches('[data-slot="card"],[role="banner"]')&&['Top','Right','Bottom','Left'].some(side=>parseFloat(st['border'+side+'Width'])>0&&LINES.includes(paintValue(e,'border'+side+'Color'))))slot(e,'c26-line');
