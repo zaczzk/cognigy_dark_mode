@@ -89,6 +89,13 @@
       for(const p of paths){const g=getComputedStyle(p);if(g.fill!=='none')slot(p,'mono-fill');if(g.stroke!=='none')slot(p,'mono-stroke');}
     };
     const mono=svg=>monoPaths(svg,[...TEXT,...SECONDARY,'none']);
+    // The two-tone wordmark: neutral-dark lettering plus the brand-blue dots. Only the lettering turns white; the blue stays.
+    const logoInk=svg=>{
+      const BLUE='rgb(54, 148, 252)',shapes=Array.from(svg.querySelectorAll('path,circle,rect,ellipse'));
+      const fills=shapes.map(p=>getComputedStyle(p).fill);
+      if(!shapes.length||svg.querySelector('image,linearGradient,radialGradient')||!fills.includes(BLUE)||!fills.every(f=>f===BLUE||f==='none'||TEXT.includes(f)))return;
+      shapes.forEach((p,i)=>{if(TEXT.includes(fills[i]))slot(p,'logo-ink');});
+    };
     const surface=(el,kind,allowed=LIGHT)=>{
       if(!el || !safe(el)) return false;
       const style=getComputedStyle(el);
@@ -157,8 +164,10 @@
         const wizardField=family==='project-index'&&e.matches('.MuiInputBase-root')&&e.closest('[data-test="AgentCreationWizard"] form[role="form"]')&&unique(e,':scope > input#field-name,:scope > input#selectField-locale');
         // Admin Center shows a few fields as pale-blue read-only boxes with an accent edge, and the
         // editable single-input fields of its side drawer (Create new User) on the same tint.
+        // A Say node item editor popper draws its text rows on a pale blue.
+        const itemRow=family==='inspector'&&e.matches('.c26-legacy-cognigy-text-input-row')&&!!e.closest('body > div[role="dialog"][x-placement] > form');
         const adminReadonly=family==='admin'&&paintValue(e,'backgroundColor')==='rgb(240, 246, 253)'&&(getComputedStyle(e).borderLeftWidth==='4px'||root.id==='editSidebarWrapper'&&e.matches('.MuiInputBase-root.MuiInput-root')&&!!unique(e,':scope > input.MuiInputBase-input'));
-        if(surface(e,'field',[...LIGHT,TRANSPARENT,'rgb(245, 245, 246)',...(adminReadonly?['rgb(240, 246, 253)']:[]),...(wizardField||agentEditable||focusedAgent||focusedSlot||focusedNode||focusedHandover||focusedKnowledge||focusedScenario||autocompleteHover||goalStepField||trainerField?['rgb(236, 236, 237)']:[])])) {
+        if(surface(e,'field',[...LIGHT,TRANSPARENT,'rgb(245, 245, 246)',...(adminReadonly||itemRow?['rgb(240, 246, 253)']:[]),...(wizardField||agentEditable||focusedAgent||focusedSlot||focusedNode||focusedHandover||focusedKnowledge||focusedScenario||autocompleteHover||goalStepField||trainerField?['rgb(236, 236, 237)']:[])])) {
           if(e.matches('.MuiInputBase-root'))text(e);
           all(e,':scope > .MuiOutlinedInput-notchedOutline').forEach(outline=>slot(outline,'field-outline'));
         } else rejected.add(family);
@@ -166,7 +175,7 @@
       // Shared shadcn controls of the unified layout (identified by data-slot).
       if(doc.querySelector('[data-unified-layout-root]'))all(root,'[data-slot="select-trigger"],[data-slot="input-group"],input[data-slot="input"],textarea[data-slot="textarea"]').forEach(e=>surface(e,'c26-field',[...LIGHT,'rgb(249, 250, 251)']));
       all(root,'.MuiAccordion-root').forEach(e=>{
-        const lexiconGeneration=family==='inspector'&&loc.pathname.endsWith('/lexicons')&&root.id==='editSidebarWrapper'&&unique(e,'input#field-generateEntries.MuiSwitch-input[type="checkbox"]');
+        const lexiconGeneration=family==='inspector'&&root.id==='editSidebarWrapper'&&(loc.pathname.endsWith('/lexicons')&&unique(e,'input#field-generateEntries.MuiSwitch-input[type="checkbox"]')||loc.pathname.endsWith('/nlu/intents')&&unique(e,'button#flow-editor-toggle-field-shouldGenerateSentences[role="switch"]'));
         if(!surface(e,'panel',[...LIGHT,...(lexiconGeneration?['rgb(250, 252, 255)']:[])]))rejected.add(family);
       });
       all(root,'.MuiInputBase-root[role="search"] > .MuiSvgIcon-root').forEach(e=>text(e,'icon'));
@@ -232,7 +241,8 @@
       }
     }
     function autocomplete(form) {
-      for(const combo of all(form,'[role="combobox"][aria-expanded="true"]')) {
+      // A shadcn select trigger is a combobox too; its Radix listbox belongs to the global family.
+      for(const combo of all(form,'[role="combobox"][aria-expanded="true"]:not(button[data-slot="select-trigger"])')) {
           const input=unique(combo,'input[aria-controls]');
           const id=input?.getAttribute('aria-controls');
           const target=id&&!/\s/.test(id)&&combo.getAttribute('aria-owns')===id?unique(doc,'#'+CSS.escape(id)):null;
@@ -705,9 +715,9 @@
     if(loc.origin==='https://trial.cognigy.ai') {
       const app=unique(doc,'#app-container');
       if(!app) return {applied:false,partial:true};
-      const route=/^\/project\/[^/]+\/[^/]+(?:\/(flow\/[^/]+\/(chart|nlu|settings)(?:\/[^/]+)?|flows|ai-agents(?:\/edit\/[^/]+\/(?:jobs(?:\/[^/]+)?|persona)|\/[^/]+(?:\/[^/]+)?)?|knowledge(?:\/[^/]+(?:\/[^/]+)?)?|endpoints|endpoint\/[^/]+|snapshots|large-language-models|playbooks|settings|lexicons|goals|goal\/new|connections|nlu-connectors|functions|handover-providers|locales|tokens|members|contacts|simulator(?:\/(?:overview|scenarios|runner|create))?|logs|trainer|extensions|packaging|ai-agents-v2(?:\/new\/manual\/config)?|knowledge-v2|simulator-v2|goals-v2|logs-v2|endpoints-v2|handover-providers-v2|connections-v2|functions-v2|playbooks-v2|nlu-settings|snapshot-2|copilot|ai-voice-providers|directory|contact-profiles))?\/?$/.test(loc.pathname);
+      const route=/^\/project\/[^/]+\/[^/]+(?:\/(flow\/[^/]+\/(chart|nlu|settings)(?:\/intent\/[^/]+|\/[^/]+)?|flows|ai-agents(?:\/edit\/[^/]+\/(?:jobs(?:\/[^/]+)?|persona)|\/[^/]+(?:\/[^/]+)?)?|knowledge(?:\/[^/]+(?:\/[^/]+)?)?|endpoints|endpoint\/[^/]+|snapshots|large-language-models|playbooks|settings|lexicons|goals|goal\/new|connections|nlu-connectors|functions|handover-providers|locales|tokens|members|contacts|simulator(?:\/(?:overview|scenarios|runner|create))?|logs|trainer|extensions|packaging|ai-agents-v2(?:\/new\/manual\/config)?|knowledge-v2|simulator-v2|goals-v2|logs-v2|endpoints-v2|handover-providers-v2|connections-v2|functions-v2|playbooks-v2|nlu-settings|snapshot-2|copilot|ai-voice-providers|directory|contact-profiles))?\/?$/.test(loc.pathname);
       // Project pages built from the shared shadcn components (see the c26-page family below).
-      const c26Page=/^\/project\/[^/]+\/[^/]+\/(?:ai-agents-v2|flows|knowledge-v2|simulator-v2|goals-v2|logs-v2|endpoints-v2|handover-providers-v2|connections-v2|functions-v2|playbooks-v2|snapshot-2|packaging|locales|tokens|members|settings|ai-voice-providers|directory|contact-profiles|nlu-connectors|lexicons|trainer|copilot|extensions)(?:\/[^/]+)*\/?$/.test(loc.pathname);
+      const c26Page=/^\/project\/[^/]+\/[^/]+\/(?:ai-agents-v2|flows|knowledge-v2|simulator-v2|goals-v2|logs-v2|endpoints-v2|handover-providers-v2|connections-v2|functions-v2|playbooks-v2|snapshot-2|packaging|locales|tokens|members|settings|ai-voice-providers|directory|contact-profiles|nlu-connectors|lexicons|trainer|copilot|extensions)(?:\/[^/]+)*\/?$/.test(loc.pathname)||/^\/project\/[^/]+\/[^/]+\/ai-agents\/?$/.test(loc.pathname)&&!!unique(app,'[data-unified-layout-root="true"] main > [data-test="aiAgentRoot"]');
       if(!route&&!workspaceRoute&&!c26Page&&!voiceAdminRoute) return {applied:false,partial:true};
       if(workspaceRoute)workspacePage(app);
       // Account navigation is rendered outside the workspace page. Own only
@@ -727,6 +737,21 @@
           const version=logout&&unique(logout,':scope > p[aria-label]');
           if(logout?.childElementCount===1&&version&&!version.childElementCount) {text(logout);text(version,'secondary');}
           if(paintValue(paper,'boxShadow')==='rgba(0, 0, 0, 0.1) 0px 2px 10px 0px')slot(paper,'popover-shadow');
+        }
+      }
+      // Say node "+" channel menu: a Material popover listing channels, each a menu item with a logo avatar and a name.
+      if(enabled('global')) {
+        family='global';
+        const portal=unique(doc,'#multiChannelForm-channelsMenu.MuiPopover-root');
+        const paper=portal&&unique(portal,':scope > .MuiPopover-paper');
+        const menu=paper?.childElementCount===1&&unique(paper,':scope > ul.MuiList-root[role="menu"]');
+        if(menu) {
+          boundaries.push([paper,family]);plan(portal,'data-cg-owner',family);
+          if(!surface(paper,'overlay'))rejected.add(family);
+          for(const item of all(menu,':scope > li.MuiMenuItem-root[role="menuitem"]')) {
+            if(!surface(item,'menu-item',[TRANSPARENT,'rgb(236, 245, 254)'])){rejected.add(family);continue;}
+            text(item);
+          }
         }
       }
       // Node picker popover (the + under a flow node): By Function / Extensions tabs,
@@ -777,15 +802,16 @@
       if(layout&&(enabled(uFamily)||enabled('global')||enabled('c26-page')||enabled('chat'))) {
         family=uFamily;
         const owns=enabled(uFamily);
-        const INK=['rgb(17, 24, 39)','rgb(31, 41, 55)','rgb(55, 65, 81)','rgb(11, 35, 61)','rgb(23, 23, 23)','rgb(0, 0, 0)','rgba(0, 0, 0, 0.87)','oklab(0.210081 -0.00294439 -0.0316202 / 0.9)'];
-        const SUB=['rgba(0, 0, 0, 0.54)','rgb(105, 105, 105)','rgb(75, 85, 99)','rgb(107, 114, 128)','rgb(156, 163, 175)','rgba(11, 35, 61, 0.5)','color(srgb 0.121569 0.160784 0.215686 / 0.8)'];
+        const INK=['rgb(5, 39, 96)','rgb(28, 28, 28)','rgb(17, 24, 39)','rgb(31, 41, 55)','rgb(55, 65, 81)','rgb(11, 35, 61)','rgb(23, 23, 23)','rgb(0, 0, 0)','rgba(0, 0, 0, 0.87)','oklab(0.210081 -0.00294439 -0.0316202 / 0.9)'];
+        const SUB=['rgba(0, 0, 0, 0.54)','rgb(102, 102, 102)','rgb(105, 105, 105)','rgb(75, 85, 99)','rgb(107, 114, 128)','rgb(156, 163, 175)','rgba(11, 35, 61, 0.5)','color(srgb 0.121569 0.160784 0.215686 / 0.8)'];
         // Validation messages and invalid-field glyphs: Cognigy red plus the Tailwind destructive shades.
-        const ERR=['rgb(227, 41, 38)','rgb(220, 38, 38)','rgb(185, 28, 28)'];
+        // oklch(0.577 0.245 27.325) is the Tailwind v4 red-600 (MCP endpoint OAuth required-field asterisks).
+        const ERR=['rgb(227, 41, 38)','rgb(220, 38, 38)','rgb(185, 28, 28)','rgb(199, 29, 26)','oklch(0.577 0.245 27.325)'];
         const HOVER=[TRANSPARENT,'rgb(236, 245, 254)','rgb(229, 242, 255)','rgb(210, 231, 254)','rgb(243, 244, 246)','rgb(249, 250, 251)'];
         const planned=new Set(),cleared=new Set();
         const paint=(el,kind,allowed=LIGHT)=>{if(surface(el,kind,allowed)){planned.add(el);return true;}return false;};
         // Native tinted pills and badges are repainted with dark tints so their ink never sits on a light chip.
-        const BADGES={'rgb(229, 242, 255)':['c26-badge','text'],'rgb(236, 245, 254)':['c26-badge','text'],'rgb(238, 240, 251)':['c26-badge','text'],'rgb(243, 244, 246)':['c26-badge','text'],'rgb(229, 231, 235)':['c26-badge','text'],'rgb(239, 251, 241)':['c26-badge-ok','success'],'oklch(0.982 0.018 155.826)':['c26-badge-ok','success'],'rgb(255, 246, 224)':['c26-badge-warn','warning'],'oklch(0.987 0.022 95.277)':['c26-badge-warn','warning'],'rgb(255, 239, 230)':['c26-badge-warn','warning'],'rgb(199, 208, 248)':['c26-badge','accent'],'rgb(255, 255, 255)':['c26-clear',null],'rgb(227, 41, 38)':['c26-badge-err','on-button'],'rgb(18, 107, 206)':['primary','on-button']};
+        const BADGES={'rgb(229, 242, 255)':['c26-badge','text'],'rgb(236, 245, 254)':['c26-badge','text'],'rgb(238, 240, 251)':['c26-badge','text'],'rgb(243, 244, 246)':['c26-badge','text'],'rgb(229, 231, 235)':['c26-badge','text'],'rgb(239, 251, 241)':['c26-badge-ok','success'],'oklch(0.982 0.018 155.826)':['c26-badge-ok','success'],'rgb(255, 246, 224)':['c26-badge-warn','warning'],'oklch(0.987 0.022 95.277)':['c26-badge-warn','warning'],'rgb(255, 237, 191)':['c26-badge-warn','warning'],'rgb(255, 239, 230)':['c26-badge-warn','warning'],'rgb(199, 208, 248)':['c26-badge','accent'],'rgb(255, 255, 255)':['c26-clear',null],'rgb(227, 41, 38)':['c26-badge-err','on-button'],'rgb(18, 107, 206)':['primary','on-button']};
         const ownText=e=>Array.from(e.childNodes).some(n=>n.nodeType===3&&n.length);
         // Semi-transparent light fills (muted panels) still read as a light surface under dark ink.
         const lightTint=bg=>{
@@ -795,7 +821,10 @@
           return !!m&&+m[1]>=200&&+m[2]>=200&&+m[3]>=200&&+m[4]<1&&+m[4]>0;
         };
         const badge=e=>{
-          const pill=e.matches('[data-slot$="badge"],span[data-testid$="-badge"]')||(e.tagName==='SPAN'||e.matches('[data-testid="onboarding-stepper"] div[aria-hidden="true"]'))&&parseFloat(getComputedStyle(e).borderTopLeftRadius)>=999&&ownText(e);
+          // A grey avatar fallback (knowledge store initial) is clipped round by its avatar, not by its own radius.
+          // A bordered text-only tooltip-trigger span is a chip too (MCP endpoint "Exposed tools" parameter chips).
+          // So is a text-only span in a table cell (Simulator > Simulations "Type" and success-rate chips).
+          const pill=e.matches('[data-slot$="badge"],span[data-testid$="-badge"]')||e.matches('span[data-slot="tooltip-trigger"]')&&!e.childElementCount&&ownText(e)&&parseFloat(getComputedStyle(e).borderTopWidth)>0||e.matches('[data-slot="table-cell"] span')&&!e.childElementCount&&ownText(e)||e.matches('span[data-slot="avatar-fallback"]')&&['rgb(229, 231, 235)','rgb(243, 244, 246)'].includes(paintValue(e,'backgroundColor'))&&ownText(e)||(e.tagName==='SPAN'||e.matches('[data-testid="onboarding-stepper"] div[aria-hidden="true"]'))&&parseFloat(getComputedStyle(e).borderTopLeftRadius)>=999&&ownText(e);
           const bg=paintValue(e,'backgroundColor'),kind=pill&&BADGES[bg];
           if(!kind||!paint(e,kind[0],[bg]))return false;
           // A white outline badge keeps its own ink role (mapped by the walk, unknown ink refuses).
@@ -821,7 +850,9 @@
           else if(c==='rgb(18, 107, 206)'||c==='rgb(23, 86, 155)'||c==='rgb(22, 68, 121)'||c==='oklch(0.488 0.243 264.376)'||c==='oklab(0.536287 -0.0422337 -0.166585)')plan(el,'data-cg-text','accent');
           else if(ERR.includes(c))plan(el,'data-cg-text','error');
           else if(c==='rgb(24, 99, 41)'||c==='oklch(0.527 0.154 150.069)')plan(el,'data-cg-text','success');
-          else if(c==='rgb(122, 88, 0)'||c==='oklch(0.555 0.163 48.998)')plan(el,'data-cg-text','warning');
+          // Teal "Flow" kind ink (endpoint Target picker group label and badges).
+          else if(c==='rgb(0, 128, 112)')plan(el,'data-cg-text','teal');
+          else if(c==='rgb(122, 88, 0)'||c==='oklch(0.555 0.163 48.998)'||c==='oklch(0.476 0.114 61.907)')plan(el,'data-cg-text','warning');
         };
         const walk=root=>{
           for(const e of all(root,'*')) {
@@ -830,11 +861,23 @@
             else if(e.matches('input,textarea')||Array.from(e.childNodes).some(n=>n.nodeType===3&&n.length))ink(e);
           }
           // Disabled shadcn buttons stay native, but one with no surface of its own would keep dark ink on the dark page.
-          for(const b of root.querySelectorAll('button[aria-disabled="true"][data-slot],button[disabled][data-slot]')) {
-            if(b.closest(PROTECTED)||paintValue(b,'backgroundColor')!==TRANSPARENT||getComputedStyle(b).backgroundImage!=='none')continue;
+          // The interaction panel's empty "Select Agent or Flow" picker and its "Info" tab are disabled buttons with no data-slot;
+          // locked sidebar entries (Proactive) are disabled sub-button links.
+          for(const b of root.querySelectorAll('button[aria-disabled="true"][data-slot],a[aria-disabled="true"][data-slot="sidebar-menu-sub-button"],button[disabled][data-slot],button[disabled][role="combobox"][aria-haspopup="listbox"],button[disabled][role="tab"]')) {
+            // A disabled secondary button (agent Advanced "Open Flow") keeps its pale accent fill; it takes the dark selected fill.
+            // A disabled white outline button (skill editor "Optimize") is cleared to the dark surface under it.
+            // A disabled white picker (MCP endpoint "Node" before a Flow is chosen) takes the field fill.
+            const fill=paintValue(b,'backgroundColor'),flat=getComputedStyle(b).backgroundImage==='none';
+            const pale=flat&&(b.matches('button[data-variant="secondary"]')&&['rgb(229, 242, 255)','rgb(236, 245, 254)'].includes(fill)?'c26-selected':b.matches('button[data-variant="outline"]')&&fill==='rgb(255, 255, 255)'?'c26-clear':b.matches('button[role="combobox"][data-slot="tooltip-trigger"]')&&fill==='rgb(255, 255, 255)'?'c26-field':'');
+            if(b.closest(PROTECTED)||!pale&&(fill!==TRANSPARENT||!flat))continue;
+            if(pale){plan(b,'data-cg-slot',pale);planned.add(b);}
             // Its light outline (a disabled chooser tile) would glare on the dark page too.
             const st=getComputedStyle(b);
             if(['Top','Right','Bottom','Left'].some(side=>parseFloat(st['border'+side+'Width'])>0&&LINES.includes(paintValue(b,'border'+side+'Color'))))plan(b,'data-cg-slot','c26-line');
+            // A grey tile that only frames the leading icon takes the dark glyph fill.
+            for(const t of b.querySelectorAll('span'))if(paintValue(t,'backgroundColor')==='rgb(243, 244, 246)'&&!t.textContent.trim()&&t.querySelector('svg')&&!t.querySelector('img,canvas,video')){plan(t,'data-cg-slot','node');planned.add(t);}
+            // A tinted badge on a disabled tile (New endpoint "Deprecated") takes its dark tint; its ink is mapped below.
+            for(const t of b.querySelectorAll('span[data-slot="badge"]')){const k=BADGES[paintValue(t,'backgroundColor')];if(k&&/^c26-badge/.test(k[0])&&!t.querySelector('img,canvas,video')){plan(t,'data-cg-slot',k[0]);planned.add(t);}}
             for(const e of [b,...b.querySelectorAll('*')]) {
               if(e.tagName.toLowerCase()==='svg')ink(e,'icon');
               else if(!e.closest('svg')&&Array.from(e.childNodes).some(n=>n.nodeType===3&&n.length))ink(e);
@@ -852,20 +895,46 @@
             if(strict&&(slotted.has(e)||!e.closest('[data-slot],[role="tablist"],[role="tab"],[data-scope="c26-foundation"]')))continue;
             const bg=paintValue(e,'backgroundColor'),light=[...LIGHT,'rgb(249, 250, 251)'].includes(bg);
             if(badge(e)){}
+            // The open step of a playbook's step list: a pale accent list item holding the current-page link.
+            else if(e.matches('ol > li:has(a[aria-current="page"])')&&['rgb(229, 242, 255)','rgb(236, 245, 254)'].includes(bg)&&paint(e,'c26-selected',[bg])){}
+            // A shadcn alert box (A2A endpoint Advanced warning) on a listed tint takes that tint's dark fill; its ink is mapped by the walk.
+            else if(e.matches('div[data-slot="alert"]')&&BADGES[bg]&&/^c26-badge/.test(BADGES[bg][0])&&paint(e,BADGES[bg][0],[bg])){}
             // Pale accent tiles that only frame an icon (empty states, avatars, step markers).
-            else if(['rgb(236, 245, 254)','rgb(229, 242, 255)'].includes(bg)&&e.tagName==='DIV'&&!e.textContent.trim()&&e.querySelector('svg')&&!e.querySelector('img,canvas,video')&&paint(e,'c26-badge',[bg])){}
+            else if(['rgb(236, 245, 254)','rgb(229, 242, 255)'].includes(bg)&&(e.tagName==='DIV'||e.tagName==='SPAN'&&e.closest('[data-slot="avatar-fallback"],[data-testid="scope-picker-trigger"],[data-testid="session-config-voice-studio-button"],[data-testid="voice-studio-overlay"]'))&&!e.textContent.trim()&&e.querySelector('svg')&&!e.querySelector('img,canvas,video')&&paint(e,'c26-badge',[bg])){}
             else if(greyGlyph(e)){}
             // The pale red tile framing the warning icon of a delete confirmation.
             else if(bg==='rgb(253, 234, 234)'&&e.tagName==='DIV'&&!e.textContent.trim()&&e.querySelector('svg')&&!e.querySelector('img,canvas,video')&&paint(e,'c26-tile-err',[bg])){}
             else if(e.matches('[data-slot="card"]')&&light)paint(e,'panel',[...LIGHT,'rgb(249, 250, 251)']);
             else if(e.matches('[role="banner"]')&&light)paint(e,'shell',[...LIGHT,'rgb(249, 250, 251)']);
+            // The interaction panel's settings sheet is an absolute layer over the chat; clearing it would show the chat through.
+            else if(e.matches('[data-slot="settings-panel"]')&&light)paint(e,'panel',[...LIGHT,'rgb(249, 250, 251)']);
+            // Pale accent gradient card (the "Advanced mode" setting): the gradient is dropped and the card keeps a dark outline.
+            else if(e.tagName==='DIV'&&bg==='rgb(229, 242, 255)'&&getComputedStyle(e).backgroundImage==='linear-gradient(in oklab, rgb(229, 242, 255) 0%, rgb(210, 231, 254) 100%)'&&safe(e)){slot(e,'c26-nogradient c26-line');planned.add(e);}
+            // Section chips inside the agent system prompt preview: grey bordered text-only spans set in the prose.
+            else if(e.tagName==='SPAN'&&bg==='rgb(243, 244, 246)'&&!e.childElementCount&&ownText(e)&&parseFloat(getComputedStyle(e).borderTopWidth)>0&&paintValue(e,'borderTopColor')==='rgb(107, 114, 128)'&&paint(e,'c26-badge',[bg])){}
+            // Pale accent info notice (Add tool "Voice tools"): a bordered box with an icon and a sentence; it takes the dark accent tint.
+            else if(e.tagName==='DIV'&&bg==='rgb(236, 245, 254)'&&parseFloat(getComputedStyle(e).borderTopWidth)>0&&paintValue(e,'borderTopColor')==='rgb(210, 231, 254)'&&e.querySelector(':scope > svg')&&e.querySelector(':scope > p')&&paint(e,'c26-badge',[bg]))slot(e,'c26-line');
             else if(e.matches('[role="columnheader"],th')&&['rgb(243, 244, 246)','rgb(229, 231, 235)'].includes(bg))paint(e,'c26-head',[bg]);
             else if(e.matches('[role="tablist"]')&&bg!==TRANSPARENT&&(light||HOVER.includes(bg)))paint(e,'c26-head',[bg]);
+            // Segmented choice (Voice Studio): a grey radiogroup track whose unselected items are ghost buttons.
+            else if(e.matches('[data-slot="button-group"][role="radiogroup"]')&&bg==='rgb(243, 244, 246)')paint(e,'c26-head',[bg]);
+            else if(e.matches('[data-slot="button-group"][role="radiogroup"] > [data-slot="button-group-item"][data-state="off"]')&&paint(e,'c26-row',HOVER)){}
+            // Radix slider rail: a thin pale accent bar behind the blue range.
+            else if(e.matches('[data-slot="slider-track-bar"]')&&['rgb(236, 245, 254)','rgb(229, 242, 255)','rgb(229, 231, 235)'].includes(bg)&&paint(e,'c26-sep',[bg])){}
+            // The flow editor's sliders (LLM Prompt Maximal Tokens, flow Settings thresholds) draw a light grey rail holding the range.
+            else if(e.matches('[data-slot="slider-track"] > div')&&e.childElementCount<=1&&['rgb(209, 213, 219)','rgb(229, 231, 235)'].includes(bg)&&paint(e,'c26-sep',[bg])){}
             else if(e.matches('[data-slot="input-group"],[data-slot="select-trigger"],[data-slot="popover-trigger"],[role="radiogroup"],textarea,select,input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([data-slot="input-group-control"])')&&light)paint(e,'c26-field',[...LIGHT,'rgb(249, 250, 251)']);
+            // An older Material outlined field (Flow agents search): the box holds its input and the fieldset that draws the outline.
+            else if(!strict&&e.tagName==='DIV'&&light&&e.querySelector(':scope > input[type="text"]')&&e.querySelector(':scope > fieldset')&&paint(e,'c26-field',[bg])) {
+              all(e,':scope > fieldset').forEach(o=>slot(o,'field-outline'));
+              all(e,':scope > input[placeholder]').forEach(i=>{if(paintValue(i,'opacity','::placeholder')==='0.42')slot(i,'placeholder');});
+            }
             // Endpoint detail: the grey backdrop behind the live preview pane.
             else if(e.matches('div:has(> aside[role="region"][data-testid="endpoint-preview-pane"])')&&bg==='rgb(243, 244, 246)'&&paint(e,'canvas',[bg])){}
             // Read-only value boxes: a bordered grey div standing in for a disabled field.
             else if(e.tagName==='DIV'&&bg==='rgb(243, 244, 246)'&&parseFloat(getComputedStyle(e).borderTopWidth)>0&&paintValue(e,'borderTopColor')==='rgb(209, 213, 219)'&&paint(e,'c26-field',[bg])){}
+            // The opaque blue-to-violet gradient call-to-action (Flow agents "Try new Agents") keeps its gradient over the button fill.
+            else if(e.matches('button,a')&&bg===TRANSPARENT&&getComputedStyle(e).backgroundImage==='linear-gradient(120deg, rgb(4, 114, 236) 0%, rgb(129, 51, 255) 100%)'&&safe(e)){slot(e,'primary');planned.add(e);}
             else if(e.matches('button,a')&&bg==='rgb(18, 107, 206)'&&paint(e,'primary',[bg])) {
               if(ownText(e))plan(e,'data-cg-text','on-button');
             }
@@ -876,17 +945,18 @@
               slot(e,'c26-nogradient');planned.add(e);
             }
             else if(e.matches('button,[role="tab"],[role="radio"],a[role="link"],[role="row"] a,tr,[role="row"]')&&(light||HOVER.includes(bg))) {
-              const chosen=bg!==TRANSPARENT&&(!light&&e.matches('[role="tab"],[role="radio"],button[data-state="on"],button[data-active="true"],[aria-selected="true"],[aria-current="true"]')||e.matches('[role="tab"][data-state="active"]')&&!!e.parentElement?.matches('[role="tablist"][data-variant="contained"]'));
+              const chosen=bg!==TRANSPARENT&&(!light&&e.matches('[role="tab"],[role="radio"],button[data-state="on"],button[data-active="true"],button[aria-pressed="true"],[aria-selected="true"],[aria-current="true"]')||e.matches('[role="tab"][data-state="active"]')&&!!e.parentElement?.matches('[role="tablist"][data-variant="contained"]'));
               paint(e,chosen?'c26-selected':'c26-row',[...HOVER,...LIGHT]);
             }
             else if(strict&&e.matches('[data-scope="c26-foundation"]')&&light){if(surface(e,'c26-clear',[...LIGHT,'rgb(249, 250, 251)']))cleared.add(e);}
             // Cells paint a pale hover fill natively; keep them clear so only the row's hover shows.
             else if(e.matches('td[data-slot="table-cell"],th[data-slot="table-head"]')&&bg===TRANSPARENT){if(surface(e,'c26-clear',[TRANSPARENT]))cleared.add(e);}
             else if(strict){}
-            else if(e.matches('main,[data-scope$="-microfrontend"]')&&light)paint(e,'canvas',[...LIGHT,'rgb(249, 250, 251)']);
+            else if(e.matches('main,[data-scope$="-microfrontend"],main > [data-test="aiAgentRoot"]')&&light)paint(e,'canvas',[...LIGHT,'rgb(249, 250, 251)']);
             // Skeleton bars and progress tracks: empty grey boxes.
             else if(e.tagName==='DIV'&&['rgb(243, 244, 246)','rgb(229, 231, 235)'].includes(bg)&&!e.childElementCount&&!e.textContent.trim()&&parseFloat(getComputedStyle(e).height)<=40&&paint(e,'c26-sep',[bg])){}
-            else if(lightTint(bg)&&e.matches('div,section,aside,header,li,ul,thead,tbody,tfoot,tr,th,td'))paint(e,'c26-head',[bg]);
+            // An open accordion header (project Settings) is an h3 on a translucent muted tint.
+            else if(lightTint(bg)&&e.matches('div,section,aside,header,li,ul,thead,tbody,tfoot,tr,th,td,h3[data-state]'))paint(e,'c26-head',[bg]);
             else if(light&&e.matches('div,section,header,nav,ul,li,table,thead,tbody,tfoot,tr,td,h1,h2,h3,h4,h5,h6,form,fieldset,aside,article,footer,dl,dt,dd'))if(surface(e,'c26-clear',[...LIGHT,'rgb(249, 250, 251)']))cleared.add(e);
             const st=getComputedStyle(e);
             if(!strict&&!e.matches('[data-slot="card"],[role="banner"]')&&['Top','Right','Bottom','Left'].some(side=>parseFloat(st['border'+side+'Width'])>0&&LINES.includes(paintValue(e,'border'+side+'Color'))))slot(e,'c26-line');
@@ -909,6 +979,8 @@
           if(!paint(sideScope,'shell')||!paint(side,'shell'))rejected.add(family);
           if(getComputedStyle(side.parentElement).borderRightColor==='rgb(229, 231, 235)')slot(side.parentElement,'rail-boundary');
           all(side,'[data-slot="sidebar-menu-button"],[data-slot="sidebar-menu-sub-button"],[data-slot="button"],[data-slot="popover-trigger"],[data-slot="dropdown-menu-trigger"]').forEach(e=>paint(e,'c26-nav',HOVER));
+          // Group headers wrap their menu button in a collapsible trigger that takes the same pale hover fill.
+          all(side,'button[data-slot="collapsible-trigger"]').forEach(e=>paint(e,'c26-row',HOVER));
           all(side,'[data-slot$="badge"]').forEach(badge);
           all(side,'[data-slot="sidebar-separator"]').forEach(e=>paint(e,'c26-sep',['rgb(209, 213, 219)']));
           walk(side);
@@ -919,8 +991,12 @@
           if(!paint(toolScope,'shell')||!paint(toolInner,'shell'))rejected.add(family);
           // The AI Assist label is native gradient ink; only the labelled icon buttons are repainted.
           for(const b of all(toolScope,'button[aria-label][data-slot],a[aria-label][data-slot="button"]')) {
-            boundaries.push([b,family]);paint(b,'c26-nav',HOVER);walk(b);
+            // A pressed toggle (the open interaction panel) keeps a pale accent fill; it takes the selected fill instead.
+            const on=b.matches('[aria-pressed="true"],[aria-expanded="true"]')&&['rgb(229, 242, 255)','rgb(236, 245, 254)'].includes(paintValue(b,'backgroundColor'));
+            boundaries.push([b,family]);paint(b,on?'c26-selected':'c26-nav',HOVER);walk(b);
           }
+          // "Toggle search bar" opens a white input group in the toolbar; it is painted as a field with mapped ink.
+          for(const g of all(toolScope,'[data-slot="input-group"]'))if(paint(g,'c26-field',[...LIGHT,'rgb(249, 250, 251)'])){boundaries.push([g,family]);walk(g);}
           // While the AI Assist panel is open its toggle sits on a pale accent fill; only that fill is repainted.
           // The toggle is usually still hovered when it opens, so its fill is then the hover tint.
           for(const b of all(toolScope,'button[data-slot="button"][aria-expanded="true"]:not([aria-label])'))if(['rgb(229, 242, 255)','rgb(236, 245, 254)'].includes(paintValue(b,'backgroundColor')))paint(b,'c26-selected',['rgb(229, 242, 255)','rgb(236, 245, 254)']);
@@ -936,8 +1012,8 @@
           if(bar&&getComputedStyle(bar).borderBottomColor==='rgb(229, 231, 235)')slot(bar,paintValue(bar,'backgroundColor')===TRANSPARENT?'shell c26-header-line':'c26-header-line');
           all(logoScope,'div,header').forEach(e=>{if(LIGHT.includes(paintValue(e,'backgroundColor')))paint(e,'shell');});
           all(logoScope,'[data-slot="select-trigger"]').forEach(e=>{if(LIGHT.includes(paintValue(e,'backgroundColor')))paint(e,'c26-field');});
-          all(logoScope,'svg[role="img"]').forEach(mono);
-          all(logoScope,'[data-slot$="badge"]').forEach(badge);
+          all(logoScope,'svg[role="img"]').forEach(s=>{mono(s);logoInk(s);});
+          all(logoScope,'[data-slot$="badge"],span[data-testid$="-badge"]').forEach(badge);
           boundaries.push([logoScope,family]);walk(logoScope);
         }
         if(owns&&indexRoute) {
@@ -951,8 +1027,9 @@
             if(getComputedStyle(projects).borderRightColor==='rgb(229, 231, 235)')slot(projects,'rail-boundary');
             all(pageScope,'[data-slot="card"]').forEach(e=>{if(!paint(e,'panel'))rejected.add(family);});
             all(pageScope,'[data-slot="input-group"]').forEach(e=>paint(e,'c26-field'));
-            all(pageScope,'[data-slot="button"]').forEach(e=>paint(e,'c26-nav',HOVER));
-            all(pageScope,'ul[aria-label="All projects"] > li,[data-slot="card-content"] ul > li > a').forEach(e=>paint(e,'c26-row',HOVER));
+            // Project rows reveal a "More options" dropdown trigger that takes a pale hover fill; pinned projects get their own list.
+            all(pageScope,'[data-slot="button"],[data-slot="dropdown-menu-trigger"]').forEach(e=>paint(e,'c26-nav',HOVER));
+            all(pageScope,'ul[aria-label="All projects"] > li,ul[aria-label="Pinned projects"] > li,[data-slot="card-content"] ul > li > a').forEach(e=>paint(e,'c26-row',HOVER));
             all(pageScope,':scope > div > a[href="#mainContent"]').forEach(e=>paint(e,'panel'));
             // Card badges and glyph circles take the same dark tints as on module pages.
             all(pageScope,'[data-slot$="badge"]').forEach(badge);
@@ -1003,6 +1080,21 @@
             for(const code of all(sc,'pre > code.hljs'))for(const e of [code,...all(code,'span[class^="hljs-"]')]){const role=HLJS[paintValue(e,'color')];if(role)plan(e,'data-cg-text',role);}
             walk(sc);
           }
+          // The interaction panel's scope picker opens in its own floating root portalled to <body>.
+          const floatRoot=unique(doc,'body > [data-scope="interaction-panel-microfrontend"][data-testid="interaction-panel-floating-root"]');
+          const picker=floatRoot&&unique(floatRoot,':scope > [data-testid="scope-picker-popover"]');
+          if(picker&&unique(picker,'ul[role="listbox"]')) {
+            boundaries.push([picker,family]);
+            if(!paint(picker,'overlay'))rejected.add(family);
+            if(LINES.includes(paintValue(picker,'borderTopColor'))&&parseFloat(getComputedStyle(picker).borderTopWidth)>0)slot(picker,'c26-line');
+            c26Surfaces(picker);
+            all(picker,'[data-testid="scope-row-icon"]').forEach(e=>paint(e,'c26-badge',['rgb(229, 242, 255)','rgb(236, 245, 254)']));
+            all(picker,'ul[role="listbox"] > li[role="option"]').forEach(e=>paint(e,e.matches('[aria-selected="true"]')&&paintValue(e,'backgroundColor')!==TRANSPARENT?'c26-selected':'c26-row',HOVER));
+            // Search mode: a grey round close button that only holds its icon, and a half-alpha dark placeholder.
+            all(picker,'button').forEach(b=>{if(paintValue(b,'backgroundColor')==='rgb(229, 231, 235)'&&!b.textContent.trim()&&b.querySelector('svg'))paint(b,'node',['rgb(229, 231, 235)']);});
+            all(picker,'input[type="search"][placeholder]').forEach(e=>{if(paintValue(e,'color','::placeholder')==='oklab(0.210081 -0.00294439 -0.0316202 / 0.5)')slot(e,'placeholder');});
+            walk(picker);
+          }
           // Full-screen onboarding of the AI Assist (a modal dialog portal outside the aside).
           const onboarding=unique(doc,'[data-scope="platform-agent-microfrontend"][role="dialog"][aria-modal="true"]:has([data-testid="onboarding-stepper"])');
           if(onboarding) {
@@ -1015,18 +1107,29 @@
         }
         // Radix popover / dropdown portals of the unified layout.
         family='global';
-        if(enabled(family)) for(const wrap of doc.querySelectorAll('[data-radix-popper-content-wrapper]')) {
+        // An item-aligned Radix select has no popper wrapper: its listbox sits in a plain fixed div in the portal host.
+        // A select inside the flow editor's Edit Node panel portals into a host under #app-container instead of <body>.
+        const aligned=[...doc.querySelectorAll('body > [data-scope] > div:not([data-radix-popper-content-wrapper]) > [data-slot="select-content"][role="listbox"],#app-container > [data-scope] > div > div:not([data-radix-popper-content-wrapper]) > [data-slot="select-content"][role="listbox"]')].map(e=>e.parentElement).filter(w=>getComputedStyle(w).position==='fixed');
+        // A Base UI combobox (endpoint Target picker) portals a presentation positioner holding its popup.
+        const based=all(doc,'[data-base-ui-portal] > [role="presentation"]').filter(w=>w.children.length===1&&w.firstElementChild.matches('[data-slot="combobox-content"]'));
+        if(enabled(family)) for(const wrap of [...doc.querySelectorAll('[data-radix-popper-content-wrapper]'),...aligned,...based]) {
           const pop=wrap.children.length===1?wrap.firstElementChild:null;
-          if(!pop||!pop.matches('[data-slot="popover-content"],[data-slot="dropdown-menu-content"],[data-slot="select-content"]'))continue;
+          if(!pop||!pop.matches('[data-slot="popover-content"],[data-slot="dropdown-menu-content"],[data-slot="select-content"],[data-slot="prompt-template-token-menu"],[data-slot="combobox-content"]'))continue;
           boundaries.push([pop,family]);plan(wrap,'data-cg-owner',family);
           if(!paint(pop,'overlay'))rejected.add(family);
           if(LINES.includes(paintValue(pop,'borderTopColor'))&&parseFloat(getComputedStyle(pop).borderTopWidth)>0)slot(pop,'c26-line');
           c26Surfaces(pop);
           all(pop,'button,[role="menuitem"],[role="option"]').forEach(e=>{
             if(paintValue(e,'backgroundColor')==='rgb(210, 231, 254)')paint(e,'c26-selected',['rgb(210, 231, 254)']);
+            // The active option of a combobox list (snippet menu) keeps a pale accent fill.
+            else if(e.matches('[role="option"][aria-selected="true"]')&&paint(e,'c26-selected',['rgb(236, 245, 254)','rgb(229, 242, 255)'])){}
+            // A highlighted destructive item (Delete) takes a pale red fill natively; it keeps the dark row.
+            else if(e.matches('[data-variant="destructive"]'))paint(e,'c26-row',[...HOVER,'rgb(253, 234, 234)']);
             else paint(e,'c26-row',HOVER);
           });
           all(pop,'[data-slot="separator"],[data-slot="dropdown-menu-separator"],[role="separator"],[role="none"]').forEach(e=>paint(e,'c26-sep',['rgb(229, 231, 235)','rgb(209, 213, 219)']));
+          // Brand persona picker: radio rows, the checked one on a pale accent fill.
+          all(pop,'[data-testid="persona-select-options"] > div:has(> label > input[type="radio"])').forEach(e=>paint(e,e.matches(':has(> label > input:checked)')&&paintValue(e,'backgroundColor')!==TRANSPARENT?'c26-selected':'c26-row',HOVER));
           walk(pop);
           // Disabled menu items keep their native dimming, but their dark ink would vanish on the repainted overlay.
           for(const it of pop.querySelectorAll('[role="menuitem"][aria-disabled="true"][data-slot]')) {
@@ -1093,8 +1196,9 @@
       const knowledgeLoadingMain=resource==='knowledge'&&banner?.getAttribute('data-test')==='AgentKnowledgeStoresHeader'&&unique(banner,'h1#knowledgeStoresListHeader')&&unique(app,'main#mainContent');
       const knowledgeLoader=knowledgeLoadingMain?.firstElementChild;
       const knowledgeLoading=!!knowledgeLoadingMain&&knowledgeLoadingMain.childElementCount===1&&knowledgeLoader?.matches('div')&&knowledgeLoader.childElementCount===1&&knowledgeLoader.firstElementChild.matches('.MuiCircularProgress-root[role="progressbar"]')&&!knowledgeLoadingMain.querySelector('input,button,form,[role="table"]');
-      const flowRoute=/^\/project\/[^/]+\/[^/]+\/flow\/[^/]+\/(chart|nlu|settings)(?:\/[^/]+)?\/?$/.exec(loc.pathname)?.[1];
-      const gallery=unique(app,'main#mainContent[data-test="aiAgentMainContent"]:has([data-pa-id="agents-grid"])');
+      const flowRoute=/^\/project\/[^/]+\/[^/]+\/flow\/[^/]+\/(chart|nlu|settings)(?:\/intent\/[^/]+|\/[^/]+)?\/?$/.exec(loc.pathname)?.[1];
+      // In the unified layout the gallery is the Flows > Flow agents tab, painted by the c26-page family instead.
+      const gallery=unique(app,'main#mainContent[data-test="aiAgentMainContent"]:has([data-pa-id="agents-grid"]):not([data-unified-layout-root="true"] *)');
       // The named gallery header mounts before its grid and title finish loading.
       // Its own native paint/text guards do not depend on those sibling contents.
       const galleryHeader=resource==='ai-agents'&&banner?.getAttribute('data-test')==='AIAgentListHeader';
@@ -1196,7 +1300,8 @@
         const body=unique(app,'#flowNLUEditorTabContent[role="main"]');
         const selected=body&&unique(body,'[role="tab"][aria-selected="true"][id^="flowNLU"]');
         const hooks={'intents':['flowNLUIntentsTabItem','intentsTabContent'],'flow-attachments':['flowNLUFlowAttachmentsTabItem','flowAttachmentsTabContent'],'lexicon-attachments':['flowNLULexiconAttachmentsTabItem','lexiconAttachmentsTabContent'],'slots-filler':['flowNLUSlotFillersTabItem','slotFillersTabContent']};
-        const hook=hooks[loc.pathname.split('/').filter(Boolean).at(-1)];
+        // An opened intent (nlu/intent/<id>) stays under the Intents tab.
+        const hook=hooks[/\/nlu\/intent\/[^/]+\/?$/.test(loc.pathname)?'intents':loc.pathname.split('/').filter(Boolean).at(-1)];
         if(hook&&selected?.id===hook[0]&&unique(body,'#'+hook[1]))utilityPage=body;
       }
       if(flowRoute==='settings') {
@@ -1308,6 +1413,18 @@
               for(const e of ink)if(neutral.includes(paintValue(e,'color'))&&!e.style.getPropertyPriority('color'))plan(e,'data-cg-text','secondary');
             }
           }
+          // Unified flow settings: a sticky white action bar (Cancel / Save changes, both disabled until an edit) closes
+          // each form, and a disabled tab trigger (Locale Settings) keeps half-alpha dark ink.
+          for(const bar of all(utilityPage,'[data-scope="c26-foundation"] form div:has(button[data-slot="button"])')) {
+            const buttons=bar.querySelectorAll('button');
+            if(getComputedStyle(bar).position!=='sticky'||buttons.length!==2||[...buttons].some(b=>!b.matches('[data-slot="button"]')))continue;
+            if(!surface(bar,'panel')){rejected.add(family);continue;}
+            for(const b of buttons)if(b.disabled&&b.matches('[data-variant="outline"]')&&paintValue(b,'backgroundColor')===TRANSPARENT&&!b.closest(PROTECTED)) {
+              for(const e of [b,...b.querySelectorAll('*')])if(e.tagName.toLowerCase()==='svg'||Array.from(e.childNodes).some(n=>n.nodeType===3&&n.length)){if([...TEXT,...SECONDARY].includes(paintValue(e,'color')))plan(e,'data-cg-text','text');else rejected.add(family);}
+            }
+          }
+          for(const tab of utilityPage.querySelectorAll('[role="tablist"][data-slot="tabs-list"] > button[role="tab"][data-slot="tabs-trigger"]:disabled'))
+            if(!tab.closest(PROTECTED)&&paintValue(tab,'color')==='rgba(11, 35, 61, 0.5)'&&!tab.childElementCount)plan(tab,'data-cg-text','muted');
           for(const tab of utilityPage.querySelectorAll('a.MuiTab-root.Mui-disabled[role="tab"][aria-disabled="true"]')) {
             if(!tab.closest(PROTECTED)&&TEXT.includes(paintValue(tab,'color'))&&!tab.style.getPropertyPriority('color'))plan(tab,'data-cg-text','muted');
           }
@@ -1960,7 +2077,7 @@
             if(g.fill==='none'&&['rgb(234, 234, 234)','rgb(156, 163, 175)'].includes(g.stroke))slot(e,'connector');else partial=true;
           });
           // Category tints (icon tiles, tinted mini nodes) take a dark tint of the same hue when every glyph and text leaf has the hue's native ink.
-          const TINTS={'rgb(242, 240, 250)':['c26-tint-violet','violet','rgb(110, 86, 207)'],'rgb(236, 245, 254)':['c26-badge','accent','rgb(18, 107, 206)'],'rgb(255, 248, 230)':['c26-badge-warn','warning','rgb(122, 88, 0)'],'rgb(239, 251, 241)':['c26-badge-ok','success','rgb(24, 99, 41)'],'rgb(243, 244, 246)':['mini','secondary','rgb(75, 85, 99)']};
+          const TINTS={'rgb(242, 240, 250)':['c26-tint-violet','violet','rgb(110, 86, 207)'],'rgb(230, 251, 248)':['c26-tint-teal','teal','rgb(0, 128, 112)'],'rgb(251, 230, 242)':['c26-tint-pink','pink','rgb(183, 51, 122)'],'rgb(233, 236, 251)':['c26-tint-indigo','indigo','rgb(59, 67, 159)'],'rgb(255, 239, 224)':['c26-tint-orange','orange','rgb(255, 138, 0)'],'rgb(236, 245, 254)':['c26-badge','accent','rgb(18, 107, 206)'],'rgb(255, 248, 230)':['c26-badge-warn','warning','rgb(122, 88, 0)'],'rgb(239, 251, 241)':['c26-badge-ok','success','rgb(24, 99, 41)'],'rgb(243, 244, 246)':['mini','secondary','rgb(75, 85, 99)']};
           const tint=(e,line)=>{
             const bg=paintValue(e,'backgroundColor'),t=TINTS[bg];
             if(!t||!safe(e)||getComputedStyle(e).backgroundImage!=='none'||e.querySelector('img,canvas,video,input,textarea'))return false;
@@ -2010,6 +2127,8 @@
           all(chartPanel,':scope > div:has(> button[aria-label="Zoom Out"]), :scope > div:has(> button[aria-label="Search Nodes"])').forEach(toolbar=>{
             if(surface(toolbar,'toolbar',['rgba(248, 248, 248, 0.85)'])) {
               all(toolbar,':scope > button, :scope > p, button > .MuiSvgIcon-root').forEach(e=>text(e,'icon'));
+              // Hovering a toolbar button paints a light grey square natively; it takes the dark hover instead.
+              all(toolbar,':scope > button:not([aria-pressed="true"])').forEach(e=>surface(e,'c26-row',[TRANSPARENT,'rgb(243, 244, 246)']));
             }
           });
           if(doc.querySelector('[data-unified-layout-root]')) {
@@ -2041,7 +2160,9 @@
       family='inspector';
       const slotFillerInspector=flowRoute==='nlu'&&loc.pathname.endsWith('/nlu/slots-filler')&&
         inspector?.matches('[role="region"][data-test="EditSidebar"][aria-labelledby="editSidebarTitle"]')&&
-        ['field-name','field-type','field-slot','field-contextKey'].every(id=>unique(inspector,'input#'+id));
+        (['field-name','field-type','field-slot','field-contextKey'].every(id=>unique(inspector,'input#'+id))||
+        // The unified New Slot Filler panel renames its fields and makes Type a shadcn select.
+        ['flow-editor-text-field-name','flow-editor-text-field-slot','flow-editor-text-field-contextKey'].every(id=>unique(inspector,'input#'+id+'[data-slot="input"]'))&&unique(inspector,'button#flow-editor-select-field-type[data-slot="select-trigger"]'));
       const newFlowInspector=listPage&&loc.pathname.endsWith('/flows')&&
         inspector?.matches('[role="region"][data-test="EditSidebar"][aria-labelledby="editSidebarTitle"]')&&
         unique(inspector,'input#field-newName')&&unique(inspector,'textarea#field-description')&&unique(inspector,'input#field-flowGenerationInput.MuiSelect-nativeInput');
@@ -2075,10 +2196,16 @@
         unique(inspector,'input#field-newName[type="text"][required]')&&unique(inspector,'textarea#field-newDescription')&&
         !inspector.querySelector('select,input:not(#field-newName)')&&
         unique(inspector,'[role="group"] > button[type="submit"]')&&unique(inspector,'[role="group"] > button[type="button"]');
-      const inspectorEligible=(flowRoute==='chart'||slotFillerInspector||newFlowInspector||newLlmInspector||newLexiconInspector||newNluInspector||newSingleNameInspector||newHandoverInspector||newSnapshotInspector)&&inspector?.matches('[role="region"]')&&inspector.querySelector('#editSidebarTitle');
+      // Unified NLU Create Intent panel: name, description and the Example Sentence Generation accordion.
+      const newIntentInspector=flowRoute==='nlu'&&loc.pathname.endsWith('/nlu/intents')&&
+        inspector?.matches('[role="region"][data-test="EditSidebar"][aria-labelledby="editSidebarTitle"]')&&
+        unique(inspector,'input#flow-editor-text-field-newName[type="text"]')&&unique(inspector,'textarea#flow-editor-text-field-description')&&
+        unique(inspector,'button#flow-editor-toggle-field-shouldGenerateSentences[role="switch"]')&&
+        unique(inspector,'[role="group"] > button[type="submit"]')&&unique(inspector,'[role="group"] > button[type="button"]');
+      const inspectorEligible=(flowRoute==='chart'||newIntentInspector||slotFillerInspector||newFlowInspector||newLlmInspector||newLexiconInspector||newNluInspector||newSingleNameInspector||newHandoverInspector||newSnapshotInspector)&&inspector?.matches('[role="region"]')&&inspector.querySelector('#editSidebarTitle');
       if(enabled(family)&&inspectorEligible && surface(inspector,'panel')) {
         boundaries.push([inspector,family]);
-        if(slotFillerInspector||newFlowInspector||newLlmInspector||newLexiconInspector||newNluInspector||newSingleNameInspector||newHandoverInspector||newSnapshotInspector)workspaceComponents(inspector);else controls(inspector);
+        if(slotFillerInspector||newIntentInspector||newFlowInspector||newLlmInspector||newLexiconInspector||newNluInspector||newSingleNameInspector||newHandoverInspector||newSnapshotInspector)workspaceComponents(inspector);else controls(inspector);
         if(newNluInspector||newHandoverInspector) {
           // Native provider artwork and yellow deprecation chips remain unchanged.
           for(const radio of all(inspector,'[role="radiogroup"] .MuiRadio-root')) {
@@ -2114,8 +2241,45 @@
               if(!e.closest(PROTECTED)&&neutral.includes(paintValue(e,'color'))&&!e.style.getPropertyPriority('color'))plan(e,'data-cg-text','secondary');
           }
         }
-        if(flowRoute==='chart'||newFlowInspector||newLlmInspector||newLexiconInspector||newNluInspector||newSingleNameInspector||newHandoverInspector||newSnapshotInspector) {
+        if(flowRoute==='chart'||newIntentInspector||newFlowInspector||newLlmInspector||newLexiconInspector||newNluInspector||newSingleNameInspector||newHandoverInspector||newSnapshotInspector) {
           all(inspector,'[role="group"]:has(> button[type="submit"])').forEach(e=>{surface(e,'panel',[...LIGHT,TRANSPARENT]);all(e,'button[type="button"]').forEach(b=>{if(!b.childElementCount&&['rgb(11, 54, 148)','rgb(6, 28, 76)'].includes(paintValue(b,'color'))&&surface(b,'secondary-button',[...LIGHT,TRANSPARENT,'rgba(11, 54, 148, 0.04)']))plan(b,'data-cg-text','accent');else text(b);});});
+        }
+        if(flowRoute==='chart') {
+          // Say node rich outputs (quick replies, buttons, gallery cards) sit on white Material papers and cards,
+          // with plain accent "Add Quick Reply / Add Button / Add Card" buttons that turn pale when focused or hovered.
+          for(const paper of all(inspector,'.MuiPaper-root.MuiPaper-elevation0,.MuiCard-root'))if(paper!==inspector&&paintValue(paper,'backgroundColor')!==TRANSPARENT&&!surface(paper,'panel'))rejected.add(family);
+          for(const b of all(inspector,'button[type="button"]:not(.MuiButtonBase-root):not([data-slot])')) {
+            if(b.childElementCount||!Array.from(b.childNodes).some(n=>n.nodeType===3&&n.length))continue;
+            // The List output's "Add Item" is the solid accent one of the pair (lighter while hovered).
+            if(paintValue(b,'color')==='rgb(255, 255, 255)'&&surface(b,'primary',['rgb(18, 107, 206)','rgb(94, 169, 253)'])){plan(b,'data-cg-text','on-button');continue;}
+            // A channel tab's "Delete Channel" is a grey pill in a dark red.
+            if(paintValue(b,'color')==='rgb(204, 0, 0)'){if(surface(b,'secondary-button',['rgb(245, 245, 246)',...LIGHT,TRANSPARENT]))plan(b,'data-cg-text','error');else rejected.add(family);continue;}
+            if(![...LINK,'rgb(94, 169, 253)'].includes(paintValue(b,'color')))continue;
+            if(surface(b,'secondary-button',[...LIGHT,TRANSPARENT,'rgb(236, 245, 254)']))plan(b,'data-cg-text','accent');else rejected.add(family);
+          }
+          // Item editors (a List item, a gallery or text button) open a Material popper portal on <body>: one white card
+          // with labelled pale-blue text rows, a plain accent Cancel and a solid Save.
+          const itemPopper=unique(doc,'body > div[role="dialog"][x-placement]:has(> form > div .c26-legacy-cognigy-text-input-row)');
+          const itemForm=itemPopper&&unique(itemPopper,':scope > form');
+          const itemCard=itemForm?.childElementCount===1?itemForm.firstElementChild:null;
+          if(itemPopper) {
+            if(!itemCard||!surface(itemCard,'overlay'))rejected.add(family);
+            else {
+              boundaries.push([itemCard,family]);plan(itemPopper,'data-cg-owner',family);
+              if(paintValue(itemCard,'boxShadow')==='rgba(0, 0, 0, 0.1) 0px 2px 10px 0px')slot(itemCard,'popover-shadow');
+              controls(itemCard);
+              for(const b of all(itemCard,'button[type="button"]:not(.MuiButtonBase-root):not([data-slot])'))
+                if(!b.childElementCount&&LINK.includes(paintValue(b,'color'))&&surface(b,'secondary-button',[...LIGHT,TRANSPARENT,'rgb(236, 245, 254)']))plan(b,'data-cg-text','accent');else rejected.add(family);
+              for(const b of all(itemCard,'button[type="submit"]:not(.MuiButtonBase-root):not([data-slot])'))
+                if(!b.childElementCount&&paintValue(b,'color')==='rgb(255, 255, 255)'&&surface(b,'primary',['rgb(18, 107, 206)','rgb(94, 169, 253)']))plan(b,'data-cg-text','on-button');else rejected.add(family);
+            }
+          }
+          // A List item row flags its missing title ("Empty Title") in a validation red.
+          all(inspector,'[role="button"] > div > p.MuiTypography-root.MuiTypography-body1').forEach(p=>{if(!p.childElementCount&&paintValue(p,'color')==='rgb(219, 35, 35)')plan(p,'data-cg-text','error');});
+          // The List output's grey bar that holds only its Add Item / Add Button pair.
+          all(inspector,'div:has(> div > button[type="button"]:not(.MuiButtonBase-root):not([data-slot]))').forEach(bar=>{
+            if(bar.childElementCount===1&&!bar.firstElementChild.querySelector(':scope > :not(button)')&&paintValue(bar,'backgroundColor')==='rgb(248, 248, 248)'&&!surface(bar,'c26-head',['rgb(248, 248, 248)']))rejected.add(family);
+          });
         }
         applied++;text(inspector.querySelector('#editSidebarTitle'));
         // Native node-type subtitle has a plain direct span, unlike the title.
@@ -2257,6 +2421,10 @@
         for(const id of ids) {
           const target=unique(doc,'#'+CSS.escape(id));
           if(target?.matches('[role="region"]')&&trigger.tagName==='BUTTON'&&!trigger.hasAttribute('aria-haspopup'))continue; // an expanded accordion section, not a popup
+          // Radix portals the global family owns: the Edit Node header options menu (Copy Node ID, Disable, Delete)
+          // and the listbox of a shadcn select field (Output Type).
+          if(trigger.matches('button[data-slot="dropdown-menu-trigger"][aria-haspopup="menu"]')&&target?.matches('[data-radix-popper-content-wrapper] > [role="menu"][data-slot="dropdown-menu-content"]'))continue;
+          if(trigger.matches('button[data-slot="select-trigger"][role="combobox"]')&&target?.matches('body > [data-scope] > div > [role="listbox"][data-slot="select-content"],#app-container > [data-scope] > div > div > [role="listbox"][data-slot="select-content"]'))continue;
           if(!target?.matches('[role="listbox"]')){rejected.add(family);continue;}
           const paper=target.closest('.MuiAutocomplete-paper');
           const portal=paper?.closest('.MuiAutocomplete-popper');
@@ -2267,7 +2435,8 @@
           const options=Array.from(target.children).filter(e=>!separators.includes(e));
           if(!options.length||options.some(e=>!e.matches('[role="option"]')||!safe(e)))rejected.add(family);
           options.forEach(e=>{
-            if(!surface(e,'overlay',[...LIGHT,TRANSPARENT,'rgb(245, 245, 246)','rgba(0, 0, 0, 0.04)']))rejected.add(family);
+            // The highlighted option of the unified design takes a pale accent fill.
+            if(!surface(e,'overlay',[...LIGHT,TRANSPARENT,'rgb(245, 245, 246)','rgba(0, 0, 0, 0.04)','rgb(210, 231, 254)','rgb(236, 245, 254)']))rejected.add(family);
             slot(e,'option');text(e);componentText(e);
             const label=unique(e,':scope > div');
             const providerIcon=newLlmInspector&&(trigger.id==='selectFielProvider'||trigger.querySelector('#selectFielProvider'))&&label?.childElementCount===1&&

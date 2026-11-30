@@ -18,7 +18,7 @@
     if(/^\/admincenter(?:\/|$)/.test(path))return 'admin';
     if(/^\/insights(?:\/|$)/.test(path))return 'insights';
     if(/^\/project\/[^/]+\/[^/]+\/?$/.test(path))return 'dashboard';
-    const flow=/^\/project\/[^/]+\/[^/]+\/flow\/[^/]+\/(chart|nlu|settings)(?:\/[^/]+)?\/?$/.exec(path);
+    const flow=/^\/project\/[^/]+\/[^/]+\/flow\/[^/]+\/(chart|nlu|settings)(?:\/intent\/[^/]+|\/[^/]+)?\/?$/.exec(path);
     if(flow)return 'flow-'+flow[1];
     if(/^\/project\/[^/]+\/[^/]+\/goal\/new\/?$/.test(path))return 'goal';
     const area=/^\/project\/[^/]+\/[^/]+\/([^/]+)/.exec(path)?.[1];

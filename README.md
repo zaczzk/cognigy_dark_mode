@@ -36,6 +36,20 @@ It starts in **System** mode, so Cognigy follows your computer's light or dark s
 
 ![Extension popup](docs/images/popup-paper.png)
 
+## Screenshots
+
+Dark mode on Cognigy's unified layout. Names, emails and project titles are replaced with placeholder text.
+
+![Projects home](docs/images/ui-projects-home.jpg)
+
+![Flows list](docs/images/ui-flows.jpg)
+
+![Flow editor](docs/images/ui-flow-editor.jpg)
+
+![Edit Node panel](docs/images/ui-edit-node.jpg)
+
+![Admin Center dashboard](docs/images/ui-admin-center.jpg)
+
 ## What it covers
 
 Flows, AI Agents, Knowledge, Simulator, Trainer, settings, Admin Center, Insights and the project list. Only `/projects`, `/project/…`, `/admincenter` and `/insights` pages are recoloured. Anything not yet themed keeps Cognigy's normal colours.
