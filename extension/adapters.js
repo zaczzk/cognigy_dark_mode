@@ -1069,7 +1069,8 @@
         // Radix popover / dropdown portals of the unified layout.
         family='global';
         // An item-aligned Radix select has no popper wrapper: its listbox sits in a plain fixed div in the portal host.
-        const aligned=[...doc.querySelectorAll('body > [data-scope] > div:not([data-radix-popper-content-wrapper]) > [data-slot="select-content"][role="listbox"]')].map(e=>e.parentElement).filter(w=>getComputedStyle(w).position==='fixed');
+        // A select inside the flow editor's Edit Node panel portals into a host under #app-container instead of <body>.
+        const aligned=[...doc.querySelectorAll('body > [data-scope] > div:not([data-radix-popper-content-wrapper]) > [data-slot="select-content"][role="listbox"],#app-container > [data-scope] > div > div:not([data-radix-popper-content-wrapper]) > [data-slot="select-content"][role="listbox"]')].map(e=>e.parentElement).filter(w=>getComputedStyle(w).position==='fixed');
         if(enabled(family)) for(const wrap of [...doc.querySelectorAll('[data-radix-popper-content-wrapper]'),...aligned]) {
           const pop=wrap.children.length===1?wrap.firstElementChild:null;
           if(!pop||!pop.matches('[data-slot="popover-content"],[data-slot="dropdown-menu-content"],[data-slot="select-content"],[data-slot="prompt-template-token-menu"]'))continue;
@@ -2319,6 +2320,10 @@
         for(const id of ids) {
           const target=unique(doc,'#'+CSS.escape(id));
           if(target?.matches('[role="region"]')&&trigger.tagName==='BUTTON'&&!trigger.hasAttribute('aria-haspopup'))continue; // an expanded accordion section, not a popup
+          // Radix portals the global family owns: the Edit Node header options menu (Copy Node ID, Disable, Delete)
+          // and the listbox of a shadcn select field (Output Type).
+          if(trigger.matches('button[data-slot="dropdown-menu-trigger"][aria-haspopup="menu"]')&&target?.matches('[data-radix-popper-content-wrapper] > [role="menu"][data-slot="dropdown-menu-content"]'))continue;
+          if(trigger.matches('button[data-slot="select-trigger"][role="combobox"]')&&target?.matches('body > [data-scope] > div > [role="listbox"][data-slot="select-content"],#app-container > [data-scope] > div > div > [role="listbox"][data-slot="select-content"]'))continue;
           if(!target?.matches('[role="listbox"]')){rejected.add(family);continue;}
           const paper=target.closest('.MuiAutocomplete-paper');
           const portal=paper?.closest('.MuiAutocomplete-popper');
