@@ -276,15 +276,29 @@
               label.firstElementChild.children.length===1&&label.firstElementChild.firstElementChild.matches('img,svg.MuiSvgIcon-root')&&
               (label.children.length===1||label.lastElementChild.matches('span')&&label.lastElementChild.children.length===1&&
                 label.lastElementChild.firstElementChild.matches('span')&&!label.lastElementChild.firstElementChild.children.length);
+            // Admin New LLM Provider choices: a text label led by one provider logo image.
+            const providerOption=family==='admin'&&input.id==='selectFielProvider'&&label?.matches('div')&&label.childElementCount===1&&
+              label.firstElementChild.matches('.MuiListItemIcon-root')&&label.firstElementChild.childElementCount===1&&
+              label.firstElementChild.firstElementChild.matches('div')&&label.firstElementChild.firstElementChild.childElementCount===1&&
+              label.firstElementChild.firstElementChild.firstElementChild.matches('img:not(:has(*))');
+            // Admin New LLM Model choices: a text label with one trailing span, empty or holding a small Deprecated chip.
+            const tail=family==='admin'&&input.id==='selectFieldModel'&&label?.matches('div')&&label.childElementCount===1&&label.firstElementChild.matches('span')?label.firstElementChild:null;
+            const modelChip=tail?.childElementCount===1&&tail.firstElementChild.matches('span')&&tail.firstElementChild.childElementCount===1?unique(tail.firstElementChild,':scope > .MuiChip-root.MuiChip-sizeSmall'):null;
+            const modelTail=!!tail&&(!tail.childNodes.length||!!modelChip);
             if(!option.matches('li.MuiAutocomplete-option[role="option"]')||!safe(option)||
               !['true','false'].includes(option.getAttribute('aria-selected'))||
               ![null,'true','false'].includes(option.getAttribute('data-focus'))||
-              option.childElementCount!==1||!label?.matches('div')||(label.childElementCount&&!modelOption)||!safe(label)||
+              option.childElementCount!==1||!label?.matches('div')||(label.childElementCount&&!modelOption&&!providerOption&&!modelTail)||!safe(label)||
               label.style.color!=='inherit'||paintValue(label,'color')!==paintValue(option,'color')||
               paintValue(label,'backgroundColor')!==TRANSPARENT||getComputedStyle(label).backgroundImage!=='none'||getComputedStyle(label).opacity!=='1'||
               !TEXT.includes(paintValue(option,'color'))||
               !surface(option,'agent-option',['rgb(245, 245, 246)','rgba(0, 0, 0, 0.04)'])) {rejected.add(family);continue;}
             text(option);slot(label,'agent-option-label');
+            if(modelChip) {
+              const chipLabel=unique(modelChip,':scope > .MuiChip-label.MuiChip-labelSmall');
+              if(modelChip.childElementCount===1&&chipLabel&&!chipLabel.childElementCount&&paintValue(modelChip,'backgroundColor')==='rgb(255, 215, 90)'&&getComputedStyle(modelChip).backgroundImage==='none'&&paintValue(chipLabel,'color')==='rgba(0, 0, 0, 0.87)'){slot(modelChip,'native-semantic-surface');plan(chipLabel,'data-cg-text','native-dark');}
+              else rejected.add(family);
+            }
             if(modelOption) {
               const icon=label.firstElementChild;
               text(icon,'icon');
@@ -327,7 +341,10 @@
       });
       all(root,'.MuiButton-root:not(.MuiButton-containedPrimary),button:not(.MuiButtonBase-root),div[role="button"]').forEach(e=>{
         const bg=paintValue(e,'backgroundColor');
-        if([...LIGHT,'rgb(227, 233, 248)','rgb(245, 245, 246)','rgb(240, 246, 253)'].includes(bg))surface(e,'secondary-button',[...LIGHT,'rgb(227, 233, 248)','rgb(245, 245, 246)','rgb(240, 246, 253)']);
+        // A focused plain outlined button (e.g. the autofocused Cancel in Edit Connection) is pale blue with light-blue ink.
+        const focusedPlain=bg==='rgb(236, 245, 254)'&&e.matches('button:not(.MuiButtonBase-root):focus');
+        if([...LIGHT,'rgb(227, 233, 248)','rgb(245, 245, 246)','rgb(240, 246, 253)'].includes(bg)||focusedPlain)surface(e,'secondary-button',[...LIGHT,'rgb(227, 233, 248)','rgb(245, 245, 246)','rgb(240, 246, 253)',...(focusedPlain?[bg]:[])]);
+        if(focusedPlain&&!e.childElementCount&&safe(e)&&paintValue(e,'color')==='rgb(94, 169, 253)'&&!e.style.getPropertyPriority('color'))plan(e,'data-cg-text','accent');
       });
       for(const paper of all(root,'.MuiPaper-root')) {
         if(paper.closest('.MuiAvatar-root'))continue;
@@ -357,7 +374,7 @@
       for(const field of root.querySelectorAll('.MuiInputBase-root.Mui-disabled')) {
         const input=unique(field,':scope > input:disabled.MuiInputBase-input');
         if(!input||field.closest(PROTECTED)||getComputedStyle(field).backgroundImage!=='none'||input.style.getPropertyPriority('color')||input.style.getPropertyPriority('-webkit-text-fill-color')||getComputedStyle(input).backgroundImage!=='none'||paintValue(input,'backgroundColor')!==TRANSPARENT||
-          ![...LIGHT,TRANSPARENT,'rgb(245, 245, 246)'].includes(paintValue(field,'backgroundColor')))continue;
+          ![...LIGHT,TRANSPARENT,'rgb(245, 245, 246)',...(family==='admin'?['rgb(240, 246, 253)']:[])].includes(paintValue(field,'backgroundColor')))continue;
         const neutral=[...TEXT,...SECONDARY,'rgba(0, 0, 0, 0.38)','rgba(0, 0, 0, 0.26)'];
         if(!neutral.includes(paintValue(input,'color')))continue;
         plan(field,'data-cg-slot','workspace-disabled-field');plan(input,'data-cg-text','secondary');
@@ -496,6 +513,12 @@
       }
       workspaceComponents(page);
       if(adminRoute)autocomplete(page);
+      // Dashboard chart tooltips: a white card with a date line and a count line in blue ink.
+      if(adminRoute&&/\/dashboard\/?$/.test(loc.pathname))for(const tip of all(page,'.recharts-wrapper > .recharts-tooltip-wrapper > div')) {
+        const lines=[...tip.children];
+        if(lines.length!==2||!lines.every(e=>e.matches('p.MuiTypography-root:not(:has(*))'))||!surface(tip,'overlay',['rgb(255, 255, 255)'])){rejected.add(family);continue;}
+        lines.forEach(e=>{if(safe(e)&&paintValue(e,'color')==='rgb(94, 169, 253)')plan(e,'data-cg-text','accent');else text(e);});
+      }
       if(adminRoute&&(loc.pathname.includes('/user/')||loc.pathname.includes('/resources/global-llm/'))) {
         for(const badge of all(main,'div[role="button"].disabled')) {
           if(!badge.childElementCount&&unique(badge.parentElement,'button[aria-label="Assign new role"]')&&
@@ -586,11 +609,18 @@
             (e.matches('[data-test]')||Array.from(e.childNodes).some(n=>n.nodeType===3&&n.length)))plan(e,'data-cg-text','accent');
         });
       }
-      if(adminRoute&&/\/users\/?$/.test(loc.pathname)) {
+      // Create drawers: Create new User, and New LLM / New Connection on the resource lists.
+      if(adminRoute&&/\/(?:users|resources\/global-(?:llms|connections))\/?$/.test(loc.pathname)) {
         const sidebar=unique(app,'#editSidebarWrapper[role="region"][aria-labelledby="editSidebarTitle"][data-test="EditSidebar"]');
         if(sidebar&&unique(sidebar,'h1#editSidebarTitle')&&unique(sidebar,'input#field-newName[type="text"]')) {
           boundaries.push([sidebar,family]);plan(sidebar,'data-cg-owner',family);
-          if(!surface(sidebar,'overlay'))rejected.add(family);else workspaceComponents(sidebar);
+          if(!surface(sidebar,'overlay'))rejected.add(family);else {workspaceComponents(sidebar);autocomplete(sidebar);}
+          // A disabled text Save button in the drawer's action group keeps MUI's 0.26 ink; on dark it uses muted ink.
+          for(const button of sidebar.querySelectorAll('[role="group"] > button.MuiButton-text.Mui-disabled:disabled')) {
+            const label=unique(button,':scope > span.MuiButton-label');
+            if(!label||label.childElementCount||button.closest(PROTECTED)||[button,label].some(e=>e.style.getPropertyPriority('color')||getComputedStyle(e).backgroundImage!=='none'||paintValue(e,'backgroundColor')!==TRANSPARENT||paintValue(e,'color')!=='rgba(0, 0, 0, 0.26)'))continue;
+            plan(button,'data-cg-text','muted');plan(label,'data-cg-text','muted');
+          }
         }
       }
       if(adminRoute) {
@@ -689,12 +719,21 @@
             return root&&unique(root,':scope > button[data-test="GlobalFilter-'+key+'-toggle"]')&&
               unique(root,':scope > .MuiPaper-root[data-test="GlobalFilter-'+key+'-panel"]');
           });
-        if(!linked&&!calendar&&!moreFilters)continue;
+        // User details: the Assign new project / role pickers open an unlabelled menu of plain text items.
+        // Both triggers on the page, a single open popover and the exact item shape bound it.
+        const assignList=adminRoute&&!menu&&/^\/admincenter\/user\/[^/]+\/?$/.test(loc.pathname)&&paper.matches('.MuiMenu-paper')&&doc.querySelectorAll('.MuiPopover-paper').length===1&&
+          !!unique(page,'button[aria-haspopup="true"][aria-label="Assign new project"]')&&!!unique(page,'button[aria-haspopup="true"][aria-label="Assign new role"]')?unique(paper,':scope > ul.MuiMenu-list[role="menu"]:not([aria-labelledby])'):null;
+        const assignPicker=!!assignList&&paper.childElementCount===1&&assignList.childElementCount>0&&[...assignList.children].every(li=>li.matches('li.MuiMenuItem-root[role="menuitem"]')&&
+          !!unique(li,':scope > .MuiListItemText-root > span.MuiListItemText-primary:not(:has(*))'));
+        if(!linked&&!calendar&&!moreFilters&&!assignPicker)continue;
         const portal=paper.closest('.MuiPopover-root');
         if(!portal){rejected.add(family);continue;}
         boundaries.push([paper,family]);plan(portal,'data-cg-owner',family);
         if(!surface(paper,'overlay')){rejected.add(family);continue;}
         workspaceComponents(paper);
+        // A hovered or keyboard-active item (e.g. LLM editor Copy ID) takes the light-blue ink.
+        if(linked)all(menu,':scope > li.MuiMenuItem-root[role="menuitem"]').forEach(e=>{if(safe(e)&&paintValue(e,'color')==='rgb(94, 169, 253)'&&!e.style.getPropertyPriority('color'))plan(e,'data-cg-text','accent');});
+        if(assignPicker)all(assignList,':scope > li > .MuiListItemText-root > span.MuiListItemText-primary').forEach(e=>{if(paintValue(e,'color')==='rgb(94, 169, 253)'&&!e.style.getPropertyPriority('color'))plan(e,'data-cg-text','accent');else text(e);});
         if(moreFilters)for(const key of ['locales','rating']) {
           const toggle=unique(paper,'[data-test="GlobalFilter-'+key+'-root"] > button.MuiToggleButton-root:is([aria-pressed="true"],[aria-pressed="false"])[data-test="GlobalFilter-'+key+'-toggle"]');
           // The same native fill is used while hovered but not selected,
@@ -811,7 +850,7 @@
         const planned=new Set(),cleared=new Set();
         const paint=(el,kind,allowed=LIGHT)=>{if(surface(el,kind,allowed)){planned.add(el);return true;}return false;};
         // Native tinted pills and badges are repainted with dark tints so their ink never sits on a light chip.
-        const BADGES={'rgb(229, 242, 255)':['c26-badge','text'],'rgb(236, 245, 254)':['c26-badge','text'],'rgb(238, 240, 251)':['c26-badge','text'],'rgb(243, 244, 246)':['c26-badge','text'],'rgb(229, 231, 235)':['c26-badge','text'],'rgb(239, 251, 241)':['c26-badge-ok','success'],'oklch(0.982 0.018 155.826)':['c26-badge-ok','success'],'rgb(255, 246, 224)':['c26-badge-warn','warning'],'oklch(0.987 0.022 95.277)':['c26-badge-warn','warning'],'rgb(255, 237, 191)':['c26-badge-warn','warning'],'rgb(255, 239, 230)':['c26-badge-warn','warning'],'rgb(199, 208, 248)':['c26-badge','accent'],'rgb(255, 255, 255)':['c26-clear',null],'rgb(227, 41, 38)':['c26-badge-err','on-button'],'rgb(18, 107, 206)':['primary','on-button']};
+        const BADGES={'rgb(229, 242, 255)':['c26-badge','text'],'rgb(236, 245, 254)':['c26-badge','text'],'rgb(238, 240, 251)':['c26-badge','text'],'rgb(243, 244, 246)':['c26-badge','text'],'rgb(229, 231, 235)':['c26-badge','text'],'rgb(239, 251, 241)':['c26-badge-ok','success'],'oklch(0.982 0.018 155.826)':['c26-badge-ok','success'],'rgb(255, 246, 224)':['c26-badge-warn','warning'],'oklch(0.987 0.022 95.277)':['c26-badge-warn','warning'],'rgb(255, 237, 191)':['c26-badge-warn','warning'],'rgb(253, 234, 234)':['c26-tile-err','error'],'rgb(255, 239, 230)':['c26-badge-warn','warning'],'rgb(199, 208, 248)':['c26-badge','accent'],'rgb(210, 231, 254)':['c26-badge','accent'],'rgb(255, 255, 255)':['c26-clear',null],'rgb(227, 41, 38)':['c26-badge-err','on-button'],'rgb(18, 107, 206)':['primary','on-button']};
         const ownText=e=>Array.from(e.childNodes).some(n=>n.nodeType===3&&n.length);
         // Semi-transparent light fills (muted panels) still read as a light surface under dark ink.
         const lightTint=bg=>{
@@ -849,7 +888,7 @@
           else if(SUB.includes(c))plan(el,'data-cg-text','secondary');
           else if(c==='rgb(18, 107, 206)'||c==='rgb(23, 86, 155)'||c==='rgb(22, 68, 121)'||c==='oklch(0.488 0.243 264.376)'||c==='oklab(0.536287 -0.0422337 -0.166585)')plan(el,'data-cg-text','accent');
           else if(ERR.includes(c))plan(el,'data-cg-text','error');
-          else if(c==='rgb(24, 99, 41)'||c==='oklch(0.527 0.154 150.069)')plan(el,'data-cg-text','success');
+          else if(c==='rgb(24, 99, 41)'||c==='oklch(0.527 0.154 150.069)'||c==='rgb(32, 131, 55)')plan(el,'data-cg-text','success');
           // Teal "Flow" kind ink (endpoint Target picker group label and badges).
           else if(c==='rgb(0, 128, 112)')plan(el,'data-cg-text','teal');
           else if(c==='rgb(122, 88, 0)'||c==='oklch(0.555 0.163 48.998)'||c==='oklch(0.476 0.114 61.907)')plan(el,'data-cg-text','warning');
@@ -895,12 +934,16 @@
             if(strict&&(slotted.has(e)||!e.closest('[data-slot],[role="tablist"],[role="tab"],[data-scope="c26-foundation"]')))continue;
             const bg=paintValue(e,'backgroundColor'),light=[...LIGHT,'rgb(249, 250, 251)'].includes(bg);
             if(badge(e)){}
+            // A rounded pale accent text box with nothing interactive in it (playbook run sheet: the step's input message).
+            else if(e.tagName==='DIV'&&bg==='rgb(236, 245, 254)'&&parseFloat(getComputedStyle(e).borderTopLeftRadius)>0&&e.textContent.trim()&&!e.querySelector('button,a,input,textarea,select,img,canvas,video,svg,[role]')&&paint(e,'c26-badge',[bg])){}
+            // A chosen radio option card (Agent Copilot widget "Update the same card"): a pale accent box around its checked native radio.
+            else if(e.tagName==='DIV'&&['rgb(236, 245, 254)','rgb(229, 242, 255)'].includes(bg)&&e.querySelector(':scope > input[type="radio"]:checked')&&paint(e,'c26-selected',[bg])){}
             // The open step of a playbook's step list: a pale accent list item holding the current-page link.
             else if(e.matches('ol > li:has(a[aria-current="page"])')&&['rgb(229, 242, 255)','rgb(236, 245, 254)'].includes(bg)&&paint(e,'c26-selected',[bg])){}
             // A shadcn alert box (A2A endpoint Advanced warning) on a listed tint takes that tint's dark fill; its ink is mapped by the walk.
             else if(e.matches('div[data-slot="alert"]')&&BADGES[bg]&&/^c26-badge/.test(BADGES[bg][0])&&paint(e,BADGES[bg][0],[bg])){}
             // Pale accent tiles that only frame an icon (empty states, avatars, step markers).
-            else if(['rgb(236, 245, 254)','rgb(229, 242, 255)'].includes(bg)&&(e.tagName==='DIV'||e.tagName==='SPAN'&&e.closest('[data-slot="avatar-fallback"],[data-testid="scope-picker-trigger"],[data-testid="session-config-voice-studio-button"],[data-testid="voice-studio-overlay"]'))&&!e.textContent.trim()&&e.querySelector('svg')&&!e.querySelector('img,canvas,video')&&paint(e,'c26-badge',[bg])){}
+            else if(['rgb(236, 245, 254)','rgb(229, 242, 255)'].includes(bg)&&(e.tagName==='DIV'||e.tagName==='SPAN'&&e.closest('[data-slot="avatar-fallback"],[data-testid="scope-picker-trigger"],[data-testid="session-config-voice-studio-button"],[data-testid="voice-studio-overlay"],td'))&&!e.textContent.trim()&&e.querySelector('svg')&&!e.querySelector('img,canvas,video')&&paint(e,'c26-badge',[bg])){}
             else if(greyGlyph(e)){}
             // The pale red tile framing the warning icon of a delete confirmation.
             else if(bg==='rgb(253, 234, 234)'&&e.tagName==='DIV'&&!e.textContent.trim()&&e.querySelector('svg')&&!e.querySelector('img,canvas,video')&&paint(e,'c26-tile-err',[bg])){}
@@ -944,6 +987,10 @@
             else if(e.matches('[data-slot="panel-root"]')&&getComputedStyle(e).backgroundImage.startsWith('radial-gradient')) {
               slot(e,'c26-nogradient');planned.add(e);
             }
+            // A checkbox list row (Packaging "Select resources to export") is a label that takes a near-white hover fill.
+            else if(e.matches('label:has(> button[role="checkbox"])')&&HOVER.includes(bg)&&paint(e,'c26-row',HOVER)){}
+            // A table row hovered on neutral-100 (it stays hovered while its row menu is open and the page requalifies).
+            else if(e.matches('tr[data-slot="table-row"],[role="row"]')&&bg==='rgb(229, 231, 235)'&&paint(e,'c26-row',[bg])){}
             else if(e.matches('button,[role="tab"],[role="radio"],a[role="link"],[role="row"] a,tr,[role="row"]')&&(light||HOVER.includes(bg))) {
               const chosen=bg!==TRANSPARENT&&(!light&&e.matches('[role="tab"],[role="radio"],button[data-state="on"],button[data-active="true"],button[aria-pressed="true"],[aria-selected="true"],[aria-current="true"]')||e.matches('[role="tab"][data-state="active"]')&&!!e.parentElement?.matches('[role="tablist"][data-variant="contained"]'));
               paint(e,chosen?'c26-selected':'c26-row',[...HOVER,...LIGHT]);
@@ -955,6 +1002,8 @@
             else if(e.matches('main,[data-scope$="-microfrontend"],main > [data-test="aiAgentRoot"]')&&light)paint(e,'canvas',[...LIGHT,'rgb(249, 250, 251)']);
             // Skeleton bars and progress tracks: empty grey boxes.
             else if(e.tagName==='DIV'&&['rgb(243, 244, 246)','rgb(229, 231, 235)'].includes(bg)&&!e.childElementCount&&!e.textContent.trim()&&parseFloat(getComputedStyle(e).height)<=40&&paint(e,'c26-sep',[bg])){}
+            // The highlighted bar of a schematic thumbnail (Agent Copilot "Hybrid" layout tile): an empty pale accent box.
+            else if(e.tagName==='DIV'&&bg==='rgb(210, 231, 254)'&&!e.childElementCount&&!e.textContent.trim()&&parseFloat(getComputedStyle(e).height)<=40&&paint(e,'c26-selected',[bg])){}
             // An open accordion header (project Settings) is an h3 on a translucent muted tint.
             else if(lightTint(bg)&&e.matches('div,section,aside,header,li,ul,thead,tbody,tfoot,tr,th,td,h3[data-state]'))paint(e,'c26-head',[bg]);
             else if(light&&e.matches('div,section,header,nav,ul,li,table,thead,tbody,tfoot,tr,td,h1,h2,h3,h4,h5,h6,form,fieldset,aside,article,footer,dl,dt,dd'))if(surface(e,'c26-clear',[...LIGHT,'rgb(249, 250, 251)']))cleared.add(e);
@@ -1013,7 +1062,8 @@
           all(logoScope,'div,header').forEach(e=>{if(LIGHT.includes(paintValue(e,'backgroundColor')))paint(e,'shell');});
           all(logoScope,'[data-slot="select-trigger"]').forEach(e=>{if(LIGHT.includes(paintValue(e,'backgroundColor')))paint(e,'c26-field');});
           all(logoScope,'svg[role="img"]').forEach(s=>{mono(s);logoInk(s);});
-          all(logoScope,'[data-slot$="badge"],span[data-testid$="-badge"]').forEach(badge);
+          // Plain round spans count too (Agent Copilot "Not saved yet" pill); badge() still requires a pill and a listed tint.
+          all(logoScope,'[data-slot$="badge"],span[data-testid$="-badge"],span').forEach(badge);
           boundaries.push([logoScope,family]);walk(logoScope);
         }
         if(owns&&indexRoute) {

@@ -6,9 +6,12 @@
   const sites=CogGraphiteSites;
   try{if(sites.address(location.origin,'').origin!==location.origin)return;}catch{return;}
   let entry=null,token=0,pending=null,disposed=false,readGeneration=0,syncRead=null;
-  const stop=keepCanvas=>{token++;pending=null;globalThis.CogGraphiteController?.destroy();if(!keepCanvas)document.documentElement?.removeAttribute('data-cg-startup');delete globalThis.CogGraphiteSession;};
+  // destroy() always drops data-cg-startup, so a kept canvas is read first and put back.
+  const stop=keepCanvas=>{token++;pending=null;const root=document.documentElement,canvas=keepCanvas?root?.getAttribute('data-cg-startup'):null;globalThis.CogGraphiteController?.destroy();if(!keepCanvas)root?.removeAttribute('data-cg-startup');else if(canvas)root.setAttribute('data-cg-startup',canvas);delete globalThis.CogGraphiteSession;};
   const eligible=()=>!disposed&&entry?.enabled&&sites.logicalPath(location,entry)!==null;
   function start() {
+    // Orphaned by an extension update or reload: tear down instead of painting on.
+    if(!chrome.runtime?.id){disposed=true;stop();return Promise.resolve({ok:false});}
     // An enabled site on an entry route (/, /login) keeps its startup canvas so
     // the client-side redirect into the app does not flash native white.
     if(!eligible()){stop(!disposed&&entry?.enabled===true);return Promise.resolve({ok:false});}
@@ -62,7 +65,9 @@
     sync().then(()=>respond({ok:!!globalThis.CogGraphiteController}),()=>respond({ok:false}));return true;
   });
   if(window.navigation)navigation.addEventListener('currententrychange',()=>start());
-  addEventListener('pagehide',()=>{disposed=true;readGeneration++;stop();});
+  // A BFCache-bound page keeps its paint and canvas; pageshow re-validates the
+  // registry and stop() still clears it if the site was paused or removed.
+  addEventListener('pagehide',event=>{disposed=true;readGeneration++;if(!event?.persisted)stop();});
   addEventListener('pageshow',event=>{if(event.persisted){disposed=false;sync();}});
   // A fresh trial install may be awaiting the worker's initial registry write.
   sync();

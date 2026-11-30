@@ -89,13 +89,25 @@ test('one-click enable rejects a page that navigated to a different origin',asyn
 });
 test('bootstrap leaves non-app routes idle and prevents late activation after exit or remove',async()=>{
   const record=entry(),events={},requests=[];let storageListener,resolveRequest,destroys=0;
-  const environment={document:{documentElement:{removeAttribute(){}}},URL,CogGraphiteSites:sites,location:{origin:record.origin,pathname:'/products'},addEventListener(name,fn){events[name]=fn;},navigation:{addEventListener(name,fn){events[name]=fn;}},chrome:{runtime:{id:'extension',onMessage:{addListener(){}},sendMessage(message){requests.push(message);return new Promise(r=>resolveRequest=r);}},storage:{local:{async get(){return {[sites.key]:[record]};}},onChanged:{addListener(fn){storageListener=fn;}}}}};
+  const environment={document:{documentElement:{getAttribute(){return null;},removeAttribute(){}}},URL,CogGraphiteSites:sites,location:{origin:record.origin,pathname:'/products'},addEventListener(name,fn){events[name]=fn;},navigation:{addEventListener(name,fn){events[name]=fn;}},chrome:{runtime:{id:'extension',onMessage:{addListener(){}},sendMessage(message){requests.push(message);return new Promise(r=>resolveRequest=r);}},storage:{local:{async get(){return {[sites.key]:[record]};}},onChanged:{addListener(fn){storageListener=fn;}}}}};
   environment.window=environment;environment.top=environment;vm.runInNewContext(fs.readFileSync(path.join(base,'bootstrap.js'),'utf8'),environment);await flush();assert.equal(requests.length,0);
   environment.location.pathname='/projects';events.currententrychange();assert.equal(requests.length,1);
   const token=requests[0].token;environment.location.pathname='/products';events.currententrychange();assert.equal(environment.CogGraphiteGate.prepare(record,token),false);resolveRequest({ok:true});await flush();assert.equal(environment.CogGraphiteSession,undefined);
   environment.location.pathname='/projects';events.currententrychange();const nextToken=requests[1].token;assert.ok(environment.CogGraphiteGate.prepare(record,nextToken));
   environment.CogGraphiteController={destroy(){destroys++;delete environment.CogGraphiteController;}};
   storageListener({[sites.key]:{newValue:[]}},'local');assert.equal(destroys,1);assert.equal(environment.CogGraphiteGate.prepare(record,nextToken),false);assert.equal(environment.CogGraphiteSession,undefined);
+});
+
+test('bootstrap keeps paint across a BFCache pagehide and re-validates on restore',async()=>{
+  const record=entry(),events={},attrs=new Map([['data-cg-startup','dark']]);let destroys=0,routes=0,records=[record];
+  const environment={document:{documentElement:{getAttribute(n){return attrs.get(n)??null;},setAttribute(n,v){attrs.set(n,v);},removeAttribute(n){attrs.delete(n);}}},URL,CogGraphiteSites:sites,location:{origin:record.origin,pathname:'/projects'},addEventListener(name,fn){events[name]=fn;},chrome:{runtime:{id:'extension',onMessage:{addListener(){}},sendMessage(){return new Promise(()=>{});}},storage:{local:{async get(){return {[sites.key]:records};}},onChanged:{addListener(){}}}}};
+  environment.window=environment;environment.top=environment;vm.runInNewContext(fs.readFileSync(path.join(base,'bootstrap.js'),'utf8'),environment);await flush();
+  environment.CogGraphiteController={route(){routes++;},destroy(){destroys++;delete environment.CogGraphiteController;}};
+  events.pagehide({persisted:true});assert.equal(destroys,0);assert.equal(attrs.get('data-cg-startup'),'dark');
+  events.pageshow({persisted:true});await flush();assert.equal(destroys,0);assert.equal(routes,1);
+  records=[];events.pagehide({persisted:true});events.pageshow({persisted:true});await flush();assert.equal(destroys,1);assert.equal(attrs.has('data-cg-startup'),false);
+  records=[record];environment.CogGraphiteController={route(){},destroy(){destroys++;delete environment.CogGraphiteController;}};
+  events.pagehide({persisted:false});assert.equal(destroys,2);
 });
 
 test('late recognition persists only for an approved current document and revision',async()=>{
@@ -145,13 +157,30 @@ test('entry routes paint only the canvas, never claim a preloaded bundle, and fo
 test('an enabled site keeps its startup canvas on an entry route; a disabled one drops it',async()=>{
   for(const enabled of [true,false]) {
     const record=entry();record.enabled=enabled;const removed=[];
-    const environment={document:{documentElement:{removeAttribute(name){removed.push(name);}}},URL,CogGraphiteSites:sites,
+    const environment={document:{documentElement:{getAttribute(){return null;},removeAttribute(name){removed.push(name);}}},URL,CogGraphiteSites:sites,
       location:{origin:record.origin,pathname:'/login'},addEventListener(){},navigation:{addEventListener(){}},
       chrome:{runtime:{id:'extension',onMessage:{addListener(){}},async sendMessage(){return {ok:false};}},
         storage:{local:{async get(){return {[sites.key]:[record]};}},onChanged:{addListener(){}}}}};
     environment.window=environment;environment.top=environment;
     vm.runInNewContext(fs.readFileSync(path.join(base,'bootstrap.js'),'utf8'),environment);await flush();
     assert.equal(removed.includes('data-cg-startup'),!enabled);
+  }
+});
+
+test('an SPA move to an entry route keeps the startup canvas even though destroy() drops it',async()=>{
+  for(const enabled of [true,false]) {
+    const record=entry();record.enabled=enabled;const attributes=new Map([['data-cg-startup','dark']]);let destroyed=0;
+    const root={getAttribute(name){return attributes.has(name)?attributes.get(name):null;},setAttribute(name,value){attributes.set(name,String(value));},removeAttribute(name){attributes.delete(name);}};
+    const environment={document:{documentElement:root},URL,CogGraphiteSites:sites,
+      // A live controller, as on /projects; its destroy() removes the canvas like content.js does.
+      CogGraphiteController:{destroy(){destroyed++;root.removeAttribute('data-cg-startup');},route(){}},
+      location:{origin:record.origin,pathname:'/login'},addEventListener(){},navigation:{addEventListener(){}},
+      chrome:{runtime:{id:'extension',onMessage:{addListener(){}},async sendMessage(){return {ok:false};}},
+        storage:{local:{async get(){return {[sites.key]:[record]};}},onChanged:{addListener(){}}}}};
+    environment.window=environment;environment.top=environment;
+    vm.runInNewContext(fs.readFileSync(path.join(base,'bootstrap.js'),'utf8'),environment);await flush();
+    assert.ok(destroyed>0);
+    assert.equal(attributes.get('data-cg-startup'),enabled?'dark':undefined);
   }
 });
 
@@ -174,7 +203,7 @@ test('preloaded bundle starts locally only after current registry and route vali
   for(const scenario of ['approved','paused','removed','public']) {
     const record=entry(),events={},requests=[];let started=0,storageListener;
     if(scenario==='paused')record.enabled=false;
-    const environment={CogGraphitePreloaded:true,document:{documentElement:{removeAttribute(){}}},URL,CogGraphiteSites:sites,
+    const environment={CogGraphitePreloaded:true,document:{documentElement:{getAttribute(){return null;},removeAttribute(){}}},URL,CogGraphiteSites:sites,
       location:{origin:record.origin,pathname:scenario==='public'?'/products':'/projects'},
       addEventListener(name,fn){events[name]=fn;},navigation:{addEventListener(name,fn){events[name]=fn;}},
       chrome:{runtime:{id:'extension',onMessage:{addListener(){}},async sendMessage(message){requests.push(message);return {ok:false};}},
@@ -195,9 +224,23 @@ test('preloaded bundle starts locally only after current registry and route vali
 
 
 
+test('an orphaned gate (extension updated or reloaded) destroys its controller instead of routing it',async()=>{
+  const record=entry(),events={};let destroyed=0,routed=0;const attributes=new Map([['data-cg-startup','dark']]);
+  const root={getAttribute(name){return attributes.has(name)?attributes.get(name):null;},setAttribute(name,value){attributes.set(name,String(value));},removeAttribute(name){attributes.delete(name);}};
+  const environment={document:{documentElement:root},URL,CogGraphiteSites:sites,
+    CogGraphiteController:{destroy(){destroyed++;delete environment.CogGraphiteController;},route(){routed++;}},
+    location:{origin:record.origin,pathname:'/projects'},addEventListener(name,fn){events[name]=fn;},navigation:{addEventListener(name,fn){events[name]=fn;}},
+    chrome:{runtime:{id:'extension',onMessage:{addListener(){}},async sendMessage(){return {ok:false};}},storage:{local:{async get(){return {[sites.key]:[record]};}},onChanged:{addListener(){}}}}};
+  environment.window=environment;environment.top=environment;
+  vm.runInNewContext(fs.readFileSync(path.join(base,'bootstrap.js'),'utf8'),environment);await flush();
+  assert.equal(routed,1);assert.equal(destroyed,0);
+  delete environment.chrome.runtime.id;events.currententrychange();await flush();
+  assert.equal(routed,1);assert.equal(destroyed,1);assert.equal(attributes.has('data-cg-startup'),false);assert.equal(environment.CogGraphiteSession,undefined);
+});
+
 test('registered scripts share storage reads and supersede an in-flight worker activation',async()=>{
   const record=entry(),events={},requests=[];let reads=0,resolveRead,started=0;
-  const environment={document:{documentElement:{removeAttribute(){}}},URL,CogGraphiteSites:sites,
+  const environment={document:{documentElement:{getAttribute(){return null;},removeAttribute(){}}},URL,CogGraphiteSites:sites,
     location:{origin:record.origin,pathname:'/projects'},addEventListener(name,fn){events[name]=fn;},navigation:{addEventListener(name,fn){events[name]=fn;}},
     chrome:{runtime:{id:'extension',onMessage:{addListener(){}},sendMessage(message){requests.push(message);return new Promise(()=>{});}},storage:{local:{get(){reads++;return new Promise(r=>resolveRead=r);}},onChanged:{addListener(){}}}}};
   environment.window=environment;environment.top=environment;
@@ -217,4 +260,23 @@ test('regional cognigy-* tenants share one nicecxone grant; other hosts keep the
   for(const host of ['cognigy-au1','cognigy-eu','cognigy-use2'])assert.equal(sites.grant('https://'+host+'.nicecxone.com'),'https://*.nicecxone.com/*');
   for(const origin of ['https://tenant.example.com','https://app.nicecxone.com','https://cognigy-au1.nicecxone.com.evil.test','https://cognigy-.nicecxone.com'])assert.equal(sites.grant(origin),origin+'/*',origin);
   assert.equal(sites.pattern('https://cognigy-au1.nicecxone.com'),'https://cognigy-au1.nicecxone.com/*','scripts register per origin, never on the wildcard');
+});
+test('popup regional suggestion enrols the origin only, never the open path',async()=>{
+  for(const pathname of ['/login','/reset-password/abcDEF123token']) {
+    const make=()=>{const e={textContent:'',hidden:false,disabled:false,dataset:{},children:[],listeners:{},
+      append(...c){e.children.push(...c);},prepend(c){e.children.unshift(c);c.parent=e;},remove(){if(e.parent)e.parent.children=e.parent.children.filter(x=>x!==e);},
+      replaceChildren(){e.children=[];},setAttribute(){},addEventListener(t,f){e.listeners[t]=f;},querySelectorAll:()=>[],focus(){}};return e;};
+    const nodes={},list=make();nodes['#saved-list']=list;let ready;
+    const document={activeElement:null,createElement:make,addEventListener(t,f){if(t==='DOMContentLoaded')ready=f;},
+      querySelector(s){if(s==='#suggest-card')return list.children.find(c=>c.id==='suggest-card')||null;if(!s.startsWith('#'))return null;return nodes[s]||(nodes[s]=make());}};
+    const sent=[],chrome={runtime:{async sendMessage(m){sent.push(m);return m.type==='SITES_LIST'?{ok:true,sites:[]}:{ok:true};}},
+      storage:{local:{async get(){return {};}},onChanged:{addListener(){}}},permissions:{async request(){return true;}},
+      tabs:{async query(){return [{id:1}];},async sendMessage(){return {ok:true};}},
+      scripting:{async executeScript(){return [{documentId:'doc',result:{origin:'https://cognigy-au1.nicecxone.com',path:pathname,recognized:false}}];}}};
+    vm.runInNewContext(fs.readFileSync(path.join(base,'site-ui.js'),'utf8'),{CogGraphiteSites:sites,CogGraphiteCore:{modeOf:()=>'system'},CogGraphiteBuild:{version:'0'},document,chrome,URL,matchMedia:()=>({matches:false,addEventListener(){}})});
+    ready();await flush();await flush();
+    const card=list.children.find(c=>c.id==='suggest-card');assert.ok(card,'regional suggestion is offered');
+    card.children[1].children[0].listeners.click();await flush();await flush();
+    const enable=sent.find(m=>m.type==='SITE_ENABLE');assert.equal(enable.origin,'https://cognigy-au1.nicecxone.com');assert.equal(enable.basePath,'',pathname+' must not be stored');
+  }
 });

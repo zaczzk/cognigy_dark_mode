@@ -24,12 +24,14 @@ class Element {
   setAttribute(name,value){this.attrs.set(name,value);}
   removeAttribute(name){this.attrs.delete(name);}
 }
-function harness({initial='native',missing=false,defer=false,origin='https://trial.cognigy.ai',navigation=true,retry=false,build}={}) {
+function harness({initial='native',missing=false,defer=false,origin='https://trial.cognigy.ai',navigation=true,retry=false,build,session,appContainer,ink}={}) {
   const storageKey='cogDepth.v1.'+core.sites[origin];
   const root=new Element(),paint=new Element(),events={},nav={},media={},qualifications=[],diagnosticFlags=[],observations=[];let stored=missing?undefined:{mode:initial},contrastStored,storageListener,receiver,resolveGet,mutation;
   const timers=new Map(),frames=new Map();let timerId=0;
-  const environment={location:{origin},document:{documentElement:root,addEventListener(name,fn){events[name]=fn;}},CogGraphiteCore:core,...(build?{CogGraphiteBuild:build}:{}),
-    CogGraphiteAdapters:{qualify(doc,loc,own,only,diagnostics){qualifications.push(only?[...only]:null);diagnosticFlags.push(diagnostics);own(paint,'data-cg-slot','panel','chart');return {applied:true,partial:retry,failedFamilies:build?['chat']:[],refusalSites:build?{chat:'1'}:{},retryFamilies:retry&&(!only||only.has('chat'))?['chat']:[]};}},
+  const document={documentElement:root,addEventListener(name,fn){events[name]=fn;}};
+  if(appContainer!==undefined)document.querySelector=selector=>selector==='#app-container'?appContainer:null;
+  const environment={location:{origin},document,CogGraphiteCore:core,...(build?{CogGraphiteBuild:build}:{}),...(session?{CogGraphiteSession:session}:{}),
+    CogGraphiteAdapters:{qualify(doc,loc,own,only,diagnostics){qualifications.push(only?[...only]:null);diagnosticFlags.push(diagnostics);own(paint,'data-cg-slot','panel','chart');if(ink)own(ink,'data-cg-text','text','chat');return {applied:true,partial:retry,failedFamilies:build?['chat']:[],refusalSites:build?{chat:'1'}:{},retryFamilies:retry&&(!only||only.has('chat'))?['chat']:[]};}},
     matchMedia(query){return media[query]??={matches:false,addEventListener(name,fn){this.listener=fn;}};},
     queueMicrotask,setTimeout(fn){timers.set(++timerId,fn);return timerId;},clearTimeout(id){timers.delete(id);},requestAnimationFrame(fn){frames.set(++timerId,fn);return timerId;},cancelAnimationFrame(id){frames.delete(id);},MutationObserver:class{constructor(fn){mutation=fn;}observe(target,options){observations.push(options);}disconnect(){}},
     addEventListener(name,fn){events[name]=fn;},
@@ -59,6 +61,17 @@ test('destroy is terminal during pending preference reads and queued qualificati
   const h=harness({initial:'dark',defer:true});h.environment.CogGraphiteController.destroy();h.complete('dark');await flush();
   assert.equal(h.root.attrs.size,0);assert.equal(h.paint.attrs.size,0);assert.equal(h.qualifications.length,0);assert.equal(h.environment.CogGraphiteController,undefined);
   h.set('dark');await flush();h.runTimers();assert.equal(h.qualifications.length,0);
+});
+test('an orphaned content script (extension updated or reloaded) restores native and stops painting',async()=>{
+  for(const trigger of ['mutation','retry','navigation']) {
+    const h=harness({initial:'dark',retry:true});await flush();
+    assert.equal(h.root.getAttribute('data-cg-palette'),'graphite-v3');assert.ok(h.paint.attrs.size>0);
+    delete h.environment.chrome.runtime.id;const before=h.qualifications.length;
+    if(trigger==='mutation')h.mutate([]);else if(trigger==='retry')h.runTimers();else h.nav.currententrychange();
+    await flush();h.runTimers();h.runFrames();await flush();
+    assert.equal(h.qualifications.length,before,trigger);assert.equal(h.root.attrs.size,0,trigger);assert.equal(h.paint.attrs.size,0,trigger);
+    assert.equal(h.environment.CogGraphiteController,undefined,trigger);
+  }
 });
 test('an in-flight status reply reports native after its controller is destroyed',async()=>{
   const h=harness({initial:'dark'});await flush();h.deferNext();const reply=h.status();h.environment.CogGraphiteController.destroy();h.complete('dark');
@@ -94,6 +107,28 @@ test('missing Navigation API and marker collisions fail native',async()=>{
   const j=harness({defer:true});j.paint.setAttribute('data-cg-slot','someone-else');j.complete('dark');await flush();
   assert.equal(j.root.attrs.size,0);assert.equal(j.paint.getAttribute('data-cg-slot'),'someone-else');
 });
+test('an unsupported or failed route drops the startup canvas once the app is mounted',async()=>{
+  const session={active(){return true;},location:{origin:'https://trial.cognigy.ai',pathname:'/project/P/A/functions/1'},siteId:'trial',rev:1};
+  for(const outcome of ['unsupported','throws']) {
+    const h=harness({initial:'dark',session,appContainer:{}});
+    h.environment.CogGraphiteAdapters.qualify=()=>{if(outcome==='throws')throw new Error('collision');return {applied:false};};
+    await flush();
+    assert.equal(h.root.hasAttribute('data-cg-startup'),false,outcome);assert.equal((await h.status()).status,'unsupported');
+  }
+  // Still mounting, or a supported route still loading: keep the canvas so the page does not flash light.
+  const m=harness({initial:'dark',session,appContainer:null});
+  m.environment.CogGraphiteAdapters.qualify=()=>({applied:false});await flush();
+  assert.equal(m.root.getAttribute('data-cg-startup'),'dark');
+  const l=harness({initial:'dark',session,appContainer:{}});
+  l.environment.CogGraphiteAdapters.qualify=()=>({applied:false,partial:true,failedFamilies:[],retryFamilies:[]});await flush();
+  assert.equal(l.root.getAttribute('data-cg-startup'),'dark');
+  // Bare /admincenter only redirects to /admincenter/dashboard: keep the canvas through the redirect.
+  for(const pathname of ['/admincenter','/admincenter/']) {
+    const a=harness({initial:'dark',session:{...session,location:{origin:session.location.origin,pathname}},appContainer:{}});
+    a.environment.CogGraphiteAdapters.qualify=()=>({applied:false});await flush();
+    assert.equal(a.root.getAttribute('data-cg-startup'),'dark',pathname);
+  }
+});
 test('navigation retains the outgoing theme until commit and reports actual mode',async()=>{
   const h=harness({initial:'dark'});await flush();h.nav.navigate();assert.equal(h.root.getAttribute('data-cg-palette'),'graphite-v3');
   h.nav.navigatesuccess();await flush();const status=await h.status(42);
@@ -104,6 +139,16 @@ test('ordinary pageshow preserves startup paint; restored documents still refres
   h.events.pageshow({persisted:false});assert.equal(h.root.getAttribute('data-cg-palette'),'graphite-v3');await flush();
   assert.equal(h.qualifications.length,count);
   h.events.pagehide();h.stored('native');h.events.pageshow({persisted:true});await flush();assert.equal(h.root.attrs.size,0);
+});
+test('a BFCache pagehide keeps paint so Back restores dark, then requalifies or clears',async()=>{
+  const h=harness({initial:'dark'});await flush();h.root.setAttribute('data-cg-startup','dark');
+  h.events.pagehide({persisted:true});
+  assert.equal(h.root.getAttribute('data-cg-palette'),'graphite-v3');assert.equal(h.root.getAttribute('data-cg-startup'),'dark');assert.ok(h.paint.attrs.size>0);
+  const count=h.qualifications.length;h.events.pageshow({persisted:true});
+  assert.equal(h.root.getAttribute('data-cg-palette'),'graphite-v3');assert.ok(h.paint.attrs.size>0);
+  await flush();assert.ok(h.qualifications.length>count);assert.equal(h.root.getAttribute('data-cg-palette'),'graphite-v3');
+  h.events.pagehide({persisted:true});h.stored('native');h.events.pageshow({persisted:true});await flush();
+  assert.equal(h.root.hasAttribute('data-cg-palette'),false);assert.equal(h.paint.attrs.size,0);
 });
 test('partial qualification retains activation but clears it if no owner survives',async()=>{
   const h=harness({initial:'dark'});await flush();
@@ -144,6 +189,20 @@ test('only affected paint families requalify; transforms and excluded trees are 
   const toggle={nodeType:1,closest(selector){return selector==='#interactionPanel'?this:null;}};
   h.mutate([{type:'attributes',attributeName:'class',target:toggle}]);await flush();assert.deepEqual(h.qualifications.at(-1),['chat']);
 });
+test('mutation bursts stop scanning families already dirty and stop after an app identity change',async()=>{
+  const h=harness({initial:'dark'});await flush();
+  let scans=0;
+  const node={nodeType:1,matches(s){if(s==='#flowChartEditorTabContent')scans++;return s==='#flowChartEditorTabContent';},querySelector(s){if(s==='#flowChartEditorTabContent')scans++;return null;}};
+  const target={nodeType:1,closest(s){if(s==='#flowChartEditorTabContent'){scans++;return this;}return null;}};
+  const records=Array.from({length:50},()=>({type:'childList',target,addedNodes:[node],removedNodes:[node]}));
+  h.mutate(records);await flush();assert.deepEqual(h.qualifications.at(-1),['chart']);
+  assert.equal(scans,1,'chart owner scanned once per burst');
+  const app={nodeType:1,matches(s){return s==='#app-container';},querySelector(){return null;},contains(){return false;}};
+  const poisoned={nodeType:1,closest(s){if(s.includes('.monaco-editor'))return null;throw new Error('scanned after identity change');}};
+  const count=h.qualifications.length;
+  h.mutate([{type:'childList',target:{nodeType:1,closest(){return null;}},addedNodes:[app],removedNodes:[]},{type:'attributes',attributeName:'class',target:poisoned}]);await flush();
+  assert.equal(h.qualifications.length,count+1);assert.equal(h.qualifications.at(-1),null);
+});
 test('agent hooks, alpha changes and slider interaction invalidate only relevant families',async()=>{
   const h=harness({initial:'dark'});await flush();
   const filter=h.observations[0].attributeFilter;
@@ -181,6 +240,11 @@ test('resource header linkage and Snapshot hover invalidate dependent paint only
   const row={nodeType:1,closest(selector){return selector==='main#mainContent [role="row"]'?this:null;}};
   h.events.pointerover({target:row});await flush();assert.deepEqual(h.qualifications.at(-1),['list','menu']);
   h.events.pointerout({target:row});await flush();assert.deepEqual(h.qualifications.at(-1),['list','menu']);
+  const cell={nodeType:1,closest(selector){return selector==='main#mainContent [role="row"]'?row:null;}};
+  let before=h.qualifications.length;
+  for(let i=0;i<5;i++){h.events.pointerout({target:cell,relatedTarget:row});await flush();h.events.pointerover({target:row,relatedTarget:cell});await flush();}
+  assert.equal(h.qualifications.length,before,'crossings inside one row must not requalify');
+  h.events.pointerout({target:cell,relatedTarget:null});await flush();assert.equal(h.qualifications.length,before+1);
   h.environment.location.pathname='/project/a/b/endpoints';const count=h.qualifications.length;h.events.pointerover({target:row});await flush();assert.equal(h.qualifications.length,count);
 });
 test('Settings anonymous main, portals and sliders retain scoped ownership',async()=>{
@@ -188,6 +252,7 @@ test('Settings anonymous main, portals and sliders retain scoped ownership',asyn
   const setting={nodeType:1,closest(selector){return selector.includes('AgentSettingsHeader')?this:null;}};
   h.mutate([{type:'attributes',attributeName:'class',target:setting}]);await flush();assert.deepEqual(h.qualifications.at(-1),['settings']);
   h.events.pointerover({target:setting});await flush();assert.deepEqual(h.qualifications.at(-1),['settings']);
+  const settingCount=h.qualifications.length;h.events.pointerover({target:setting,relatedTarget:setting});await flush();assert.equal(h.qualifications.length,settingCount);
   h.events.focusout({target:setting});await flush();assert.deepEqual(h.qualifications.at(-1),['settings']);
   const option={nodeType:1,closest(selector){return selector.includes('.MuiAutocomplete-popper')?this:null;}};
   h.mutate([{type:'attributes',attributeName:'aria-owns',target:option}]);await flush();assert.deepEqual(h.qualifications.at(-1),['settings','agents','inspector']);
@@ -309,6 +374,13 @@ test('manifest is confined to the exact AI building host',()=>{
   assert.deepEqual(manifest.content_scripts[0].matches,Object.keys(core.sites).map(o=>o+'/*'));
   assert.equal(manifest.content_scripts[0].all_frames,false);
   assert.equal(manifest.background.service_worker,'worker.js');assert.deepEqual(manifest.content_scripts[0].js,['sites.js','bootstrap.js']);assert.deepEqual(manifest.host_permissions,['https://trial.cognigy.ai/*']);
+  // startup.css is declared statically only to fix @layer order; every rule must stay inert without data-cg-startup.
+  assert.deepEqual(manifest.content_scripts[0].css,['startup.css']);
+  const startupCss=fs.readFileSync(path.join(base,'startup.css'),'utf8').replace(/\/\*[\s\S]*?\*\//g,'');
+  assert.match(startupCss,/^\s*@layer cg-dark;/);
+  const selectors=startupCss.replace(/@layer cg-dark;/,'').replace(/@media[^{]*\{/g,'').split('{').slice(0,-1).map(x=>x.split('}').pop()).join(',').split(/,(?![^(]*\))/).map(x=>x.trim()).filter(Boolean);
+  assert.ok(selectors.length>0);
+  for(const sel of selectors)assert.match(sel,/^html\[data-cg-startup="(dark|system)"\]/,sel);
 });
 test('theme CSS cannot change geometry or use unscoped paint',()=>{
   const allowed=new Set(['color','background-color','background-image','box-shadow','border-top-color','border-right-color','border-bottom-color','border-left-color','outline-color','text-decoration-color','caret-color','fill','stroke']);
@@ -366,5 +438,31 @@ test('AI Assist panel mutations requalify chat on workspace routes',async()=>{
     h.environment.location.pathname=pathname;
     h.mutate([{type:'childList',target:panel,addedNodes:[],removedNodes:[]}]);await flush();h.runFrames();await flush();
     assert.deepEqual(h.qualifications.at(-1),['chat']);
+  }
+});
+test('text-only edits inside an inked leaf do not requalify its family',async()=>{
+  const owner='[data-platform-agent-root],[data-scope="platform-agent-microfrontend"][role="dialog"]';
+  const leaf=new Element();Object.assign(leaf,{nodeType:1,matches(){return false;},querySelector(){return null;},closest(s){return s===owner?this:null;}});
+  const token={nodeType:3,length:5,parentElement:leaf};leaf.childNodes=[token];
+  const h=harness({initial:'dark',ink:leaf});await flush();h.environment.location.pathname='/projects';
+  const run=async records=>{const before=h.qualifications.length;h.mutate(records);await flush();h.runFrames();await flush();return h.qualifications.length-before;};
+  assert.equal(await run([{type:'characterData',target:token}]),0);
+  assert.equal(await run([{type:'childList',target:leaf,addedNodes:[token],removedNodes:[{nodeType:3,length:3}]}]),0);
+  // Emptying the text, or adding an element, still requalifies.
+  assert.equal(await run([{type:'characterData',target:{nodeType:3,length:0,parentElement:leaf}}]),1);
+  assert.equal(await run([{type:'childList',target:leaf,addedNodes:[{nodeType:1,matches(){return false;},querySelector(){return null;}}],removedNodes:[]}]),1);
+  // An unmarked parent still requalifies on text changes.
+  const plain={nodeType:1,matches(){return false;},querySelector(){return null;},closest:leaf.closest};
+  assert.equal(await run([{type:'characterData',target:{nodeType:3,length:5,parentElement:plain}}]),1);
+  assert.deepEqual(h.qualifications.at(-1),['chat']);
+});
+test('mutations inside sheet and drawer portals schedule the global family',async()=>{
+  const h=harness({initial:'dark'});await flush();h.environment.location.pathname='/projects';
+  for(const slot of ['sheet-content','drawer-content']) {
+    const sel=`[data-slot="${slot}"]`;
+    const target={nodeType:1,matches(){return false;},querySelector(){return null;},closest(s){return s.includes(sel)?this:null;}};
+    const before=h.qualifications.length;
+    h.mutate([{type:'childList',target,addedNodes:[],removedNodes:[]}]);await flush();h.runFrames();await flush();
+    assert.equal(h.qualifications.length-before,1,slot);assert.deepEqual(h.qualifications.at(-1),['global']);
   }
 });

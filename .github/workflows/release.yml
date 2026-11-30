@@ -68,15 +68,30 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Read manifest version
+      # Chooses the release tag and always checks it against the manifest.
+      # On a manual run ref_name is the branch, so it is never used as a tag.
+      # Inputs come through env so they are never interpolated into the script.
+      - name: Read manifest version and choose tag
         id: version
+        env:
+          INPUT_TAG: ${{ github.event.inputs.tag }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
         run: |
           VERSION=$(node -p "require('./extension/manifest.json').version")
-          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
           echo "Detected extension version: ${VERSION}"
-          if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref_name }}" != "v${VERSION}" ]; then
-            echo "::error::Tag ${{ github.ref_name }} does not match manifest version v${VERSION}"; exit 1
+          if [ -n "$INPUT_TAG" ]; then
+            TAG="$INPUT_TAG"
+          elif [ "$REF_TYPE" = "tag" ]; then
+            TAG="$REF_NAME"
+          else
+            TAG="v${VERSION}"
           fi
+          if [ "$TAG" != "v${VERSION}" ]; then
+            echo "::error::Tag ${TAG} does not match manifest version v${VERSION}"; exit 1
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
 
       - name: Package extension candidate
         id: package
@@ -95,23 +110,11 @@ jobs:
             releases/release/receipt.json
           retention-days: 30
 
-      - name: Determine tag name
-        id: tag
-        run: |
-          if [ -n "${{ github.event.inputs.tag }}" ]; then
-            TAG="${{ github.event.inputs.tag }}"
-          elif [ -n "${{ github.ref_name }}" ]; then
-            TAG="${{ github.ref_name }}"
-          else
-            TAG="v${{ steps.version.outputs.version }}"
-          fi
-          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
-
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ steps.tag.outputs.tag }}
-          name: Cognigy Dark Mode ${{ steps.tag.outputs.tag }}
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: Cognigy Dark Mode ${{ steps.version.outputs.tag }}
           files: |
             releases/release/*.zip
             releases/release/receipt.json

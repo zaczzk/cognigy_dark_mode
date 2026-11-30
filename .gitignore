@@ -21,6 +21,7 @@
 /tests/*
 !/tests/extension.test.cjs
 !/tests/site-manager.test.cjs
+!/tests/release.test.cjs
 !/tests/browser/
 /tests/browser/*
 !/tests/browser/build.cjs

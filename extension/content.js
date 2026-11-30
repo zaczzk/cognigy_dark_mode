@@ -89,6 +89,9 @@ globalThis.CogGraphiteStart=() => {
     }
   }
   function resolve(only=null,isSettledRetry=false) {
+    // An extension update or reload orphans this world: its storage and message
+    // listeners go dead, so nothing could switch it off. Restore native and stop.
+    if(!chrome.runtime?.id){globalThis.CogGraphiteController?.destroy();return;}
     if(destroyed||session&&!session.active()){cancelRetries();clear();return;}
     if(loc.origin==='https://trial.cognigy.ai') {
       const current=new Set(document.querySelectorAll?.('#app-container')||[]);
@@ -149,7 +152,11 @@ globalThis.CogGraphiteStart=() => {
         },250);
       }
       const hasPaint=[...marked.values()].some(attrs=>[...attrs.values()].some(entry=>entry.family!=='palette'));
-      if (!result.applied && !hasPaint) { clear(); state.status='unsupported'; return; }
+      // A route qualify rejects before planning (no failedFamilies) stays fully
+      // native: drop the startup canvas once the app has mounted. A supported
+      // route that is still loading keeps it. resolve() restores it on the next route.
+      // Bare /admincenter only redirects client-side to /admincenter/dashboard: keep the canvas through it.
+      if (!result.applied && !hasPaint) { clear(); if(session&&!result.failedFamilies&&!/^\/admincenter\/?$/.test(loc.pathname||'')&&document.querySelector?.('#app-container'))document.documentElement.removeAttribute('data-cg-startup'); state.status='unsupported'; return; }
       own(document.documentElement, 'data-cg-palette', 'graphite-v3');
       if(contrast==='more')own(document.documentElement,'data-cg-contrast','more');else disown(document.documentElement,'data-cg-contrast');
       own(document.documentElement, 'data-cg-build', build.candidateId);
@@ -165,7 +172,7 @@ globalThis.CogGraphiteStart=() => {
       else paintedInsights=null;
       verifySite();
     } catch {
-      cancelRetries();clear();releaseTransitions(true); state = {appliedMode:'native',status:'unsupported'};
+      cancelRetries();clear();releaseTransitions(true); if(session)document.documentElement.removeAttribute('data-cg-startup'); state = {appliedMode:'native',status:'unsupported'};
     }
   }
   function schedule(families=null) {
@@ -188,11 +195,12 @@ globalThis.CogGraphiteStart=() => {
     if(!wasReady||mode!==previousMode||contrast!==previousContrast)resolve();
   }
   const excluded='.monaco-editor,[data-1password-root],[data-codex-overlay],iframe,video';
-  const owners=[['c26-page','main,[data-scope="c26-foundation"],[data-radix-popper-content-wrapper]'],['shell','.SIDEBAR_WRAPPER,[data-scope="sidebar-microfrontend"],[data-scope="global-toolbar-microfrontend"],#main-content-toolbar-root'],['banner','[role="banner"]'],['dashboard','div:has(> [role="banner"][data-test="AgentDashboardHeader"]),.MuiPopover-root'],['settings','div:has(> [role="banner"][data-test="AgentSettingsHeader"]),.MuiAutocomplete-popper,.MuiPopover-root'],['list','main#mainContent,div#mainContent'],['agents','main#mainContent[data-test="aiAgentMainContent"],div:has(> [role="banner"][data-test="AI-Agent-Edit"]),.MuiAutocomplete-popper,.MuiTooltip-popper'],['menu','.MuiPopover-root'],['chart','#flowChartEditorTabContent'],['inspector','#editSidebarWrapper,.MuiAutocomplete-popper,body > div[role="dialog"][x-placement]'],['chat','#interactionPanel'],['chat','[data-scope="interaction-panel-microfrontend"][data-testid="interaction-panel-floating-root"]'],['chat','[data-platform-agent-root],[data-scope="platform-agent-microfrontend"][role="dialog"]'],['global','[data-radix-popper-content-wrapper],[data-base-ui-portal],[data-slot="select-content"],[data-slot="combobox-content"],[data-slot$="dialog-content"],[data-slot="toast-viewport"],#complementaryApplicationMenu,.MuiPopover-root,.MuiDialog-root:has(#hiddenDialogTitle):has(#dialogText)']];
+  const owners=[['c26-page','main,[data-scope="c26-foundation"],[data-radix-popper-content-wrapper]'],['shell','.SIDEBAR_WRAPPER,[data-scope="sidebar-microfrontend"],[data-scope="global-toolbar-microfrontend"],#main-content-toolbar-root'],['banner','[role="banner"]'],['dashboard','div:has(> [role="banner"][data-test="AgentDashboardHeader"]),.MuiPopover-root'],['settings','div:has(> [role="banner"][data-test="AgentSettingsHeader"]),.MuiAutocomplete-popper,.MuiPopover-root'],['list','main#mainContent,div#mainContent'],['agents','main#mainContent[data-test="aiAgentMainContent"],div:has(> [role="banner"][data-test="AI-Agent-Edit"]),.MuiAutocomplete-popper,.MuiTooltip-popper'],['menu','.MuiPopover-root'],['chart','#flowChartEditorTabContent'],['inspector','#editSidebarWrapper,.MuiAutocomplete-popper,body > div[role="dialog"][x-placement]'],['chat','#interactionPanel'],['chat','[data-scope="interaction-panel-microfrontend"][data-testid="interaction-panel-floating-root"]'],['chat','[data-platform-agent-root],[data-scope="platform-agent-microfrontend"][role="dialog"]'],['global','[data-radix-popper-content-wrapper],[data-base-ui-portal],[data-slot="select-content"],[data-slot="combobox-content"],[data-slot$="dialog-content"],[data-slot="sheet-content"],[data-slot="drawer-content"],[data-slot="toast-viewport"],#complementaryApplicationMenu,.MuiPopover-root,.MuiDialog-root:has(#hiddenDialogTitle):has(#dialogText)']];
   owners.push(['utility','[data-cg-owner="utility"],[data-test="AI-Agent-Wizard"],.MuiDialog-root,div:has(> div > [data-test="GoalDetailsHeader"]),[data-test="AgentLogsHeader"],[data-test="IntentTrainerHeader"],[data-test="AgentExtensionsHeader"],[data-test="AgentPackagesHeader"],[data-test="SimulationEditorHeader"],#flowNLUEditorTabContent,#flowSettingsTabContent,[data-test="AgentKnowledgeSourcesHeader"],[data-test="EndpointEditorHeader"],#editSidebarWrapper,aside[aria-labelledby="compactListHeader"],.MuiPopover-root,#mainContent,.MuiAutocomplete-popper']);
   const paintStyle=style=>String(style||'').split(';').filter(x=>/^\s*(background(?:-color|-image)?|color|border(?:-(?:top|right|bottom|left))?(?:-color)?|box-shadow|fill|stroke|opacity)\s*:/.test(x)).join(';');
   owners.push(['project-index','[data-cg-owner="project-index"],[data-scope="sidebar-microfrontend"],[data-scope="global-toolbar-microfrontend"],[data-scope="project-overview-microfrontend"],[data-test="AgentCreationWizard"],#indexDashboardAgentListheader,[data-test="AgentListHeader"],[role="navigation"][aria-labelledby="indexDashboardAgentListheader"],#mainContent,.MuiPopover-root'],['admin','aside[aria-labelledby="compactListHeader"],[data-cg-owner="admin"],nav[role="navigation"],[data-test="UserHeader"],#editSidebarWrapper,#adminCenterHeader,#opsCenterHeader,#mainContent,[role="banner"],section[role="tabpanel"],.MuiDialog-root,.MuiPopover-root,.MuiAutocomplete-popper,.MuiTooltip-popper'],['insights','[data-cg-owner="insights"],#insightsMainContent,#insightsMainRegionHeading,nav[aria-label="Insights"],.MuiPopover-root,.MuiAutocomplete-popper']);
   const observer = new MutationObserver(records => {
+    if(!chrome.runtime?.id){globalThis.CogGraphiteController?.destroy();return;}
     // Original has no qualification work. A later preference change qualifies
     // the complete current DOM, so no mutations need to be collected meanwhile.
     if(destroyed||suspended||!ready||forcedMedia.matches||!core.requestedDark(mode,darkMedia.matches))return;
@@ -202,6 +210,9 @@ globalThis.CogGraphiteStart=() => {
     for(const r of records) {
       const target=r.target.nodeType===1?r.target:r.target.parentElement;
       if(!target||target.closest(excluded))continue;
+      // Text-only edits (streamed chat, Slate typing, relative times) inside a leaf that already owns
+      // ink cannot change coverage. Uses node type and length only, never text contents.
+      if(marked.get(target)?.has('data-cg-text')&&(r.type==='characterData'?r.target.length>0:r.type==='childList'&&[...r.addedNodes,...r.removedNodes].every(n=>n.nodeType===3)&&[...target.childNodes].some(n=>n.nodeType===3&&n.length>0)))continue;
       if(/\/connections\/?$/.test(loc.pathname)&&(target.closest('.MuiDialog-root:has([aria-labelledby="connectionEditorDialogTitle"])')||(r.type==='childList'&&[...r.addedNodes,...r.removedNodes].some(node=>node.nodeType===1&&node.querySelector?.('[aria-labelledby="connectionEditorDialogTitle"]')))))dirty.add('list');
       if(r.type==='attributes'&&r.attributeName==='id'&&(r.oldValue==='app-container'||target.getAttribute?.('id')==='app-container'||appRoots.has(target)))identityChanged=true;
       if(r.type==='childList'&&[...r.addedNodes,...r.removedNodes].some(touchesApp))identityChanged=true;
@@ -210,7 +221,11 @@ globalThis.CogGraphiteStart=() => {
         !(!target.childElementCount&&target.matches('section > div')&&target.closest('main > div > div:has(#AuditEventViewerDropdownBtn)')))continue;
       // Preserve ownership when a root loses the id/class that identified it.
       if(r.type==='attributes')for(const {family} of marked.get(target)?.values()||[])if(family!=='palette')dirty.add(family);
+      // App identity forces a full pass, so later records cannot narrow it.
+      if(identityChanged)break;
       for(const [family,selector] of owners) {
+        // dirty only grows: a family already scheduled needs no further ancestor or subtree scans.
+        if(dirty.has(family))continue;
         if(family==='project-index'&&!/^\/projects\/?$/.test(loc.pathname))continue;
         if(family==='admin'&&!/^\/admincenter\//.test(loc.pathname))continue;
         if(family==='insights'&&!/^\/insights\//.test(loc.pathname))continue;
@@ -218,8 +233,8 @@ globalThis.CogGraphiteStart=() => {
         if(family==='utility'&&!/^\/project\/[^/]+\/[^/]+\/(logs|trainer|extensions|packaging|simulator|knowledge(?:\/[^/]+)?|endpoint\/[^/]+|goal\/new|ai-agents\/new|flow\/[^/]+\/(?:nlu|settings))(?:\/|$)/.test(loc.pathname))continue;
         if(family==='settings'&&!/^\/project\/[^/]+\/[^/]+\/settings\/?$/.test(loc.pathname))continue;
         if(target.closest(selector))dirty.add(family);
-        if(r.type==='childList')for(const node of [...r.addedNodes,...r.removedNodes]) {
-          if(node.nodeType===1 && (node.matches(selector)||node.querySelector(selector)))dirty.add(family);
+        else if(r.type==='childList')for(const node of [...r.addedNodes,...r.removedNodes]) {
+          if(node.nodeType===1 && (node.matches(selector)||node.querySelector(selector))){dirty.add(family);break;}
         }
       }
     }
@@ -230,9 +245,11 @@ globalThis.CogGraphiteStart=() => {
   // Native slider/Snapshot shadows and dashboard resource focus ink can change
   // without mutating DOM. Requalify only their observed owners.
   for(const type of ['pointerover','pointerout','focusin','focusout'])on(globalThis,type,event=>{
-    if(event.target?.closest?.('div#mainContent .MuiSlider-thumb')&&event.target.closest('div#mainContent')?.querySelector('#AIAgent-Tab-persona'))schedule(new Set(['agents']));
-    if(event.target?.closest?.('div:has(> [role="banner"][data-test="AgentSettingsHeader"]) .MuiSlider-thumb,div:has(> [role="banner"][data-test="AgentSettingsHeader"]) button[type="button"]:not(.MuiButtonBase-root)'))schedule(new Set(['settings']));
-    if(/\/snapshots\/?$/.test(loc.pathname)&&event.target?.closest?.('main#mainContent [role="row"]'))schedule(new Set(['list','menu']));
+    // Pointer crossings between children of one owner change no :hover state on it.
+    const entered=selector=>{const owner=event.target?.closest?.(selector);return owner&&!(type.startsWith('pointer')&&event.relatedTarget?.closest?.(selector)===owner)?owner:null;};
+    if(entered('div#mainContent .MuiSlider-thumb')&&event.target.closest('div#mainContent')?.querySelector('#AIAgent-Tab-persona'))schedule(new Set(['agents']));
+    if(entered('div:has(> [role="banner"][data-test="AgentSettingsHeader"]) .MuiSlider-thumb,div:has(> [role="banner"][data-test="AgentSettingsHeader"]) button[type="button"]:not(.MuiButtonBase-root)'))schedule(new Set(['settings']));
+    if(/\/snapshots\/?$/.test(loc.pathname)&&entered('main#mainContent [role="row"]'))schedule(new Set(['list','menu']));
     if((type==='focusin'||type==='focusout')&&/^\/project\/[^/]+\/[^/]+\/?$/.test(loc.pathname)&&event.target?.closest?.('div#mainContent[role="main"] ul[aria-labelledby="dashboardGetStartedWidgetHeading"] > li > a.MuiLink-root'))schedule(new Set(['dashboard']));
   });
   on(globalThis,'change',event=>{
@@ -272,12 +289,15 @@ globalThis.CogGraphiteStart=() => {
       const pending=new Set(settledRetries.keys());cancelRetries();schedule(pending);
     }
   });
-  on(globalThis,'pagehide',()=>{suspended=true;ready=false;generation++;cancelRetries();observer.disconnect();clear();releaseTransitions(true);});
+  // A BFCache-bound page keeps its paint (frozen, so nothing repaints) so Back
+  // and Forward restore dark instead of native white; only live work stops.
+  on(globalThis,'pagehide',event=>{suspended=true;generation++;cancelRetries();observer.disconnect();if(event?.persisted)return;ready=false;clear();releaseTransitions(true);});
   on(globalThis,'pageshow',event=>{
     // document_start already initialized an ordinary load. Only a restored
     // document needs another preference read; avoid a second native-paint gap.
     if(!suspended&&!event?.persisted)return;
-    suspended=false;ready=false;clear();observe();refresh();
+    // A kept paint is requalified now and re-resolved if the preference changed.
+    suspended=false;if(!ready)clear();observe();refresh();if(ready)schedule();
   });
   if(window.navigation) {
     // The outgoing DOM still belongs to the outgoing route. Keep its qualified
