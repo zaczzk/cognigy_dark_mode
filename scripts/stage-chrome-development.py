@@ -24,7 +24,7 @@ digest = lambda data: hashlib.sha256(data).hexdigest()
 snapshot = {}
 for entry in receipt['files']:
     name = entry['path']
-    if Path(name).name != name or not re.fullmatch(r'[a-zA-Z0-9_.-]+', name):
+    if not re.fullmatch(r'(?:(?:icons|fonts)/)?[a-zA-Z0-9_.-]+', name) or name.split('/')[-1] in ('.', '..'):
         raise SystemExit('Unexpected release filename')
     data = (release / 'extension' / name).read_bytes()
     if digest(data) != entry['sha256']:
@@ -37,7 +37,8 @@ if target.exists():
     if not state_path.exists():
         raise SystemExit('Existing unmanaged development folder; refusing overwrite')
     previous = json.loads(state_path.read_text(encoding='utf-8'))
-    if set(p.name for p in target.iterdir()) != set(previous['sha256']):
+    present = {p.relative_to(target).as_posix() for p in target.rglob('*') if not p.is_dir()}
+    if present != set(previous['sha256']):
         raise SystemExit('Development folder contains unexpected or missing files')
     for name, expected in previous['sha256'].items():
         p = target / name
@@ -48,6 +49,7 @@ if target.exists():
 target.mkdir(parents=True, exist_ok=True)
 for name, data in snapshot.items():
     temporary = target / (name + '.staging')
+    temporary.parent.mkdir(parents=True, exist_ok=True)
     with temporary.open('xb') as f:
         f.write(data)
     os.replace(temporary, target / name)
