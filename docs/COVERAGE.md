@@ -30,7 +30,9 @@ Verified on 2026-11-30, against development builds loaded unpacked in a signed-i
 
 **Intentionally native:** Admin voice and telephony pages outside the voice admin route, Monaco editor content, and images, avatars and other media.
 
-**Not covered:** the Knowledge store wizard beyond its first screen (needs an embedding model), endpoint creation past the type chooser, later AI onboarding steps, the Build Mode dropdown, the AI Assist panel with real history, Ops Center sub-tabs, and endpoint detail tabs.
+**Live re-scan, 2026-11-30 (later):** every project module route, `/projects`, the flow editor stage with category tints, the New Flow panel, the New endpoint type chooser, Extensions, the AI Assist panel with real chat history and its history list, and Admin Center dashboard, users, audit events, global LLMs and the Ops Center overview were scanned for light surfaces and `data-cg-refused` in a signed-in Chrome. The fixes from that pass (flow-chart category tints, top bar and layout holder, AI Assist frame and toggle, Extensions version badges, Projects home badges and skeletons, Admin disabled headings, startup holder) were re-checked live after reload. Brand logo mats in the endpoint chooser stay native by design.
+
+**Not covered:** the Knowledge store wizard beyond its first screen (needs an embedding model), endpoint creation past the type chooser, later AI onboarding steps, the Build Mode dropdown (not shown in the trial project), Ops Center Alerts, Errors, Voice, Endpoints, Flows and Handover tabs (locked behind an upgrade in the trial), and a live Original-mode sweep (the popup cannot be driven from the test tools; restore is covered by contracts).
 
 **Remaining gaps:** populated card galleries other than flows and tables, and any screen not listed here. "Dark · some areas kept original" is still the expected popup label on project and workspace routes.
 
