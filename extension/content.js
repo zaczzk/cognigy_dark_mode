@@ -245,9 +245,11 @@ globalThis.CogGraphiteStart=() => {
   // Native slider/Snapshot shadows and dashboard resource focus ink can change
   // without mutating DOM. Requalify only their observed owners.
   for(const type of ['pointerover','pointerout','focusin','focusout'])on(globalThis,type,event=>{
-    if(event.target?.closest?.('div#mainContent .MuiSlider-thumb')&&event.target.closest('div#mainContent')?.querySelector('#AIAgent-Tab-persona'))schedule(new Set(['agents']));
-    if(event.target?.closest?.('div:has(> [role="banner"][data-test="AgentSettingsHeader"]) .MuiSlider-thumb,div:has(> [role="banner"][data-test="AgentSettingsHeader"]) button[type="button"]:not(.MuiButtonBase-root)'))schedule(new Set(['settings']));
-    if(/\/snapshots\/?$/.test(loc.pathname)&&event.target?.closest?.('main#mainContent [role="row"]'))schedule(new Set(['list','menu']));
+    // Pointer crossings between children of one owner change no :hover state on it.
+    const entered=selector=>{const owner=event.target?.closest?.(selector);return owner&&!(type.startsWith('pointer')&&event.relatedTarget?.closest?.(selector)===owner)?owner:null;};
+    if(entered('div#mainContent .MuiSlider-thumb')&&event.target.closest('div#mainContent')?.querySelector('#AIAgent-Tab-persona'))schedule(new Set(['agents']));
+    if(entered('div:has(> [role="banner"][data-test="AgentSettingsHeader"]) .MuiSlider-thumb,div:has(> [role="banner"][data-test="AgentSettingsHeader"]) button[type="button"]:not(.MuiButtonBase-root)'))schedule(new Set(['settings']));
+    if(/\/snapshots\/?$/.test(loc.pathname)&&entered('main#mainContent [role="row"]'))schedule(new Set(['list','menu']));
     if((type==='focusin'||type==='focusout')&&/^\/project\/[^/]+\/[^/]+\/?$/.test(loc.pathname)&&event.target?.closest?.('div#mainContent[role="main"] ul[aria-labelledby="dashboardGetStartedWidgetHeading"] > li > a.MuiLink-root'))schedule(new Set(['dashboard']));
   });
   on(globalThis,'change',event=>{

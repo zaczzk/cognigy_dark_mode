@@ -240,6 +240,11 @@ test('resource header linkage and Snapshot hover invalidate dependent paint only
   const row={nodeType:1,closest(selector){return selector==='main#mainContent [role="row"]'?this:null;}};
   h.events.pointerover({target:row});await flush();assert.deepEqual(h.qualifications.at(-1),['list','menu']);
   h.events.pointerout({target:row});await flush();assert.deepEqual(h.qualifications.at(-1),['list','menu']);
+  const cell={nodeType:1,closest(selector){return selector==='main#mainContent [role="row"]'?row:null;}};
+  let before=h.qualifications.length;
+  for(let i=0;i<5;i++){h.events.pointerout({target:cell,relatedTarget:row});await flush();h.events.pointerover({target:row,relatedTarget:cell});await flush();}
+  assert.equal(h.qualifications.length,before,'crossings inside one row must not requalify');
+  h.events.pointerout({target:cell,relatedTarget:null});await flush();assert.equal(h.qualifications.length,before+1);
   h.environment.location.pathname='/project/a/b/endpoints';const count=h.qualifications.length;h.events.pointerover({target:row});await flush();assert.equal(h.qualifications.length,count);
 });
 test('Settings anonymous main, portals and sliders retain scoped ownership',async()=>{
@@ -247,6 +252,7 @@ test('Settings anonymous main, portals and sliders retain scoped ownership',asyn
   const setting={nodeType:1,closest(selector){return selector.includes('AgentSettingsHeader')?this:null;}};
   h.mutate([{type:'attributes',attributeName:'class',target:setting}]);await flush();assert.deepEqual(h.qualifications.at(-1),['settings']);
   h.events.pointerover({target:setting});await flush();assert.deepEqual(h.qualifications.at(-1),['settings']);
+  const settingCount=h.qualifications.length;h.events.pointerover({target:setting,relatedTarget:setting});await flush();assert.equal(h.qualifications.length,settingCount);
   h.events.focusout({target:setting});await flush();assert.deepEqual(h.qualifications.at(-1),['settings']);
   const option={nodeType:1,closest(selector){return selector.includes('.MuiAutocomplete-popper')?this:null;}};
   h.mutate([{type:'attributes',attributeName:'aria-owns',target:option}]);await flush();assert.deepEqual(h.qualifications.at(-1),['settings','agents','inspector']);
