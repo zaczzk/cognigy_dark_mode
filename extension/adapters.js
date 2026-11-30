@@ -276,15 +276,29 @@
               label.firstElementChild.children.length===1&&label.firstElementChild.firstElementChild.matches('img,svg.MuiSvgIcon-root')&&
               (label.children.length===1||label.lastElementChild.matches('span')&&label.lastElementChild.children.length===1&&
                 label.lastElementChild.firstElementChild.matches('span')&&!label.lastElementChild.firstElementChild.children.length);
+            // Admin New LLM Provider choices: a text label led by one provider logo image.
+            const providerOption=family==='admin'&&input.id==='selectFielProvider'&&label?.matches('div')&&label.childElementCount===1&&
+              label.firstElementChild.matches('.MuiListItemIcon-root')&&label.firstElementChild.childElementCount===1&&
+              label.firstElementChild.firstElementChild.matches('div')&&label.firstElementChild.firstElementChild.childElementCount===1&&
+              label.firstElementChild.firstElementChild.firstElementChild.matches('img:not(:has(*))');
+            // Admin New LLM Model choices: a text label with one trailing span, empty or holding a small Deprecated chip.
+            const tail=family==='admin'&&input.id==='selectFieldModel'&&label?.matches('div')&&label.childElementCount===1&&label.firstElementChild.matches('span')?label.firstElementChild:null;
+            const modelChip=tail?.childElementCount===1&&tail.firstElementChild.matches('span')&&tail.firstElementChild.childElementCount===1?unique(tail.firstElementChild,':scope > .MuiChip-root.MuiChip-sizeSmall'):null;
+            const modelTail=!!tail&&(!tail.childNodes.length||!!modelChip);
             if(!option.matches('li.MuiAutocomplete-option[role="option"]')||!safe(option)||
               !['true','false'].includes(option.getAttribute('aria-selected'))||
               ![null,'true','false'].includes(option.getAttribute('data-focus'))||
-              option.childElementCount!==1||!label?.matches('div')||(label.childElementCount&&!modelOption)||!safe(label)||
+              option.childElementCount!==1||!label?.matches('div')||(label.childElementCount&&!modelOption&&!providerOption&&!modelTail)||!safe(label)||
               label.style.color!=='inherit'||paintValue(label,'color')!==paintValue(option,'color')||
               paintValue(label,'backgroundColor')!==TRANSPARENT||getComputedStyle(label).backgroundImage!=='none'||getComputedStyle(label).opacity!=='1'||
               !TEXT.includes(paintValue(option,'color'))||
               !surface(option,'agent-option',['rgb(245, 245, 246)','rgba(0, 0, 0, 0.04)'])) {rejected.add(family);continue;}
             text(option);slot(label,'agent-option-label');
+            if(modelChip) {
+              const chipLabel=unique(modelChip,':scope > .MuiChip-label.MuiChip-labelSmall');
+              if(modelChip.childElementCount===1&&chipLabel&&!chipLabel.childElementCount&&paintValue(modelChip,'backgroundColor')==='rgb(255, 215, 90)'&&getComputedStyle(modelChip).backgroundImage==='none'&&paintValue(chipLabel,'color')==='rgba(0, 0, 0, 0.87)'){slot(modelChip,'native-semantic-surface');plan(chipLabel,'data-cg-text','native-dark');}
+              else rejected.add(family);
+            }
             if(modelOption) {
               const icon=label.firstElementChild;
               text(icon,'icon');
@@ -327,7 +341,10 @@
       });
       all(root,'.MuiButton-root:not(.MuiButton-containedPrimary),button:not(.MuiButtonBase-root),div[role="button"]').forEach(e=>{
         const bg=paintValue(e,'backgroundColor');
-        if([...LIGHT,'rgb(227, 233, 248)','rgb(245, 245, 246)','rgb(240, 246, 253)'].includes(bg))surface(e,'secondary-button',[...LIGHT,'rgb(227, 233, 248)','rgb(245, 245, 246)','rgb(240, 246, 253)']);
+        // A focused plain outlined button (e.g. the autofocused Cancel in Edit Connection) is pale blue with light-blue ink.
+        const focusedPlain=bg==='rgb(236, 245, 254)'&&e.matches('button:not(.MuiButtonBase-root):focus');
+        if([...LIGHT,'rgb(227, 233, 248)','rgb(245, 245, 246)','rgb(240, 246, 253)'].includes(bg)||focusedPlain)surface(e,'secondary-button',[...LIGHT,'rgb(227, 233, 248)','rgb(245, 245, 246)','rgb(240, 246, 253)',...(focusedPlain?[bg]:[])]);
+        if(focusedPlain&&!e.childElementCount&&safe(e)&&paintValue(e,'color')==='rgb(94, 169, 253)'&&!e.style.getPropertyPriority('color'))plan(e,'data-cg-text','accent');
       });
       for(const paper of all(root,'.MuiPaper-root')) {
         if(paper.closest('.MuiAvatar-root'))continue;
@@ -357,7 +374,7 @@
       for(const field of root.querySelectorAll('.MuiInputBase-root.Mui-disabled')) {
         const input=unique(field,':scope > input:disabled.MuiInputBase-input');
         if(!input||field.closest(PROTECTED)||getComputedStyle(field).backgroundImage!=='none'||input.style.getPropertyPriority('color')||input.style.getPropertyPriority('-webkit-text-fill-color')||getComputedStyle(input).backgroundImage!=='none'||paintValue(input,'backgroundColor')!==TRANSPARENT||
-          ![...LIGHT,TRANSPARENT,'rgb(245, 245, 246)'].includes(paintValue(field,'backgroundColor')))continue;
+          ![...LIGHT,TRANSPARENT,'rgb(245, 245, 246)',...(family==='admin'?['rgb(240, 246, 253)']:[])].includes(paintValue(field,'backgroundColor')))continue;
         const neutral=[...TEXT,...SECONDARY,'rgba(0, 0, 0, 0.38)','rgba(0, 0, 0, 0.26)'];
         if(!neutral.includes(paintValue(input,'color')))continue;
         plan(field,'data-cg-slot','workspace-disabled-field');plan(input,'data-cg-text','secondary');
@@ -496,6 +513,12 @@
       }
       workspaceComponents(page);
       if(adminRoute)autocomplete(page);
+      // Dashboard chart tooltips: a white card with a date line and a count line in blue ink.
+      if(adminRoute&&/\/dashboard\/?$/.test(loc.pathname))for(const tip of all(page,'.recharts-wrapper > .recharts-tooltip-wrapper > div')) {
+        const lines=[...tip.children];
+        if(lines.length!==2||!lines.every(e=>e.matches('p.MuiTypography-root:not(:has(*))'))||!surface(tip,'overlay',['rgb(255, 255, 255)'])){rejected.add(family);continue;}
+        lines.forEach(e=>{if(safe(e)&&paintValue(e,'color')==='rgb(94, 169, 253)')plan(e,'data-cg-text','accent');else text(e);});
+      }
       if(adminRoute&&(loc.pathname.includes('/user/')||loc.pathname.includes('/resources/global-llm/'))) {
         for(const badge of all(main,'div[role="button"].disabled')) {
           if(!badge.childElementCount&&unique(badge.parentElement,'button[aria-label="Assign new role"]')&&
@@ -586,11 +609,18 @@
             (e.matches('[data-test]')||Array.from(e.childNodes).some(n=>n.nodeType===3&&n.length)))plan(e,'data-cg-text','accent');
         });
       }
-      if(adminRoute&&/\/users\/?$/.test(loc.pathname)) {
+      // Create drawers: Create new User, and New LLM / New Connection on the resource lists.
+      if(adminRoute&&/\/(?:users|resources\/global-(?:llms|connections))\/?$/.test(loc.pathname)) {
         const sidebar=unique(app,'#editSidebarWrapper[role="region"][aria-labelledby="editSidebarTitle"][data-test="EditSidebar"]');
         if(sidebar&&unique(sidebar,'h1#editSidebarTitle')&&unique(sidebar,'input#field-newName[type="text"]')) {
           boundaries.push([sidebar,family]);plan(sidebar,'data-cg-owner',family);
-          if(!surface(sidebar,'overlay'))rejected.add(family);else workspaceComponents(sidebar);
+          if(!surface(sidebar,'overlay'))rejected.add(family);else {workspaceComponents(sidebar);autocomplete(sidebar);}
+          // A disabled text Save button in the drawer's action group keeps MUI's 0.26 ink; on dark it uses muted ink.
+          for(const button of sidebar.querySelectorAll('[role="group"] > button.MuiButton-text.Mui-disabled:disabled')) {
+            const label=unique(button,':scope > span.MuiButton-label');
+            if(!label||label.childElementCount||button.closest(PROTECTED)||[button,label].some(e=>e.style.getPropertyPriority('color')||getComputedStyle(e).backgroundImage!=='none'||paintValue(e,'backgroundColor')!==TRANSPARENT||paintValue(e,'color')!=='rgba(0, 0, 0, 0.26)'))continue;
+            plan(button,'data-cg-text','muted');plan(label,'data-cg-text','muted');
+          }
         }
       }
       if(adminRoute) {
@@ -695,6 +725,8 @@
         boundaries.push([paper,family]);plan(portal,'data-cg-owner',family);
         if(!surface(paper,'overlay')){rejected.add(family);continue;}
         workspaceComponents(paper);
+        // A hovered or keyboard-active item (e.g. LLM editor Copy ID) takes the light-blue ink.
+        if(linked)all(menu,':scope > li.MuiMenuItem-root[role="menuitem"]').forEach(e=>{if(safe(e)&&paintValue(e,'color')==='rgb(94, 169, 253)'&&!e.style.getPropertyPriority('color'))plan(e,'data-cg-text','accent');});
         if(moreFilters)for(const key of ['locales','rating']) {
           const toggle=unique(paper,'[data-test="GlobalFilter-'+key+'-root"] > button.MuiToggleButton-root:is([aria-pressed="true"],[aria-pressed="false"])[data-test="GlobalFilter-'+key+'-toggle"]');
           // The same native fill is used while hovered but not selected,
