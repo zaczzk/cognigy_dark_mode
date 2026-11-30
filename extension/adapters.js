@@ -822,6 +822,14 @@
             else if(e.closest('svg'))continue;
             else if(e.matches('input,textarea')||Array.from(e.childNodes).some(n=>n.nodeType===3&&n.length))ink(e);
           }
+          // Disabled shadcn buttons stay native, but one with no surface of its own would keep dark ink on the dark page.
+          for(const b of root.querySelectorAll('button[aria-disabled="true"][data-slot]')) {
+            if(b.closest(PROTECTED)||paintValue(b,'backgroundColor')!==TRANSPARENT||getComputedStyle(b).backgroundImage!=='none')continue;
+            for(const e of [b,...b.querySelectorAll('*')]) {
+              if(e.tagName.toLowerCase()==='svg')ink(e,'icon');
+              else if(!e.closest('svg')&&Array.from(e.childNodes).some(n=>n.nodeType===3&&n.length))ink(e);
+            }
+          }
         };
         const LINES=['rgb(229, 231, 235)','rgb(209, 213, 219)'];
         // strict: supplement older-style families, touching only elements of the shared components that the
@@ -832,6 +840,8 @@
             if(strict&&(slotted.has(e)||!e.closest('[data-slot],[role="tablist"],[role="tab"],[data-scope="c26-foundation"]')))continue;
             const bg=paintValue(e,'backgroundColor'),light=[...LIGHT,'rgb(249, 250, 251)'].includes(bg);
             if(badge(e)){}
+            // Pale accent tiles that only frame an icon (empty states, avatars, step markers).
+            else if(bg==='rgb(236, 245, 254)'&&e.tagName==='DIV'&&!e.textContent.trim()&&e.querySelector('svg')&&!e.querySelector('img,canvas,video')&&paint(e,'c26-badge',[bg])){}
             else if(e.matches('[data-slot="card"]')&&light)paint(e,'panel',[...LIGHT,'rgb(249, 250, 251)']);
             else if(e.matches('[role="banner"]')&&light)paint(e,'shell',[...LIGHT,'rgb(249, 250, 251)']);
             else if(e.matches('[role="columnheader"],th')&&['rgb(243, 244, 246)','rgb(229, 231, 235)'].includes(bg))paint(e,'c26-head',[bg]);
@@ -887,7 +897,8 @@
         if(owns&&logoScope&&paint(logoScope,'shell')) {
           const bar=headerRoot.parentElement?.parentElement;
           if(bar&&getComputedStyle(bar).borderBottomColor==='rgb(229, 231, 235)')slot(bar,'c26-header-line');
-          all(logoScope,'div').forEach(e=>{if(LIGHT.includes(paintValue(e,'backgroundColor')))paint(e,'shell');});
+          all(logoScope,'div,header').forEach(e=>{if(LIGHT.includes(paintValue(e,'backgroundColor')))paint(e,'shell');});
+          all(logoScope,'[data-slot="select-trigger"]').forEach(e=>{if(LIGHT.includes(paintValue(e,'backgroundColor')))paint(e,'c26-field');});
           all(logoScope,'svg[role="img"]').forEach(mono);
           all(logoScope,'[data-slot$="badge"]').forEach(badge);
           boundaries.push([logoScope,family]);walk(logoScope);
@@ -1870,6 +1881,8 @@
           boundaries.push([chart,family]);
           applied++;
           const page=chart.closest('.chart');if(page)surface(page,'canvas',['rgb(249, 249, 254)','rgb(245, 249, 254)']);
+          // The stage behind a panned chart shows through where the chart content does not reach.
+          const stage=chart.parentElement;if(stage&&stage.id==='chartEditor')surface(stage,'canvas',['rgb(249, 250, 251)']);
           all(chart,':scope > svg > path').forEach(e=>{
             const g=getComputedStyle(e);
             if(g.fill==='none'&&['rgb(234, 234, 234)','rgb(156, 163, 175)'].includes(g.stroke))slot(e,'connector');else partial=true;
@@ -1923,7 +1936,7 @@
               const bg=paintValue(e,'backgroundColor'),st=getComputedStyle(e);
               if(bg==='rgb(229, 231, 235)'&&e.tagName==='DIV')surface(e,'c26-sep',['rgb(229, 231, 235)']);
               else if(bg==='rgb(255, 255, 255)'&&e.tagName==='DIV'&&parseFloat(st.borderTopWidth)>0){if(surface(e,'toolbar',['rgb(255, 255, 255)']))slot(e,'c26-line');}
-              else if(bg==='rgb(255, 255, 255)'&&e.tagName==='BUTTON'){if(surface(e,'c26-row',['rgb(255, 255, 255)']))slot(e,'c26-line');}
+              else if(bg==='rgb(255, 255, 255)'&&e.tagName==='BUTTON'){if(surface(e,'c26-field',['rgb(255, 255, 255)']))slot(e,'c26-line');}
               else if(bg==='rgb(255, 255, 255)'&&e.tagName==='DIV')surface(e,'c26-clear',['rgb(255, 255, 255)']);
             }
             c26roots.push([chartPanel,family]);
