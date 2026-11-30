@@ -167,6 +167,20 @@ test('an enabled site keeps its startup canvas on an entry route; a disabled one
   }
 });
 
+test('switching to Original drops a kept entry-route canvas when no controller exists',async()=>{
+  const record=entry(),attributes=new Map([['data-cg-startup','dark']]);let storageListener;
+  const root={getAttribute(name){return attributes.has(name)?attributes.get(name):null;},setAttribute(name,value){attributes.set(name,String(value));},removeAttribute(name){attributes.delete(name);}};
+  const environment={document:{documentElement:root},URL,CogGraphiteSites:sites,location:{origin:record.origin,pathname:'/login'},addEventListener(){},navigation:{addEventListener(){}},
+    chrome:{runtime:{id:'extension',onMessage:{addListener(){}},async sendMessage(){return {ok:false};}},storage:{local:{async get(){return {[sites.key]:[record]};}},onChanged:{addListener(fn){storageListener=fn;}}}}};
+  environment.window=environment;environment.top=environment;
+  vm.runInNewContext(fs.readFileSync(path.join(base,'bootstrap.js'),'utf8'),environment);await flush();
+  assert.equal(attributes.get('data-cg-startup'),'dark');
+  const key=sites.preferenceKey(record.origin);
+  storageListener({[sites.preferenceKey('https://other.example.com')]:{newValue:{mode:'native'}}},'local');assert.equal(attributes.get('data-cg-startup'),'dark');
+  storageListener({[key]:{newValue:{mode:'dark'}}},'local');assert.equal(attributes.get('data-cg-startup'),'dark');
+  storageListener({[key]:{newValue:{mode:'native'}}},'local');assert.equal(attributes.has('data-cg-startup'),false);
+});
+
 test('an SPA move to an entry route keeps the startup canvas even though destroy() drops it',async()=>{
   for(const enabled of [true,false]) {
     const record=entry();record.enabled=enabled;const attributes=new Map([['data-cg-startup','dark']]);let destroyed=0;

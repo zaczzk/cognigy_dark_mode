@@ -54,6 +54,9 @@
   }};
   globalThis.CogGraphiteGate=gate;
   chrome.storage.onChanged.addListener((changes,area)=>{
+    // No controller (e.g. a signed-out /login) listens for Original; drop the kept canvas here.
+    const preference=area==='local'&&Object.hasOwn(changes,sites.preferenceKey(location.origin))?changes[sites.preferenceKey(location.origin)].newValue:undefined;
+    if(preference?.mode==='native'&&!globalThis.CogGraphiteController)document.documentElement?.removeAttribute('data-cg-startup');
     if(area!=='local'||!Object.hasOwn(changes,sites.key))return;
     readGeneration++;
     const data=changes[sites.key].newValue;
