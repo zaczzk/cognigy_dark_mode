@@ -29,6 +29,12 @@ document.querySelector('#run').addEventListener('click',async()=>{
      root.setAttribute('data-cg-native-read','');check('native read drops the empty holder paint',bg('#emptyHolder')==='rgb(255, 255, 255)');root.removeAttribute('data-cg-native-read');
      root.removeAttribute('data-cg-startup');check('no startup attribute (Original) leaves the empty holder native',bg('#emptyHolder')==='rgb(255, 255, 255)');root.setAttribute('data-cg-startup','dark');
      document.querySelector('#emptyHolder').remove();document.querySelector('#textHolder').remove();w.querySelectorAll(':scope > aside[data-platform-agent-root]').forEach(a=>a.remove());
+     w.insertAdjacentHTML('beforeend','<div id="loneHolder" style="background:white"></div>');
+     check('startup dark paints the last empty holder before the AI Assist aside mounts',bg('#loneHolder')==='rgb(21, 25, 31)'&&bg('#shellSide')==='rgb(255, 255, 255)');
+     w.insertAdjacentHTML('beforeend','<aside data-platform-agent-root=""></aside>');check('the empty holder stays dark once only the AI Assist aside follows it',bg('#loneHolder')==='rgb(21, 25, 31)');
+     root.setAttribute('data-cg-native-read','');check('native read drops the lone holder paint',bg('#loneHolder')==='rgb(255, 255, 255)');root.removeAttribute('data-cg-native-read');
+     root.removeAttribute('data-cg-startup');check('no startup attribute (Original) leaves the lone holder native',bg('#loneHolder')==='rgb(255, 255, 255)');root.setAttribute('data-cg-startup','dark');
+     document.querySelector('#loneHolder').remove();w.querySelectorAll(':scope > aside[data-platform-agent-root]').forEach(a=>a.remove());
      {const spin='<svg><circle r="4"></circle></svg>',add=h=>w.insertAdjacentHTML('beforeend',h),all=['ldHolder','ldBusy','ldLayout','ldScope','ldText','ldFloat','ldToast','ldMixed','ldBusyText'];
       add('<div id="ldHolder" style="background:white"><div role="status">'+spin+'</div></div><div id="ldBusy" style="background:white"><div aria-busy="true">'+spin+'</div></div>'
        +'<div id="ldLayout" style="background:white"><div role="status">'+spin+'</div><section><div data-unified-layout-root="true"></div></section></div>'
