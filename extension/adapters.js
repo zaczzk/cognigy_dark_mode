@@ -877,11 +877,11 @@
           // Disabled shadcn fields stay interactive-native, but a bright white box on the dark page is paint-only fixable.
           if(!strict) for(const e of region.querySelectorAll('[data-slot="select-trigger"][disabled],[data-slot="input"][disabled],[data-slot="textarea"][disabled]')) {
             if(e.closest(PROTECTED)||!LIGHT.includes(paintValue(e,'backgroundColor'))||getComputedStyle(e).backgroundImage!=='none')continue;
+            const leaves=[e,...e.querySelectorAll('*')].filter(t=>t.tagName.toLowerCase()==='svg'||!t.closest('svg')&&(t.matches('input,textarea')||ownText(t)));
+            // The text guard skips disabled subtrees, so a leaf with unmapped ink would sit unreadable on the repainted box.
+            if(leaves.some(t=>![...INK,...SUB,'rgb(18, 107, 206)','rgb(23, 86, 155)','rgb(227, 41, 38)','rgb(24, 99, 41)'].includes(paintValue(t,'color'))))continue;
             plan(e,'data-cg-slot','c26-field');planned.add(e);
-            for(const t of [e,...e.querySelectorAll('*')]) {
-              if(t.tagName.toLowerCase()==='svg')ink(t,'icon');
-              else if(!t.closest('svg')&&(t.matches('input,textarea')||Array.from(t.childNodes).some(n=>n.nodeType===3&&n.length)))ink(t);
-            }
+            for(const t of leaves)ink(t,t.tagName.toLowerCase()==='svg'?'icon':'text');
           }
         };
         c26Run=r=>c26Surfaces(r,true);

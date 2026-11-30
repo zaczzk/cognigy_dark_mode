@@ -323,6 +323,110 @@ document.querySelector('#run').addEventListener('click',async()=>{
       mount(members,'/project/a/b/members');await wait();
       check('sidebar project trigger takes the hover-aware nav slot',slotOf('[data-slot="popover-trigger"][data-sidebar="menu-button"]')==='c26-nav');
       check('transparent table cells are cleared so row hover shows through',slotOf('#uCell')==='c26-clear'&&slotOf('tr[data-slot="table-row"]').includes('c26-row'));
+      // Positive and intended-failure-mode contracts for each adapter block this branch added.
+      // A failure mode is either a family refusal (data-cg-refused names the family, with a text: site
+      // for unknown ink) or a natively skipped element carrying no marker at all (no partial paint).
+      // | Block                       | Anchor in adapters.js                                   | Positive contract                                                      | Intended-failure-mode contract(s)
+      // | c26-page main               | family='c26-page'                                       | Flows page paints banner, header cells, rows, fields and ink           | c26-page: a main without a data-scope root is skipped; c26-page: unknown ink refuses ...
+      // | shell sidebar               | const sideScope=unique(layout,                          | shell sidebar: on a project route ...                                  | shell sidebar: without its footer hook ...; shell sidebar: an unexpected light surface ...
+      // | /projects index             | main [data-scope="project-overview-microfrontend"]      | new Projects home paints sidebar, toolbar, cards and ink               | /projects index: without the Projects nav hook ...; /projects index: an unexpected light card ...
+      // | Radix popover (global)      | [data-radix-popper-content-wrapper]                     | Radix popover portal paints with owner, selected row and field         | Radix popover: an unlisted content slot is skipped ...; unknown popover ink refuses only the portal
+      // | Radix menu (global)         | [data-slot="dropdown-menu-content"]                     | Radix menu: dropdown content paints ...                                | Radix menu: an unexpected light menu surface refuses global ...
+      // | Radix dialog (global)       | // Radix dialogs (confirmations, wizards)               | confirmation dialog is painted with a dark destructive button ...      | Radix dialog: an unlisted content slot is skipped ...; Radix dialog: an unexpected light dialog surface refuses global
+      // | chat panels                 | family='chat'                                           | chat panels: AI Assist aside and interaction panel paint ...           | chat panels: a closed AI Assist aside is skipped ...; chat panels: unknown chat ink refuses ...
+      // | AI Assist onboarding        | :has([data-testid="onboarding-stepper"])                | AI Assist onboarding dialog paints its stepper                         | chat panels: an onboarding dialog without its stepper is skipped ...
+      // | flow editor stage           | stage.id==='chartEditor'                                | flow editor stage behind a panned chart and the flow selector ...      | flow editor stage: without the #chartEditor hook ...
+      // | flow editor selectors       | if(doc.querySelector('[data-unified-layout-root]')) {   | flow editor stage behind a panned chart and the flow selector ...      | flow editor selectors: an unexpected selector surface is skipped ...
+      // | dim-ink map                 | 'rgb(105, 105, 105)' in SUB                             | dim-ink map: rgb(105, 105, 105) in a Radix dialog maps to secondary    | dim-ink map: a neighbouring unlisted grey refuses the dialog ...
+      // | accordion-owner exclusion   | // an expanded accordion section, not a popup           | an expanded accordion trigger in the Edit Node panel does not refuse   | accordion-owner exclusion: a region target behind a popup trigger ...
+      // | translucent table heads     | else if(lightTint(bg)&&                                 | translucent light table head is painted and its ink mapped            | translucent table heads: a dark translucent head ...
+      // | blue icon tiles             | // Pale accent tiles that only frame an icon            | icon tile and a white link row are painted dark; chat panels: ...      | blue icon tiles: a tile that frames an image is skipped ...
+      // | read-only value boxes       | // Read-only value boxes                                | read-only grey value box is a field with readable ink                  | read-only boxes: a grey box with an unknown edge is skipped ...
+      // | disabled fields             | // Disabled shadcn fields stay interactive-native        | disabled select, skeleton bar and disabled-attribute button ...        | disabled fields: a disabled select with an unknown surface is skipped ...
+      // | disabled buttons            | // Disabled shadcn buttons stay native                  | a disabled shadcn button with no surface gets readable ink             | disabled buttons: unknown ink on a surfaceless disabled button refuses ...
+      // | skeleton bars               | // Skeleton bars and progress tracks                    | disabled select, skeleton bar and disabled-attribute button ...        | skeletons: a grey box taller than a skeleton bar is skipped ...
+      {
+        const refusedAt=(f,site='')=>new RegExp('(^| )'+f+'@'+site).test(document.documentElement.getAttribute('data-cg-refused')||'');
+        const bare=s=>{const e=document.querySelector(s);return !!e&&!painted(e)&&!e.hasAttribute('data-cg-owner')&&!e.querySelector('[data-cg-owner]');};
+        const mod=extra=>moduleMain.slice(0,-6)+extra+'</div>';
+        const sideOk=()=>slotOf('[data-slot="sidebar-inner"]')==='shell';
+        const pageOk=()=>slotOf('main [data-scope="x-microfrontend"]')==='canvas';
+        const has=(s,t)=>slotOf(s).split(' ').includes(t);
+        const report=extra=>{if(!results.at(-1).pass)results.at(-1).error=JSON.stringify({refused:document.documentElement.getAttribute('data-cg-refused'),any:any(),...extra});};
+        // c26-page main
+        mount('<div style="background-color:'+W+'"><h2 style="color:'+ink2+'">Plain</h2></div>','/project/a/b/locales');await wait();
+        check('c26-page: a main without a data-scope root is skipped, not refused',!painted(document.querySelector('main'))&&sideOk()&&!refusedAt('c26-page'));report();
+        mount(mod('<p style="color:rgb(1, 2, 3)">Unknown</p>'),'/project/a/b/locales');await wait();
+        check('c26-page: unknown ink refuses the family at a text: site with no partial paint',!painted(document.querySelector('main'))&&sideOk()&&refusedAt('c26-page','text:'));report();
+        // shell sidebar
+        mount(moduleMain,'/project/a/b/locales');await wait();
+        check('shell sidebar: on a project route the sidebar, its active item and ink use the shell family',sideOk()&&slotOf('[data-sidebar="menu-button"][data-active="true"]')==='c26-nav'&&document.querySelector('[data-active="true"] > span').getAttribute('data-cg-text')==='text'&&!refusedAt('shell'));report();
+        mount(moduleMain,'/project/a/b/locales');document.querySelector('[data-slot="sidebar-footer"]').remove();await wait();
+        check('shell sidebar: without its footer hook the sidebar is skipped with no partial paint',bare('[data-scope="sidebar-microfrontend"]')&&slotOf('[data-scope="global-toolbar-microfrontend"]')==='shell'&&!refusedAt('shell'));report();
+        mount(moduleMain,'/project/a/b/locales');document.querySelector('[data-slot="sidebar-inner"]').style.backgroundColor='rgb(240, 240, 240)';await wait();
+        check('shell sidebar: an unexpected light surface refuses the shell family (sidebar and toolbar stay native)',bare('[data-scope="sidebar-microfrontend"]')&&bare('[data-scope="global-toolbar-microfrontend"]')&&refusedAt('shell'));report();
+        // /projects index
+        mount(home,'/projects');document.querySelector('nav[aria-label="Projects"]').removeAttribute('aria-label');await wait();
+        // A refusal that leaves nothing painted reports the route unsupported, so no data-cg-refused is written.
+        check('/projects index: without the Projects nav hook the project-index family is refused and nothing paints',!any()&&!document.documentElement.hasAttribute('data-cg-palette'));report();
+        mount(home,'/projects');document.querySelector('[data-slot="card"]').style.backgroundColor='rgb(240, 240, 240)';await wait();
+        check('/projects index: an unexpected light card refuses the family',!any()&&!document.documentElement.hasAttribute('data-cg-palette'));report();
+        // Radix popover and menu (global)
+        mount(home,'/projects');await wait();popover();document.querySelector('[data-slot="popover-content"]').setAttribute('data-slot','hover-card-content');await wait();
+        check('Radix popover: an unlisted content slot is skipped (no owner, no paint) without refusing global',bare('[data-radix-popper-content-wrapper]')&&sideOk()&&!refusedAt('global'));report();
+        const menuPortal=bg=>box.insertAdjacentHTML('beforeend','<div data-radix-popper-content-wrapper=""><div id="t5Menu" data-slot="dropdown-menu-content" role="menu" style="background-color:'+bg+';border:1px solid '+line+'"><div role="menuitem" style="background-color:transparent;color:'+ink+'">Rename</div><div role="separator" data-slot="dropdown-menu-separator" style="background-color:'+line+';height:1px"></div><div id="t5Del" role="menuitem" style="background-color:transparent;color:rgb(227, 41, 38)">Delete</div></div></div>');
+        mount(home,'/projects');await wait();menuPortal(W);await wait();
+        check('Radix menu: dropdown content paints as an overlay with owned rows, separator and ink',has('#t5Menu','overlay')&&document.querySelector('#t5Menu').parentElement.getAttribute('data-cg-owner')==='global'&&[...document.querySelectorAll('#t5Menu [role="menuitem"]')].every(e=>e.getAttribute('data-cg-slot')?.split(' ').includes('c26-row'))&&has('#t5Menu [role="separator"]','c26-sep')&&document.querySelector('#t5Del').getAttribute('data-cg-text')==='error'&&document.querySelector('#t5Menu [role="menuitem"]').getAttribute('data-cg-text')==='text');report({menu:slotOf('#t5Menu'),sep:slotOf('#t5Menu [role="separator"]')});
+        mount(home,'/projects');await wait();menuPortal('rgb(240, 240, 240)');await wait();
+        check('Radix menu: an unexpected light menu surface refuses global with no partial paint',bare('[data-radix-popper-content-wrapper]')&&sideOk()&&refusedAt('global'));report();
+        // Radix dialog (global) and the dim-ink map
+        const dlgHtml=(slotName,bg,dim='rgb(105, 105, 105)')=>'<div id="t5Host" data-scope="c26-foundation" style="background-color:'+W+'"><div id="t5Dlg" role="dialog" data-slot="'+slotName+'" style="background-color:'+bg+';border:1px solid '+line+'"><h2 style="color:'+ink2+'">Title</h2><p id="t5Dim" style="color:'+dim+'">Details</p></div></div>';
+        const dlgMount=(...a)=>{mount(moduleMain,'/project/a/b/locales');box.querySelector('#app-container').insertAdjacentHTML('beforeend',dlgHtml(...a));};
+        dlgMount('sheet-content',W);await wait();
+        check('Radix dialog: an unlisted content slot is skipped (no owner, no paint) without refusing global',bare('#t5Host')&&pageOk()&&!refusedAt('global'));report();
+        dlgMount('dialog-content','rgb(240, 240, 240)');await wait();
+        check('Radix dialog: an unexpected light dialog surface refuses global with no partial paint',bare('#t5Host')&&pageOk()&&refusedAt('global'));report();
+        dlgMount('dialog-content',W);await wait();
+        check('dim-ink map: rgb(105, 105, 105) in a Radix dialog maps to secondary',has('#t5Dlg','overlay')&&document.querySelector('#t5Dim').getAttribute('data-cg-text')==='secondary'&&document.querySelector('#t5Host').getAttribute('data-cg-owner')==='global');report();
+        dlgMount('dialog-content',W,'rgb(105, 105, 106)');await wait();
+        check('dim-ink map: a neighbouring unlisted grey refuses the dialog at a text: site',bare('#t5Host')&&pageOk()&&refusedAt('global','text:'));report();
+        // Chat panels and AI Assist onboarding
+        const chatAside=(view,pInk)=>'<aside data-platform-agent-root="" data-platform-agent-view="'+view+'" style="background-color:'+W+'"><div id="t5Chat" data-scope="platform-agent-microfrontend" style="background-color:'+W+'"><p id="t5ChatP" style="color:'+pInk+'">Ask me anything</p><div data-slot="input-group" role="group" style="background-color:'+W+';border:1px solid rgb(209, 213, 219)"><input aria-label="Message" style="color:'+ink2+'"></div></div></aside>';
+        const interaction='<aside id="interactionPanel" style="background-color:'+W+'"><div id="t5Ip" data-scope="interaction-panel-microfrontend" style="background-color:'+W+'"><h2 style="color:'+ink2+'">Chat</h2><div id="t5IpTile" style="background-color:rgb(236, 245, 254)">'+svg('rgb(18, 107, 206)')+'</div></div></aside>';
+        const chatMount=html=>{mount(moduleMain,'/project/a/b/locales');box.querySelector('#app-container').insertAdjacentHTML('beforeend',html);};
+        chatMount(chatAside('open',ink2)+interaction);await wait();
+        check('chat panels: AI Assist aside and interaction panel paint as panels with mapped ink, fields and icon tiles',slotOf('#t5Chat')==='panel'&&document.querySelector('#t5ChatP').getAttribute('data-cg-text')==='text'&&has('#t5Chat [data-slot="input-group"]','c26-field')&&slotOf('#t5Ip')==='panel'&&document.querySelector('#t5Ip h2').getAttribute('data-cg-text')==='text'&&slotOf('#t5IpTile')==='c26-badge');report();
+        chatMount(chatAside('closed',ink2));await wait();
+        check('chat panels: a closed AI Assist aside is skipped with no partial paint',bare('aside[data-platform-agent-root]')&&pageOk()&&!refusedAt('chat'));report();
+        chatMount(chatAside('open','rgb(1, 2, 3)'));await wait();
+        check('chat panels: unknown chat ink refuses the chat family at a text: site',bare('aside[data-platform-agent-root]')&&pageOk()&&refusedAt('chat','text:'));report();
+        chatMount('<div id="t5Ob" data-scope="platform-agent-microfrontend" role="dialog" aria-modal="true" style="background-color:'+W+'"><div data-testid="other-stepper"><div aria-hidden="true" style="background-color:rgb(243, 244, 246);border-radius:9999px">1</div></div><h1 style="color:'+ink2+'">Hi</h1></div>');await wait();
+        check('chat panels: an onboarding dialog without its stepper is skipped with no partial paint',bare('#t5Ob')&&pageOk()&&!refusedAt('chat'));report();
+        // Flow editor stage, selectors and the accordion-owner exclusion
+        mount(editor(),'/project/a/b/flow/f/chart/c');document.querySelector('#chartEditor').id='t5Stage';await wait();
+        check('flow editor stage: without the #chartEditor hook the stage is skipped while the chart still paints',slotOf('#t5Stage')===''&&slotOf('#chartContent')==='canvas'&&slotOf('#chart')==='canvas');report();
+        mount(editor(),'/project/a/b/flow/f/chart/c');document.querySelector('#uFlowSel').style.backgroundColor='rgb(240, 240, 240)';await wait();
+        check('flow editor selectors: an unexpected selector surface is skipped (no slot, no ink) while the chart still paints',bare('#uFlowSel')&&slotOf('#chartContent')==='canvas'&&slotOf('#chartEditor')==='canvas');report({sel:slotOf('#uFlowSel')});
+        mount(editor(),'/project/a/b/flow/f/chart/c');document.querySelector('#uAcc').setAttribute('aria-haspopup','listbox');await wait();
+        check('accordion-owner exclusion: a region target behind a popup trigger still refuses the inspector',bare('#editSidebarWrapper')&&slotOf('#chartContent')==='canvas'&&refusedAt('inspector'));report();
+        // Module page blocks: translucent heads, icon tiles, read-only boxes, disabled controls, skeletons
+        mount(mod('<table><thead style="background-color:oklab(0.5 0 0 / 0.8)"><tr><th style="color:'+ink+'">Head</th></tr></thead></table>'),'/project/a/b/locales');await wait();
+        check('translucent table heads: a dark translucent head is not painted and refuses the page at a text: site',!painted(document.querySelector('main'))&&sideOk()&&refusedAt('c26-page','text:'));report();
+        mount(mod('<div id="t5Tile" style="background-color:rgb(236, 245, 254)">'+svg('rgb(18, 107, 206)')+'<img alt="" width="4" height="4"></div>'),'/project/a/b/locales');await wait();
+        check('blue icon tiles: a tile that frames an image is skipped with no partial paint while the page paints',bare('#t5Tile')&&pageOk());report();
+        mount(mod('<div id="t5Ro" style="background-color:rgb(243, 244, 246);border:1px solid rgb(200, 200, 200)"><span style="color:rgb(75, 85, 99)">OpenAI</span></div>'),'/project/a/b/locales');await wait();
+        check('read-only boxes: a grey box with an unknown edge is skipped with no partial paint while the page paints',bare('#t5Ro')&&pageOk());report();
+        mount(mod('<button id="t5DisSel" type="button" role="combobox" data-slot="select-trigger" disabled style="background-color:rgb(240, 240, 240);color:'+ink+'"><span style="color:'+ink+'">Choose</span></button>'),'/project/a/b/locales');await wait();
+        check('disabled fields: a disabled select with an unknown surface is skipped with no partial paint',bare('#t5DisSel')&&pageOk());report();
+        mount(mod('<button id="t5DisSel2" type="button" role="combobox" data-slot="select-trigger" disabled style="background-color:'+W+';color:'+ink+'"><span style="color:rgb(1, 2, 3)">Choose</span></button>'),'/project/a/b/locales');await wait();
+        check('disabled fields: a disabled select holding unknown ink is skipped whole rather than painted around it',bare('#t5DisSel2')&&pageOk());report({sel:slotOf('#t5DisSel2')});
+        // Disabled subtrees are outside the text guard (safe() excludes them), so unknown ink there skips, never refuses.
+        mount(mod('<button id="t5DisBtn" data-slot="button" disabled style="background-color:transparent;color:rgb(1, 2, 3)">Save</button>'),'/project/a/b/locales');await wait();
+        check('disabled buttons: unknown ink on a surfaceless disabled button leaves it natively skipped with no markers',bare('#t5DisBtn')&&pageOk());report();
+        mount(mod('<div id="t5Skel" style="background-color:rgb(243, 244, 246);height:48px"></div>'),'/project/a/b/locales');await wait();
+        check('skeletons: a grey box taller than a skeleton bar is skipped while the page paints',bare('#t5Skel')&&pageOk());report();
+        mount(members,'/project/a/b/members');await wait();
+      }
       // Route exit and Dark/Original toggling restore and repaint exactly.
       const marks=()=>document.querySelectorAll('[data-cg-slot],[data-cg-text],[data-cg-owner]').length;
       const first=marks();
