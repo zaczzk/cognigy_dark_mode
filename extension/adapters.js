@@ -957,6 +957,8 @@
             else if(e.matches('main,[data-scope$="-microfrontend"],main > [data-test="aiAgentRoot"]')&&light)paint(e,'canvas',[...LIGHT,'rgb(249, 250, 251)']);
             // Skeleton bars and progress tracks: empty grey boxes.
             else if(e.tagName==='DIV'&&['rgb(243, 244, 246)','rgb(229, 231, 235)'].includes(bg)&&!e.childElementCount&&!e.textContent.trim()&&parseFloat(getComputedStyle(e).height)<=40&&paint(e,'c26-sep',[bg])){}
+            // The highlighted bar of a schematic thumbnail (Agent Copilot "Hybrid" layout tile): an empty pale accent box.
+            else if(e.tagName==='DIV'&&bg==='rgb(210, 231, 254)'&&!e.childElementCount&&!e.textContent.trim()&&parseFloat(getComputedStyle(e).height)<=40&&paint(e,'c26-selected',[bg])){}
             // An open accordion header (project Settings) is an h3 on a translucent muted tint.
             else if(lightTint(bg)&&e.matches('div,section,aside,header,li,ul,thead,tbody,tfoot,tr,th,td,h3[data-state]'))paint(e,'c26-head',[bg]);
             else if(light&&e.matches('div,section,header,nav,ul,li,table,thead,tbody,tfoot,tr,td,h1,h2,h3,h4,h5,h6,form,fieldset,aside,article,footer,dl,dt,dd'))if(surface(e,'c26-clear',[...LIGHT,'rgb(249, 250, 251)']))cleared.add(e);
