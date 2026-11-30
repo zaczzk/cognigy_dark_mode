@@ -830,8 +830,9 @@
             else if(e.matches('input,textarea')||Array.from(e.childNodes).some(n=>n.nodeType===3&&n.length))ink(e);
           }
           // Disabled shadcn buttons stay native, but one with no surface of its own would keep dark ink on the dark page.
-          // The interaction panel's empty "Select Agent or Flow" picker and its "Info" tab are disabled buttons with no data-slot.
-          for(const b of root.querySelectorAll('button[aria-disabled="true"][data-slot],button[disabled][data-slot],button[disabled][role="combobox"][aria-haspopup="listbox"],button[disabled][role="tab"]')) {
+          // The interaction panel's empty "Select Agent or Flow" picker and its "Info" tab are disabled buttons with no data-slot;
+          // locked sidebar entries (Proactive) are disabled sub-button links.
+          for(const b of root.querySelectorAll('button[aria-disabled="true"][data-slot],a[aria-disabled="true"][data-slot="sidebar-menu-sub-button"],button[disabled][data-slot],button[disabled][role="combobox"][aria-haspopup="listbox"],button[disabled][role="tab"]')) {
             if(b.closest(PROTECTED)||paintValue(b,'backgroundColor')!==TRANSPARENT||getComputedStyle(b).backgroundImage!=='none')continue;
             // Its light outline (a disabled chooser tile) would glare on the dark page too.
             const st=getComputedStyle(b);
@@ -856,7 +857,7 @@
             const bg=paintValue(e,'backgroundColor'),light=[...LIGHT,'rgb(249, 250, 251)'].includes(bg);
             if(badge(e)){}
             // Pale accent tiles that only frame an icon (empty states, avatars, step markers).
-            else if(['rgb(236, 245, 254)','rgb(229, 242, 255)'].includes(bg)&&e.tagName==='DIV'&&!e.textContent.trim()&&e.querySelector('svg')&&!e.querySelector('img,canvas,video')&&paint(e,'c26-badge',[bg])){}
+            else if(['rgb(236, 245, 254)','rgb(229, 242, 255)'].includes(bg)&&(e.tagName==='DIV'||e.tagName==='SPAN'&&e.closest('[data-testid="scope-picker-trigger"]'))&&!e.textContent.trim()&&e.querySelector('svg')&&!e.querySelector('img,canvas,video')&&paint(e,'c26-badge',[bg])){}
             else if(greyGlyph(e)){}
             // The pale red tile framing the warning icon of a delete confirmation.
             else if(bg==='rgb(253, 234, 234)'&&e.tagName==='DIV'&&!e.textContent.trim()&&e.querySelector('svg')&&!e.querySelector('img,canvas,video')&&paint(e,'c26-tile-err',[bg])){}
