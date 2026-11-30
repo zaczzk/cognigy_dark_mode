@@ -863,6 +863,8 @@
             if(['Top','Right','Bottom','Left'].some(side=>parseFloat(st['border'+side+'Width'])>0&&LINES.includes(paintValue(b,'border'+side+'Color'))))plan(b,'data-cg-slot','c26-line');
             // A grey tile that only frames the leading icon takes the dark glyph fill.
             for(const t of b.querySelectorAll('span'))if(paintValue(t,'backgroundColor')==='rgb(243, 244, 246)'&&!t.textContent.trim()&&t.querySelector('svg')&&!t.querySelector('img,canvas,video')){plan(t,'data-cg-slot','node');planned.add(t);}
+            // A tinted badge on a disabled tile (New endpoint "Deprecated") takes its dark tint; its ink is mapped below.
+            for(const t of b.querySelectorAll('span[data-slot="badge"]')){const k=BADGES[paintValue(t,'backgroundColor')];if(k&&/^c26-badge/.test(k[0])&&!t.querySelector('img,canvas,video')){plan(t,'data-cg-slot',k[0]);planned.add(t);}}
             for(const e of [b,...b.querySelectorAll('*')]) {
               if(e.tagName.toLowerCase()==='svg')ink(e,'icon');
               else if(!e.closest('svg')&&Array.from(e.childNodes).some(n=>n.nodeType===3&&n.length))ink(e);
