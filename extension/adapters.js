@@ -675,6 +675,17 @@
           if(triggers.length===1)pendingAuditTooltipLinks.push([portal,{main,path:loc.pathname,paper,trigger:triggers[0]}]);
         }
       }
+      // Insights Conversations: the disabled Run Analysis button explains itself in a plain white tooltip (navy text, no arrow).
+      if(insightsRoute&&/\/transcript-explorer\/?$/.test(loc.pathname))for(const portal of all(doc,'.MuiTooltip-popper[role="tooltip"]')) {
+        const triggers=[...page.querySelectorAll('span[aria-describedby]')].filter(e=>portal.id&&e.getAttribute('aria-describedby')===portal.id&&!!unique(e,':scope > button:disabled'));
+        const paper=unique(portal,':scope > .MuiTooltip-tooltip:not(.MuiTooltip-tooltipArrow)');
+        const previous=auditTooltipLinks.get(portal);
+        const exiting=triggers.length===0&&previous?.family==='insights'&&previous.main===main&&previous.path===loc.pathname&&previous.paper===paper&&main.ownerDocument.contains(previous.trigger);
+        if((triggers.length!==1&&!exiting)||!paper||portal.childElementCount!==1||paper.childElementCount||![...paper.childNodes].some(n=>n.nodeType===3&&n.length)||paper.style.getPropertyPriority('color')||paper.style.getPropertyPriority('background-color')||
+          paintValue(paper,'color')!=='rgb(6, 28, 76)'||paintValue(paper,'backgroundColor')!=='rgb(255, 255, 255)'||getComputedStyle(paper).backgroundImage!=='none')continue;
+        plan(portal,'data-cg-owner',family);surface(paper,'overlay');plan(paper,'data-cg-text','text');
+        if(triggers.length===1)pendingAuditTooltipLinks.push([portal,{family:'insights',main,path:loc.pathname,paper,trigger:triggers[0]}]);
+      }
       if(adminRoute&&loc.pathname.includes('/auditevents/'))all(page,'main > div > div:has(#AuditEventViewerDropdownBtn)').forEach(viewer=>{
         surface(viewer,'panel');
         // Monaco's React wrapper briefly renders a plain loading leaf before
@@ -2626,7 +2637,7 @@
     }
     let committed=0;
     for(const [el,attrs] of combined) for(const [name,{value,owner}] of attrs)if(!failed.has(owner)){own(el,name,value,owner,transitions.get(el));committed++;}
-    if(!failed.has('admin'))for(const [portal,link] of pendingAuditTooltipLinks)auditTooltipLinks.set(portal,link);
+    for(const [portal,link] of pendingAuditTooltipLinks)if(!failed.has(link.family||'admin'))auditTooltipLinks.set(portal,link);
     if(!failed.has('agents'))for(const [portal,link] of pendingAgentTooltipLinks)agentTooltipLinks.set(portal,link);
     return {applied:committed>0,partial:partial||failed.size>0,failedFamilies:[...failed],refusalSites:Object.fromEntries(refusalSites),retryFamilies:[...retryFamilies]};
   }
