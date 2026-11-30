@@ -731,6 +731,21 @@
           if(paintValue(paper,'boxShadow')==='rgba(0, 0, 0, 0.1) 0px 2px 10px 0px')slot(paper,'popover-shadow');
         }
       }
+      // Say node "+" channel menu: a Material popover listing channels, each a menu item with a logo avatar and a name.
+      if(enabled('global')) {
+        family='global';
+        const portal=unique(doc,'#multiChannelForm-channelsMenu.MuiPopover-root');
+        const paper=portal&&unique(portal,':scope > .MuiPopover-paper');
+        const menu=paper?.childElementCount===1&&unique(paper,':scope > ul.MuiList-root[role="menu"]');
+        if(menu) {
+          boundaries.push([paper,family]);plan(portal,'data-cg-owner',family);
+          if(!surface(paper,'overlay'))rejected.add(family);
+          for(const item of all(menu,':scope > li.MuiMenuItem-root[role="menuitem"]')) {
+            if(!surface(item,'menu-item',[TRANSPARENT,'rgb(236, 245, 254)'])){rejected.add(family);continue;}
+            text(item);
+          }
+        }
+      }
       // Node picker popover (the + under a flow node): By Function / Extensions tabs,
       // a search field, category tabs and a function list. Anything unexpected stays native.
       if(enabled('global')) {
@@ -2202,7 +2217,7 @@
             if(!itemCard||!surface(itemCard,'overlay'))rejected.add(family);
             else {
               boundaries.push([itemCard,family]);plan(itemPopper,'data-cg-owner',family);
-              if(paintValue(itemCard,'boxShadow')!=='none')slot(itemCard,'popover-shadow');
+              if(paintValue(itemCard,'boxShadow')==='rgba(0, 0, 0, 0.1) 0px 2px 10px 0px')slot(itemCard,'popover-shadow');
               controls(itemCard);
               for(const b of all(itemCard,'button[type="button"]:not(.MuiButtonBase-root):not([data-slot])'))
                 if(!b.childElementCount&&LINK.includes(paintValue(b,'color'))&&surface(b,'secondary-button',[...LIGHT,TRANSPARENT,'rgb(236, 245, 254)']))plan(b,'data-cg-text','accent');else rejected.add(family);
