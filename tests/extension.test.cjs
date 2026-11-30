@@ -24,14 +24,14 @@ class Element {
   setAttribute(name,value){this.attrs.set(name,value);}
   removeAttribute(name){this.attrs.delete(name);}
 }
-function harness({initial='native',missing=false,defer=false,origin='https://trial.cognigy.ai',navigation=true,retry=false,build,session,appContainer}={}) {
+function harness({initial='native',missing=false,defer=false,origin='https://trial.cognigy.ai',navigation=true,retry=false,build,session,appContainer,ink}={}) {
   const storageKey='cogDepth.v1.'+core.sites[origin];
   const root=new Element(),paint=new Element(),events={},nav={},media={},qualifications=[],diagnosticFlags=[],observations=[];let stored=missing?undefined:{mode:initial},contrastStored,storageListener,receiver,resolveGet,mutation;
   const timers=new Map(),frames=new Map();let timerId=0;
   const document={documentElement:root,addEventListener(name,fn){events[name]=fn;}};
   if(appContainer!==undefined)document.querySelector=selector=>selector==='#app-container'?appContainer:null;
   const environment={location:{origin},document,CogGraphiteCore:core,...(build?{CogGraphiteBuild:build}:{}),...(session?{CogGraphiteSession:session}:{}),
-    CogGraphiteAdapters:{qualify(doc,loc,own,only,diagnostics){qualifications.push(only?[...only]:null);diagnosticFlags.push(diagnostics);own(paint,'data-cg-slot','panel','chart');return {applied:true,partial:retry,failedFamilies:build?['chat']:[],refusalSites:build?{chat:'1'}:{},retryFamilies:retry&&(!only||only.has('chat'))?['chat']:[]};}},
+    CogGraphiteAdapters:{qualify(doc,loc,own,only,diagnostics){qualifications.push(only?[...only]:null);diagnosticFlags.push(diagnostics);own(paint,'data-cg-slot','panel','chart');if(ink)own(ink,'data-cg-text','text','chat');return {applied:true,partial:retry,failedFamilies:build?['chat']:[],refusalSites:build?{chat:'1'}:{},retryFamilies:retry&&(!only||only.has('chat'))?['chat']:[]};}},
     matchMedia(query){return media[query]??={matches:false,addEventListener(name,fn){this.listener=fn;}};},
     queueMicrotask,setTimeout(fn){timers.set(++timerId,fn);return timerId;},clearTimeout(id){timers.delete(id);},requestAnimationFrame(fn){frames.set(++timerId,fn);return timerId;},cancelAnimationFrame(id){frames.delete(id);},MutationObserver:class{constructor(fn){mutation=fn;}observe(target,options){observations.push(options);}disconnect(){}},
     addEventListener(name,fn){events[name]=fn;},
@@ -412,4 +412,20 @@ test('AI Assist panel mutations requalify chat on workspace routes',async()=>{
     h.mutate([{type:'childList',target:panel,addedNodes:[],removedNodes:[]}]);await flush();h.runFrames();await flush();
     assert.deepEqual(h.qualifications.at(-1),['chat']);
   }
+});
+test('text-only edits inside an inked leaf do not requalify its family',async()=>{
+  const owner='[data-platform-agent-root],[data-scope="platform-agent-microfrontend"][role="dialog"]';
+  const leaf=new Element();Object.assign(leaf,{nodeType:1,matches(){return false;},querySelector(){return null;},closest(s){return s===owner?this:null;}});
+  const token={nodeType:3,length:5,parentElement:leaf};leaf.childNodes=[token];
+  const h=harness({initial:'dark',ink:leaf});await flush();h.environment.location.pathname='/projects';
+  const run=async records=>{const before=h.qualifications.length;h.mutate(records);await flush();h.runFrames();await flush();return h.qualifications.length-before;};
+  assert.equal(await run([{type:'characterData',target:token}]),0);
+  assert.equal(await run([{type:'childList',target:leaf,addedNodes:[token],removedNodes:[{nodeType:3,length:3}]}]),0);
+  // Emptying the text, or adding an element, still requalifies.
+  assert.equal(await run([{type:'characterData',target:{nodeType:3,length:0,parentElement:leaf}}]),1);
+  assert.equal(await run([{type:'childList',target:leaf,addedNodes:[{nodeType:1,matches(){return false;},querySelector(){return null;}}],removedNodes:[]}]),1);
+  // An unmarked parent still requalifies on text changes.
+  const plain={nodeType:1,matches(){return false;},querySelector(){return null;},closest:leaf.closest};
+  assert.equal(await run([{type:'characterData',target:{nodeType:3,length:5,parentElement:plain}}]),1);
+  assert.deepEqual(h.qualifications.at(-1),['chat']);
 });

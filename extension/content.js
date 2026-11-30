@@ -210,6 +210,9 @@ globalThis.CogGraphiteStart=() => {
     for(const r of records) {
       const target=r.target.nodeType===1?r.target:r.target.parentElement;
       if(!target||target.closest(excluded))continue;
+      // Text-only edits (streamed chat, Slate typing, relative times) inside a leaf that already owns
+      // ink cannot change coverage. Uses node type and length only, never text contents.
+      if(marked.get(target)?.has('data-cg-text')&&(r.type==='characterData'?r.target.length>0:r.type==='childList'&&[...r.addedNodes,...r.removedNodes].every(n=>n.nodeType===3)&&[...target.childNodes].some(n=>n.nodeType===3&&n.length>0)))continue;
       if(/\/connections\/?$/.test(loc.pathname)&&(target.closest('.MuiDialog-root:has([aria-labelledby="connectionEditorDialogTitle"])')||(r.type==='childList'&&[...r.addedNodes,...r.removedNodes].some(node=>node.nodeType===1&&node.querySelector?.('[aria-labelledby="connectionEditorDialogTitle"]')))))dirty.add('list');
       if(r.type==='attributes'&&r.attributeName==='id'&&(r.oldValue==='app-container'||target.getAttribute?.('id')==='app-container'||appRoots.has(target)))identityChanged=true;
       if(r.type==='childList'&&[...r.addedNodes,...r.removedNodes].some(touchesApp))identityChanged=true;
