@@ -708,7 +708,7 @@
     if(loc.origin==='https://trial.cognigy.ai') {
       const app=unique(doc,'#app-container');
       if(!app) return {applied:false,partial:true};
-      const route=/^\/project\/[^/]+\/[^/]+(?:\/(flow\/[^/]+\/(chart|nlu|settings)(?:\/[^/]+)?|flows|ai-agents(?:\/edit\/[^/]+\/(?:jobs(?:\/[^/]+)?|persona)|\/[^/]+(?:\/[^/]+)?)?|knowledge(?:\/[^/]+(?:\/[^/]+)?)?|endpoints|endpoint\/[^/]+|snapshots|large-language-models|playbooks|settings|lexicons|goals|goal\/new|connections|nlu-connectors|functions|handover-providers|locales|tokens|members|contacts|simulator(?:\/(?:overview|scenarios|runner|create))?|logs|trainer|extensions|packaging|ai-agents-v2(?:\/new\/manual\/config)?|knowledge-v2|simulator-v2|goals-v2|logs-v2|endpoints-v2|handover-providers-v2|connections-v2|functions-v2|playbooks-v2|nlu-settings|snapshot-2|copilot|ai-voice-providers|directory|contact-profiles))?\/?$/.test(loc.pathname);
+      const route=/^\/project\/[^/]+\/[^/]+(?:\/(flow\/[^/]+\/(chart|nlu|settings)(?:\/intent\/[^/]+|\/[^/]+)?|flows|ai-agents(?:\/edit\/[^/]+\/(?:jobs(?:\/[^/]+)?|persona)|\/[^/]+(?:\/[^/]+)?)?|knowledge(?:\/[^/]+(?:\/[^/]+)?)?|endpoints|endpoint\/[^/]+|snapshots|large-language-models|playbooks|settings|lexicons|goals|goal\/new|connections|nlu-connectors|functions|handover-providers|locales|tokens|members|contacts|simulator(?:\/(?:overview|scenarios|runner|create))?|logs|trainer|extensions|packaging|ai-agents-v2(?:\/new\/manual\/config)?|knowledge-v2|simulator-v2|goals-v2|logs-v2|endpoints-v2|handover-providers-v2|connections-v2|functions-v2|playbooks-v2|nlu-settings|snapshot-2|copilot|ai-voice-providers|directory|contact-profiles))?\/?$/.test(loc.pathname);
       // Project pages built from the shared shadcn components (see the c26-page family below).
       const c26Page=/^\/project\/[^/]+\/[^/]+\/(?:ai-agents-v2|flows|knowledge-v2|simulator-v2|goals-v2|logs-v2|endpoints-v2|handover-providers-v2|connections-v2|functions-v2|playbooks-v2|snapshot-2|packaging|locales|tokens|members|settings|ai-voice-providers|directory|contact-profiles|nlu-connectors|lexicons|trainer|copilot|extensions)(?:\/[^/]+)*\/?$/.test(loc.pathname)||/^\/project\/[^/]+\/[^/]+\/ai-agents\/?$/.test(loc.pathname)&&!!unique(app,'[data-unified-layout-root="true"] main > [data-test="aiAgentRoot"]');
       if(!route&&!workspaceRoute&&!c26Page&&!voiceAdminRoute) return {applied:false,partial:true};
@@ -1173,7 +1173,7 @@
       const knowledgeLoadingMain=resource==='knowledge'&&banner?.getAttribute('data-test')==='AgentKnowledgeStoresHeader'&&unique(banner,'h1#knowledgeStoresListHeader')&&unique(app,'main#mainContent');
       const knowledgeLoader=knowledgeLoadingMain?.firstElementChild;
       const knowledgeLoading=!!knowledgeLoadingMain&&knowledgeLoadingMain.childElementCount===1&&knowledgeLoader?.matches('div')&&knowledgeLoader.childElementCount===1&&knowledgeLoader.firstElementChild.matches('.MuiCircularProgress-root[role="progressbar"]')&&!knowledgeLoadingMain.querySelector('input,button,form,[role="table"]');
-      const flowRoute=/^\/project\/[^/]+\/[^/]+\/flow\/[^/]+\/(chart|nlu|settings)(?:\/[^/]+)?\/?$/.exec(loc.pathname)?.[1];
+      const flowRoute=/^\/project\/[^/]+\/[^/]+\/flow\/[^/]+\/(chart|nlu|settings)(?:\/intent\/[^/]+|\/[^/]+)?\/?$/.exec(loc.pathname)?.[1];
       // In the unified layout the gallery is the Flows > Flow agents tab, painted by the c26-page family instead.
       const gallery=unique(app,'main#mainContent[data-test="aiAgentMainContent"]:has([data-pa-id="agents-grid"]):not([data-unified-layout-root="true"] *)');
       // The named gallery header mounts before its grid and title finish loading.
@@ -1277,7 +1277,8 @@
         const body=unique(app,'#flowNLUEditorTabContent[role="main"]');
         const selected=body&&unique(body,'[role="tab"][aria-selected="true"][id^="flowNLU"]');
         const hooks={'intents':['flowNLUIntentsTabItem','intentsTabContent'],'flow-attachments':['flowNLUFlowAttachmentsTabItem','flowAttachmentsTabContent'],'lexicon-attachments':['flowNLULexiconAttachmentsTabItem','lexiconAttachmentsTabContent'],'slots-filler':['flowNLUSlotFillersTabItem','slotFillersTabContent']};
-        const hook=hooks[loc.pathname.split('/').filter(Boolean).at(-1)];
+        // An opened intent (nlu/intent/<id>) stays under the Intents tab.
+        const hook=hooks[/\/nlu\/intent\/[^/]+\/?$/.test(loc.pathname)?'intents':loc.pathname.split('/').filter(Boolean).at(-1)];
         if(hook&&selected?.id===hook[0]&&unique(body,'#'+hook[1]))utilityPage=body;
       }
       if(flowRoute==='settings') {

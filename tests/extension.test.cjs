@@ -355,7 +355,8 @@ test('routeFamily names the new-UI project routes and still refuses unknown ones
 test('routeFamily names the onboarding, wizard and endpoint detail sub-routes by their page',()=>{
   for(const [path,family] of [['/project/a/b','dashboard'],['/project/a/b/ai-voice-providers/llm','ai-voice-providers'],['/project/a/b/ai-voice-providers/llm/new','ai-voice-providers'],
     ['/project/a/b/knowledge-v2/new','knowledge-v2'],['/project/a/b/knowledge-v2/s/sources/new/file','knowledge-v2'],['/project/a/b/knowledge-v2/s/connectors','knowledge-v2'],
-    ['/project/a/b/endpoints-v2/e/setup','endpoints-v2'],['/project/a/b/endpoints-v2/e/layout','endpoints-v2']])
+    ['/project/a/b/endpoints-v2/e/setup','endpoints-v2'],['/project/a/b/endpoints-v2/e/layout','endpoints-v2'],
+    ['/project/a/b/flow/f/nlu/intents','flow-nlu'],['/project/a/b/flow/f/nlu/intent/i','flow-nlu']])
     assert.equal(core.routeFamily('trial',path),family);
 });
 test('AI Assist panel mutations requalify chat on workspace routes',async()=>{
