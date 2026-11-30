@@ -40,6 +40,22 @@ Verified on 2026-11-30, against development builds loaded unpacked in a signed-i
 
 **Remaining gaps:** populated card galleries other than flows and tables, and any screen not listed here. "Dark · some areas kept original" is still the expected popup label on project and workspace routes.
 
+## Load flashes
+
+Measured on 2026-12-01 in a signed-in Chrome with the System preference resolving dark. A same-origin window was sampled every 100 ms (50 ms for in-app navigation): the first opaque background under six viewport points was read from computed styles. This catches DOM paint; it cannot see frames before first paint or compositor-only frames.
+
+| Moment | Before | After |
+|---|---|---|
+| Hard load: `/projects`, ai-agents-v2, flows, endpoints-v2, simulator-v2, bare `/admincenter` | No light frames | No light frames |
+| Hard load: Admin Center dashboard | Screenshots were white from about 2 s to 7 s in an earlier run, while every computed background read dark | No light DOM frames. A white screenshot with dark computed styles is a frame before first paint, which CSS cannot reach |
+| Hard load: knowledge-v2 | Fully white loading frame seen in an earlier run (empty layout holder before the AI Assist aside mounts) | Dark throughout. The startup canvas now also covers a lone empty holder |
+| Hard load: retired project `/dashboard` (redirects to `/projects`) | White from 0.9 s to 9.5 s: the route was unsupported, so the canvas was dropped | Dark throughout. The canvas is kept through the redirect, like bare `/admincenter` |
+| In-app navigation through flows, ai-agents-v2, knowledge-v2, endpoints-v2, simulator-v2, connections-v2, logs-v2, functions-v2 and `/projects` | Not measured | No light frames at 50 ms sampling |
+
+Project cards on `/projects` carry a 3 px yellow colour stripe. That stripe is content, not a flash.
+
+**Not measured or out of scope:** Insights opens on a page this sampler could not read after redirecting. Dialogs, menus, toasts and the AI Assist panel were not re-sampled in this pass; their paint is applied in the same mutation pass that mounts them. Frames before first paint come from the browser, not the page. iframes, Monaco, canvas and media are PROTECTED and never get filters. Original mode sets no startup attribute, so no startup rule can paint it dark.
+
 ## Live follow-up and known gaps
 
 - **Dashboard startup repair verified, 2026-10-29:** a native reload filmstrip on `7185752a` revealed a 3.8-second white main-area interval. Pending-picker, empty-analytics and zero-dot chart phases were repaired in `e0ca18ad`. Its exported reload trace has 312 visually reviewed frames across eight sheets, all application surfaces dark through startup/loading and settlement; automated light-area checks flagged zero frames. Original restoration passed. This verifies the recorded dashboard journey; other routes and general hosted performance remain outside this result. See the [source checkpoint](STATUS-2026-10-29.md).

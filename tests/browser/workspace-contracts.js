@@ -67,6 +67,12 @@ document.querySelector('#run').addEventListener('click',async()=>{
       await reset('insights');rt.mode('native');document.querySelector('a[aria-current]').href='/insights/a/transcript-explorer';
       document.querySelector('main').insertAdjacentHTML('beforeend','<div role="table"><div role="row"><div role="columnheader"><button id="t48Col" type="button" disabled class="MuiButtonBase-root MuiButton-root MuiButton-text MuiButton-textPrimary Mui-disabled" data-test="TranscriptColumnHeader-endpointName" style="color:rgb(11, 54, 148);background:transparent"><span class="MuiButton-label" style="color:rgb(11, 54, 148)">Endpoint</span></button></div></div></div>');
       rt.route('/insights/a/transcript-explorer');rt.mode('dark');await wait();
+      document.querySelector('main').insertAdjacentHTML('beforeend','<span aria-describedby="t49Tip"><button type="button" disabled>Run Analysis</button></span>');
+      box.insertAdjacentHTML('beforeend','<div id="t49Tip" class="MuiTooltip-popper" role="tooltip"><div class="MuiTooltip-tooltip" style="background:white;color:rgb(6, 28, 76)">No Evaluation Topics configured.</div></div>');await wait();
+      check('Insights Conversations Run Analysis tooltip paints',document.querySelector('#t49Tip > div').getAttribute('data-cg-slot')==='overlay'&&document.querySelector('#t49Tip > div').getAttribute('data-cg-text')==='text'&&document.querySelector('#t49Tip').getAttribute('data-cg-owner')==='insights');
+      document.querySelector('main span[aria-describedby]').removeAttribute('aria-describedby');await wait();
+      check('Insights tooltip stays painted while it exits after MUI unlinks it',document.querySelector('#t49Tip > div').getAttribute('data-cg-slot')==='overlay');
+      document.querySelector('#t49Tip').remove();
       check('Insights Conversations disabled column headings take secondary ink',document.querySelector('#t48Col').getAttribute('data-cg-text')==='secondary'&&document.querySelector('#t48Col > span').getAttribute('data-cg-text')==='secondary'&&painted(document.querySelector('main')));
       // Audit Events Activity Type / Performed By filter menus have no aria link to their trigger.
       const auditMenu=items=>{rt.mode('native');document.querySelector('a[aria-current]').href='/admincenter/auditevents';document.querySelector('h2#userListHeader').id='auditEventsListHeader';
