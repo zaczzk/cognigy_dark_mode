@@ -694,15 +694,22 @@
           if(triggers.length===1)pendingAuditTooltipLinks.push([portal,{main,path:loc.pathname,paper,trigger:triggers[0]}]);
         }
       }
-      // Insights Conversations: the disabled Run Analysis button explains itself in a plain white tooltip (navy text, no arrow).
-      if(insightsRoute&&/\/transcript-explorer\/?$/.test(loc.pathname))for(const portal of all(doc,'.MuiTooltip-popper[role="tooltip"]')) {
-        const triggers=[...page.querySelectorAll('span[aria-describedby]')].filter(e=>portal.id&&e.getAttribute('aria-describedby')===portal.id&&!!unique(e,':scope > button:disabled'));
+      // Insights tooltips: the disabled Run Analysis button (Conversations) explains itself in a plain white tooltip with navy
+      // text; a card title's info icon opens a transparent tooltip holding one white card with one brand-navy line.
+      if(insightsRoute)for(const portal of all(doc,'.MuiTooltip-popper[role="tooltip"]')) {
+        const triggers=[...page.querySelectorAll('[aria-describedby]')].filter(e=>portal.id&&e.getAttribute('aria-describedby')===portal.id&&(e.matches('span')&&!!unique(e,':scope > button:disabled')||e.matches('svg.MuiSvgIcon-root')));
         const paper=unique(portal,':scope > .MuiTooltip-tooltip:not(.MuiTooltip-tooltipArrow)');
         const previous=auditTooltipLinks.get(portal);
         const exiting=triggers.length===0&&previous?.family==='insights'&&previous.main===main&&previous.path===loc.pathname&&previous.paper===paper&&main.ownerDocument.contains(previous.trigger);
-        if((triggers.length!==1&&!exiting)||!paper||portal.childElementCount!==1||paper.childElementCount||![...paper.childNodes].some(n=>n.nodeType===3&&n.length)||paper.style.getPropertyPriority('color')||paper.style.getPropertyPriority('background-color')||
-          paintValue(paper,'color')!=='rgb(6, 28, 76)'||paintValue(paper,'backgroundColor')!=='rgb(255, 255, 255)'||getComputedStyle(paper).backgroundImage!=='none')continue;
-        plan(portal,'data-cg-owner',family);surface(paper,'overlay');plan(paper,'data-cg-text','text');
+        if((triggers.length!==1&&!exiting)||!paper||portal.childElementCount!==1||paper.style.getPropertyPriority('color')||paper.style.getPropertyPriority('background-color')||getComputedStyle(paper).backgroundImage!=='none')continue;
+        const card=paper.childElementCount===1&&paper.firstElementChild.matches('div')&&paper.firstElementChild.childElementCount===1?paper.firstElementChild:null;
+        const line=card&&unique(card,':scope > p.MuiTypography-root:not(:has(*))');
+        if(!paper.childElementCount&&[...paper.childNodes].some(n=>n.nodeType===3&&n.length)&&paintValue(paper,'color')==='rgb(6, 28, 76)'&&paintValue(paper,'backgroundColor')==='rgb(255, 255, 255)') {
+          plan(portal,'data-cg-owner',family);surface(paper,'overlay');plan(paper,'data-cg-text','text');
+        } else if(line&&paintValue(paper,'backgroundColor')===TRANSPARENT&&paintValue(card,'backgroundColor')==='rgb(255, 255, 255)'&&getComputedStyle(card).backgroundImage==='none'&&
+          paintValue(line,'color')==='rgb(11, 54, 148)'&&!line.style.getPropertyPriority('color')) {
+          plan(portal,'data-cg-owner',family);surface(card,'overlay');plan(line,'data-cg-text','accent');
+        } else continue;
         if(triggers.length===1)pendingAuditTooltipLinks.push([portal,{family:'insights',main,path:loc.pathname,paper,trigger:triggers[0]}]);
       }
       if(adminRoute&&loc.pathname.includes('/auditevents/'))all(page,'main > div > div:has(#AuditEventViewerDropdownBtn)').forEach(viewer=>{
