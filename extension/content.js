@@ -149,7 +149,10 @@ globalThis.CogGraphiteStart=() => {
         },250);
       }
       const hasPaint=[...marked.values()].some(attrs=>[...attrs.values()].some(entry=>entry.family!=='palette'));
-      if (!result.applied && !hasPaint) { clear(); state.status='unsupported'; return; }
+      // A route qualify rejects before planning (no failedFamilies) stays fully
+      // native: drop the startup canvas once the app has mounted. A supported
+      // route that is still loading keeps it. resolve() restores it on the next route.
+      if (!result.applied && !hasPaint) { clear(); if(session&&!result.failedFamilies&&document.querySelector?.('#app-container'))document.documentElement.removeAttribute('data-cg-startup'); state.status='unsupported'; return; }
       own(document.documentElement, 'data-cg-palette', 'graphite-v3');
       if(contrast==='more')own(document.documentElement,'data-cg-contrast','more');else disown(document.documentElement,'data-cg-contrast');
       own(document.documentElement, 'data-cg-build', build.candidateId);
@@ -165,7 +168,7 @@ globalThis.CogGraphiteStart=() => {
       else paintedInsights=null;
       verifySite();
     } catch {
-      cancelRetries();clear();releaseTransitions(true); state = {appliedMode:'native',status:'unsupported'};
+      cancelRetries();clear();releaseTransitions(true); if(session)document.documentElement.removeAttribute('data-cg-startup'); state = {appliedMode:'native',status:'unsupported'};
     }
   }
   function schedule(families=null) {

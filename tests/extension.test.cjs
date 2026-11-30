@@ -24,11 +24,13 @@ class Element {
   setAttribute(name,value){this.attrs.set(name,value);}
   removeAttribute(name){this.attrs.delete(name);}
 }
-function harness({initial='native',missing=false,defer=false,origin='https://trial.cognigy.ai',navigation=true,retry=false,build}={}) {
+function harness({initial='native',missing=false,defer=false,origin='https://trial.cognigy.ai',navigation=true,retry=false,build,session,appContainer}={}) {
   const storageKey='cogDepth.v1.'+core.sites[origin];
   const root=new Element(),paint=new Element(),events={},nav={},media={},qualifications=[],diagnosticFlags=[],observations=[];let stored=missing?undefined:{mode:initial},contrastStored,storageListener,receiver,resolveGet,mutation;
   const timers=new Map(),frames=new Map();let timerId=0;
-  const environment={location:{origin},document:{documentElement:root,addEventListener(name,fn){events[name]=fn;}},CogGraphiteCore:core,...(build?{CogGraphiteBuild:build}:{}),
+  const document={documentElement:root,addEventListener(name,fn){events[name]=fn;}};
+  if(appContainer!==undefined)document.querySelector=selector=>selector==='#app-container'?appContainer:null;
+  const environment={location:{origin},document,CogGraphiteCore:core,...(build?{CogGraphiteBuild:build}:{}),...(session?{CogGraphiteSession:session}:{}),
     CogGraphiteAdapters:{qualify(doc,loc,own,only,diagnostics){qualifications.push(only?[...only]:null);diagnosticFlags.push(diagnostics);own(paint,'data-cg-slot','panel','chart');return {applied:true,partial:retry,failedFamilies:build?['chat']:[],refusalSites:build?{chat:'1'}:{},retryFamilies:retry&&(!only||only.has('chat'))?['chat']:[]};}},
     matchMedia(query){return media[query]??={matches:false,addEventListener(name,fn){this.listener=fn;}};},
     queueMicrotask,setTimeout(fn){timers.set(++timerId,fn);return timerId;},clearTimeout(id){timers.delete(id);},requestAnimationFrame(fn){frames.set(++timerId,fn);return timerId;},cancelAnimationFrame(id){frames.delete(id);},MutationObserver:class{constructor(fn){mutation=fn;}observe(target,options){observations.push(options);}disconnect(){}},
@@ -93,6 +95,22 @@ test('missing Navigation API and marker collisions fail native',async()=>{
   const h=harness({initial:'dark',navigation:false});await flush();assert.equal(h.root.attrs.size,0);assert.equal((await h.status()).status,'unsupported');
   const j=harness({defer:true});j.paint.setAttribute('data-cg-slot','someone-else');j.complete('dark');await flush();
   assert.equal(j.root.attrs.size,0);assert.equal(j.paint.getAttribute('data-cg-slot'),'someone-else');
+});
+test('an unsupported or failed route drops the startup canvas once the app is mounted',async()=>{
+  const session={active(){return true;},location:{origin:'https://trial.cognigy.ai',pathname:'/project/P/A/functions/1'},siteId:'trial',rev:1};
+  for(const outcome of ['unsupported','throws']) {
+    const h=harness({initial:'dark',session,appContainer:{}});
+    h.environment.CogGraphiteAdapters.qualify=()=>{if(outcome==='throws')throw new Error('collision');return {applied:false};};
+    await flush();
+    assert.equal(h.root.hasAttribute('data-cg-startup'),false,outcome);assert.equal((await h.status()).status,'unsupported');
+  }
+  // Still mounting, or a supported route still loading: keep the canvas so the page does not flash light.
+  const m=harness({initial:'dark',session,appContainer:null});
+  m.environment.CogGraphiteAdapters.qualify=()=>({applied:false});await flush();
+  assert.equal(m.root.getAttribute('data-cg-startup'),'dark');
+  const l=harness({initial:'dark',session,appContainer:{}});
+  l.environment.CogGraphiteAdapters.qualify=()=>({applied:false,partial:true,failedFamilies:[],retryFamilies:[]});await flush();
+  assert.equal(l.root.getAttribute('data-cg-startup'),'dark');
 });
 test('navigation retains the outgoing theme until commit and reports actual mode',async()=>{
   const h=harness({initial:'dark'});await flush();h.nav.navigate();assert.equal(h.root.getAttribute('data-cg-palette'),'graphite-v3');
