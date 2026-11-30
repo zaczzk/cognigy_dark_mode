@@ -33,6 +33,17 @@ document.querySelector('#run').addEventListener('click',async()=>{
     await reset();document.querySelector('#app-container').append(document.querySelector('main'));await wait();check('broken frame discards queued nav plans',!any());
     await reset();rt.route('/insights/a/dashboard/overview');await wait();check('route/body mismatch refuses Admin',!any());
     await reset();document.querySelector('main').insertAdjacentHTML('beforeend','<span style="color:rgb(1,2,3)">Unknown</span>');await wait();check('unknown visible ink restores owner',!any());
+    {
+      // Access Control "Create new User" drawer: its editable fields sit on the pale-blue admin tint.
+      const drawer=tint=>{document.querySelector('#app-container').insertAdjacentHTML('beforeend','<form><div id="editSidebarWrapper" role="region" aria-labelledby="editSidebarTitle" data-test="EditSidebar" style="background-color:white"><h1 id="editSidebarTitle" class="MuiTypography-root">New User</h1>'
+        +'<div id="t12Name" class="MuiInputBase-root MuiInput-root Mui-focused" style="background-color:'+tint+'"><input id="field-newName" type="text" class="MuiInputBase-input" style="background:transparent"></div>'
+        +'<div id="t12Mail" class="MuiInputBase-root MuiInput-root" style="background-color:'+tint+'"><input id="field-newEmail" type="text" class="MuiInputBase-input" style="background:transparent"></div></div></form>');};
+      await reset();drawer('rgb(240, 246, 253)');await wait();
+      check('Admin New User drawer paints with its pale-blue fields',document.querySelector('#editSidebarWrapper').getAttribute('data-cg-slot')==='overlay'&&document.querySelector('#t12Name').getAttribute('data-cg-slot')==='field'&&document.querySelector('#t12Mail').getAttribute('data-cg-slot')==='field'&&painted(document.querySelector('main')));
+      await reset();drawer('rgb(240, 246, 250)');await wait();
+      check('Admin New User drawer with an unlisted field tint restores the page',!any());
+      await reset();
+    }
     await reset('insights');check('Insights identity paints',painted(document.querySelector('main')));
     {
       // Report KPI value ("-" while there is no data) is brand-blue ink on a nested leaf.

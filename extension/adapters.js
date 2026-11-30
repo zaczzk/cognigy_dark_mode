@@ -155,8 +155,9 @@
         const focusedNode=e.matches('.MuiInputBase-root.Mui-focused')&&unique(e,':scope > :is(input,textarea):not([aria-hidden="true"]).MuiInputBase-input');
         const autocompleteHover=(family==='admin'||family==='inspector'&&(loc.pathname.endsWith('/nlu/slots-filler')||loc.pathname.endsWith('/large-language-models'))&&root.id==='editSidebarWrapper'||family==='utility'&&(loc.pathname.endsWith('/settings/configuration')&&root.id==='flowSettingsTabContent'||loc.pathname.endsWith('/simulator/create')&&root.matches('[data-test="SimulationEditorHeader"]')&&unique(e,'input#selectFieldForGoal'))) &&e.matches('.MuiInputBase-root.MuiAutocomplete-inputRoot.c26-legacy-select-input-row')&&e.closest('[role="combobox"].MuiAutocomplete-root')&&unique(e,'input.MuiAutocomplete-input');
         const wizardField=family==='project-index'&&e.matches('.MuiInputBase-root')&&e.closest('[data-test="AgentCreationWizard"] form[role="form"]')&&unique(e,':scope > input#field-name,:scope > input#selectField-locale');
-        // Admin Center shows a few fields as pale-blue read-only boxes with an accent edge.
-        const adminReadonly=family==='admin'&&paintValue(e,'backgroundColor')==='rgb(240, 246, 253)'&&getComputedStyle(e).borderLeftWidth==='4px';
+        // Admin Center shows a few fields as pale-blue read-only boxes with an accent edge, and the
+        // editable single-input fields of its side drawer (Create new User) on the same tint.
+        const adminReadonly=family==='admin'&&paintValue(e,'backgroundColor')==='rgb(240, 246, 253)'&&(getComputedStyle(e).borderLeftWidth==='4px'||root.id==='editSidebarWrapper'&&e.matches('.MuiInputBase-root.MuiInput-root')&&!!unique(e,':scope > input.MuiInputBase-input'));
         if(surface(e,'field',[...LIGHT,TRANSPARENT,'rgb(245, 245, 246)',...(adminReadonly?['rgb(240, 246, 253)']:[]),...(wizardField||agentEditable||focusedAgent||focusedSlot||focusedNode||focusedHandover||focusedKnowledge||focusedScenario||autocompleteHover||goalStepField||trainerField?['rgb(236, 236, 237)']:[])])) {
           if(e.matches('.MuiInputBase-root'))text(e);
           all(e,':scope > .MuiOutlinedInput-notchedOutline').forEach(outline=>slot(outline,'field-outline'));
