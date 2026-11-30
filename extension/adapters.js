@@ -804,7 +804,7 @@
         const planned=new Set(),cleared=new Set();
         const paint=(el,kind,allowed=LIGHT)=>{if(surface(el,kind,allowed)){planned.add(el);return true;}return false;};
         // Native tinted pills and badges are repainted with dark tints so their ink never sits on a light chip.
-        const BADGES={'rgb(229, 242, 255)':['c26-badge','text'],'rgb(236, 245, 254)':['c26-badge','text'],'rgb(238, 240, 251)':['c26-badge','text'],'rgb(243, 244, 246)':['c26-badge','text'],'rgb(229, 231, 235)':['c26-badge','text'],'rgb(239, 251, 241)':['c26-badge-ok','success'],'oklch(0.982 0.018 155.826)':['c26-badge-ok','success'],'rgb(255, 246, 224)':['c26-badge-warn','warning'],'oklch(0.987 0.022 95.277)':['c26-badge-warn','warning'],'rgb(255, 239, 230)':['c26-badge-warn','warning'],'rgb(199, 208, 248)':['c26-badge','accent'],'rgb(255, 255, 255)':['c26-clear',null],'rgb(227, 41, 38)':['c26-badge-err','on-button'],'rgb(18, 107, 206)':['primary','on-button']};
+        const BADGES={'rgb(229, 242, 255)':['c26-badge','text'],'rgb(236, 245, 254)':['c26-badge','text'],'rgb(238, 240, 251)':['c26-badge','text'],'rgb(243, 244, 246)':['c26-badge','text'],'rgb(229, 231, 235)':['c26-badge','text'],'rgb(239, 251, 241)':['c26-badge-ok','success'],'oklch(0.982 0.018 155.826)':['c26-badge-ok','success'],'rgb(255, 246, 224)':['c26-badge-warn','warning'],'oklch(0.987 0.022 95.277)':['c26-badge-warn','warning'],'rgb(255, 237, 191)':['c26-badge-warn','warning'],'rgb(255, 239, 230)':['c26-badge-warn','warning'],'rgb(199, 208, 248)':['c26-badge','accent'],'rgb(255, 255, 255)':['c26-clear',null],'rgb(227, 41, 38)':['c26-badge-err','on-button'],'rgb(18, 107, 206)':['primary','on-button']};
         const ownText=e=>Array.from(e.childNodes).some(n=>n.nodeType===3&&n.length);
         // Semi-transparent light fills (muted panels) still read as a light surface under dark ink.
         const lightTint=bg=>{
@@ -844,7 +844,7 @@
           else if(c==='rgb(24, 99, 41)'||c==='oklch(0.527 0.154 150.069)')plan(el,'data-cg-text','success');
           // Teal "Flow" kind ink (endpoint Target picker group label and badges).
           else if(c==='rgb(0, 128, 112)')plan(el,'data-cg-text','teal');
-          else if(c==='rgb(122, 88, 0)'||c==='oklch(0.555 0.163 48.998)')plan(el,'data-cg-text','warning');
+          else if(c==='rgb(122, 88, 0)'||c==='oklch(0.555 0.163 48.998)'||c==='oklch(0.476 0.114 61.907)')plan(el,'data-cg-text','warning');
         };
         const walk=root=>{
           for(const e of all(root,'*')) {
