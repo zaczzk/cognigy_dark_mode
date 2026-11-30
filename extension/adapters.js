@@ -561,7 +561,8 @@
         });
       }
       all(page,'div:has(> [data-test-id="AgentBadgeDropdownButton"])').forEach(e=>surface(e,'panel'));
-      all(page,'#FiltersPanelFilterToggleButton').forEach(e=>{if(paintValue(e,'backgroundColor')==='rgb(255, 255, 255)')surface(e,'secondary-button');});
+      // With the filter panel hidden the toggle shows a pale-blue "active" fill under its white glyph.
+      all(page,'#FiltersPanelFilterToggleButton').forEach(e=>{const bg=paintValue(e,'backgroundColor');if(bg==='rgb(255, 255, 255)')surface(e,'secondary-button');else if(bg==='rgb(227, 233, 248)')surface(e,'workspace-selected',[bg]);});
       if(adminRoute&&/^\/admincenter\/opscenter\/overview\/metrics\/?$/.test(loc.pathname)) {
         // Neutral backing behind the native two-chevron card connectors.
         all(page,'#Routable-Tab-Panel-metrics div > svg.MuiSvgIcon-root[viewBox="0 0 32 32"][aria-hidden="true"]').forEach(svg=>{
@@ -796,6 +797,12 @@
         workspaceComponents(paper);
         // A hovered or keyboard-active item (e.g. LLM editor Copy ID) takes the light-blue ink.
         if(linked)all(menu,':scope > li.MuiMenuItem-root[role="menuitem"]').forEach(e=>{if(safe(e)&&paintValue(e,'color')==='rgb(94, 169, 253)'&&!e.style.getPropertyPriority('color'))plan(e,'data-cg-text','accent');});
+        // The user menu (Insights header) ends with Logout, whose label wraps a version line, as in the global user menu.
+        if(linked&&menu.id==='menuForButton-globalmenu_user') {
+          const logout=unique(menu,'[data-test="LogoutButton"] > .MuiListItemText-root > .MuiTypography-root > div');
+          const version=logout&&unique(logout,':scope > p[aria-label]');
+          if(logout?.childElementCount===1&&version&&!version.childElementCount){text(logout);text(version,'secondary');}
+        }
         if(assignPicker)all(assignList,':scope > li > .MuiListItemText-root > span.MuiListItemText-primary').forEach(e=>{if(paintValue(e,'color')==='rgb(94, 169, 253)'&&!e.style.getPropertyPriority('color'))plan(e,'data-cg-text','accent');else text(e);});
         if(moreFilters)for(const key of ['locales','rating']) {
           const toggle=unique(paper,'[data-test="GlobalFilter-'+key+'-root"] > button.MuiToggleButton-root:is([aria-pressed="true"],[aria-pressed="false"])[data-test="GlobalFilter-'+key+'-toggle"]');
@@ -1155,6 +1162,8 @@
             all(pageScope,'[data-slot="card"] span:not([data-slot]),[data-slot="card"] div:not([data-slot])').forEach(greyGlyph);
             // Loading skeleton bars of the activity and recent lists: empty grey boxes.
             all(pageScope,'div:empty').forEach(e=>{const bg=paintValue(e,'backgroundColor');if(['rgb(243, 244, 246)','rgb(229, 231, 235)'].includes(bg)&&parseFloat(getComputedStyle(e).height)<=64)paint(e,'c26-sep',[bg]);});
+            // Product Updates carousel: the grey well around a letterboxed slide image. Only the well is painted; the image stays native.
+            all(pageScope,'[data-slot="card"] [aria-roledescription="slide"] > div').forEach(e=>{if(e.childElementCount===1&&e.firstElementChild.tagName==='IMG'&&!Array.from(e.childNodes).some(n=>n.nodeType===3&&n.textContent.trim()))paint(e,'canvas',['rgb(243, 244, 246)']);});
             walk(pageScope);
           } else rejected.add(family);
         }
