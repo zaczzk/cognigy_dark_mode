@@ -140,6 +140,16 @@ test('ordinary pageshow preserves startup paint; restored documents still refres
   assert.equal(h.qualifications.length,count);
   h.events.pagehide();h.stored('native');h.events.pageshow({persisted:true});await flush();assert.equal(h.root.attrs.size,0);
 });
+test('a BFCache pagehide keeps paint so Back restores dark, then requalifies or clears',async()=>{
+  const h=harness({initial:'dark'});await flush();h.root.setAttribute('data-cg-startup','dark');
+  h.events.pagehide({persisted:true});
+  assert.equal(h.root.getAttribute('data-cg-palette'),'graphite-v3');assert.equal(h.root.getAttribute('data-cg-startup'),'dark');assert.ok(h.paint.attrs.size>0);
+  const count=h.qualifications.length;h.events.pageshow({persisted:true});
+  assert.equal(h.root.getAttribute('data-cg-palette'),'graphite-v3');assert.ok(h.paint.attrs.size>0);
+  await flush();assert.ok(h.qualifications.length>count);assert.equal(h.root.getAttribute('data-cg-palette'),'graphite-v3');
+  h.events.pagehide({persisted:true});h.stored('native');h.events.pageshow({persisted:true});await flush();
+  assert.equal(h.root.hasAttribute('data-cg-palette'),false);assert.equal(h.paint.attrs.size,0);
+});
 test('partial qualification retains activation but clears it if no owner survives',async()=>{
   const h=harness({initial:'dark'});await flush();
   let activationDuringQualification;

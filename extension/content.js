@@ -280,12 +280,15 @@ globalThis.CogGraphiteStart=() => {
       const pending=new Set(settledRetries.keys());cancelRetries();schedule(pending);
     }
   });
-  on(globalThis,'pagehide',()=>{suspended=true;ready=false;generation++;cancelRetries();observer.disconnect();clear();releaseTransitions(true);});
+  // A BFCache-bound page keeps its paint (frozen, so nothing repaints) so Back
+  // and Forward restore dark instead of native white; only live work stops.
+  on(globalThis,'pagehide',event=>{suspended=true;generation++;cancelRetries();observer.disconnect();if(event?.persisted)return;ready=false;clear();releaseTransitions(true);});
   on(globalThis,'pageshow',event=>{
     // document_start already initialized an ordinary load. Only a restored
     // document needs another preference read; avoid a second native-paint gap.
     if(!suspended&&!event?.persisted)return;
-    suspended=false;ready=false;clear();observe();refresh();
+    // A kept paint is requalified now and re-resolved if the preference changed.
+    suspended=false;if(!ready)clear();observe();refresh();if(ready)schedule();
   });
   if(window.navigation) {
     // The outgoing DOM still belongs to the outgoing route. Keep its qualified

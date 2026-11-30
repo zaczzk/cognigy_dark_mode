@@ -98,6 +98,18 @@ test('bootstrap leaves non-app routes idle and prevents late activation after ex
   storageListener({[sites.key]:{newValue:[]}},'local');assert.equal(destroys,1);assert.equal(environment.CogGraphiteGate.prepare(record,nextToken),false);assert.equal(environment.CogGraphiteSession,undefined);
 });
 
+test('bootstrap keeps paint across a BFCache pagehide and re-validates on restore',async()=>{
+  const record=entry(),events={},attrs=new Map([['data-cg-startup','dark']]);let destroys=0,routes=0,records=[record];
+  const environment={document:{documentElement:{getAttribute(n){return attrs.get(n)??null;},setAttribute(n,v){attrs.set(n,v);},removeAttribute(n){attrs.delete(n);}}},URL,CogGraphiteSites:sites,location:{origin:record.origin,pathname:'/projects'},addEventListener(name,fn){events[name]=fn;},chrome:{runtime:{id:'extension',onMessage:{addListener(){}},sendMessage(){return new Promise(()=>{});}},storage:{local:{async get(){return {[sites.key]:records};}},onChanged:{addListener(){}}}}};
+  environment.window=environment;environment.top=environment;vm.runInNewContext(fs.readFileSync(path.join(base,'bootstrap.js'),'utf8'),environment);await flush();
+  environment.CogGraphiteController={route(){routes++;},destroy(){destroys++;delete environment.CogGraphiteController;}};
+  events.pagehide({persisted:true});assert.equal(destroys,0);assert.equal(attrs.get('data-cg-startup'),'dark');
+  events.pageshow({persisted:true});await flush();assert.equal(destroys,0);assert.equal(routes,1);
+  records=[];events.pagehide({persisted:true});events.pageshow({persisted:true});await flush();assert.equal(destroys,1);assert.equal(attrs.has('data-cg-startup'),false);
+  records=[record];environment.CogGraphiteController={route(){},destroy(){destroys++;delete environment.CogGraphiteController;}};
+  events.pagehide({persisted:false});assert.equal(destroys,2);
+});
+
 test('late recognition persists only for an approved current document and revision',async()=>{
   const record=entry(),h=workerHarness([record]);h.grants.add(sites.pattern(record.origin));
   const sender={id:'extension',url:record.origin+'/projects',frameId:0,documentId:'document-a',tab:{id:9}};

@@ -65,7 +65,9 @@
     sync().then(()=>respond({ok:!!globalThis.CogGraphiteController}),()=>respond({ok:false}));return true;
   });
   if(window.navigation)navigation.addEventListener('currententrychange',()=>start());
-  addEventListener('pagehide',()=>{disposed=true;readGeneration++;stop();});
+  // A BFCache-bound page keeps its paint and canvas; pageshow re-validates the
+  // registry and stop() still clears it if the site was paused or removed.
+  addEventListener('pagehide',event=>{disposed=true;readGeneration++;if(!event?.persisted)stop();});
   addEventListener('pageshow',event=>{if(event.persisted){disposed=false;sync();}});
   // A fresh trial install may be awaiting the worker's initial registry write.
   sync();
