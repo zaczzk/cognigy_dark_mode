@@ -62,6 +62,17 @@ test('destroy is terminal during pending preference reads and queued qualificati
   assert.equal(h.root.attrs.size,0);assert.equal(h.paint.attrs.size,0);assert.equal(h.qualifications.length,0);assert.equal(h.environment.CogGraphiteController,undefined);
   h.set('dark');await flush();h.runTimers();assert.equal(h.qualifications.length,0);
 });
+test('an orphaned content script (extension updated or reloaded) restores native and stops painting',async()=>{
+  for(const trigger of ['mutation','retry','navigation']) {
+    const h=harness({initial:'dark',retry:true});await flush();
+    assert.equal(h.root.getAttribute('data-cg-palette'),'graphite-v3');assert.ok(h.paint.attrs.size>0);
+    delete h.environment.chrome.runtime.id;const before=h.qualifications.length;
+    if(trigger==='mutation')h.mutate([]);else if(trigger==='retry')h.runTimers();else h.nav.currententrychange();
+    await flush();h.runTimers();h.runFrames();await flush();
+    assert.equal(h.qualifications.length,before,trigger);assert.equal(h.root.attrs.size,0,trigger);assert.equal(h.paint.attrs.size,0,trigger);
+    assert.equal(h.environment.CogGraphiteController,undefined,trigger);
+  }
+});
 test('an in-flight status reply reports native after its controller is destroyed',async()=>{
   const h=harness({initial:'dark'});await flush();h.deferNext();const reply=h.status();h.environment.CogGraphiteController.destroy();h.complete('dark');
   const result=await reply;assert.equal(result.appliedMode,'native');assert.equal(result.status,'unsupported');assert.equal(h.root.attrs.size,0);

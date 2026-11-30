@@ -212,6 +212,20 @@ test('preloaded bundle starts locally only after current registry and route vali
 
 
 
+test('an orphaned gate (extension updated or reloaded) destroys its controller instead of routing it',async()=>{
+  const record=entry(),events={};let destroyed=0,routed=0;const attributes=new Map([['data-cg-startup','dark']]);
+  const root={getAttribute(name){return attributes.has(name)?attributes.get(name):null;},setAttribute(name,value){attributes.set(name,String(value));},removeAttribute(name){attributes.delete(name);}};
+  const environment={document:{documentElement:root},URL,CogGraphiteSites:sites,
+    CogGraphiteController:{destroy(){destroyed++;delete environment.CogGraphiteController;},route(){routed++;}},
+    location:{origin:record.origin,pathname:'/projects'},addEventListener(name,fn){events[name]=fn;},navigation:{addEventListener(name,fn){events[name]=fn;}},
+    chrome:{runtime:{id:'extension',onMessage:{addListener(){}},async sendMessage(){return {ok:false};}},storage:{local:{async get(){return {[sites.key]:[record]};}},onChanged:{addListener(){}}}}};
+  environment.window=environment;environment.top=environment;
+  vm.runInNewContext(fs.readFileSync(path.join(base,'bootstrap.js'),'utf8'),environment);await flush();
+  assert.equal(routed,1);assert.equal(destroyed,0);
+  delete environment.chrome.runtime.id;events.currententrychange();await flush();
+  assert.equal(routed,1);assert.equal(destroyed,1);assert.equal(attributes.has('data-cg-startup'),false);assert.equal(environment.CogGraphiteSession,undefined);
+});
+
 test('registered scripts share storage reads and supersede an in-flight worker activation',async()=>{
   const record=entry(),events={},requests=[];let reads=0,resolveRead,started=0;
   const environment={document:{documentElement:{getAttribute(){return null;},removeAttribute(){}}},URL,CogGraphiteSites:sites,

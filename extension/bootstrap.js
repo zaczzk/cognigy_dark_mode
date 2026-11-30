@@ -10,6 +10,8 @@
   const stop=keepCanvas=>{token++;pending=null;const root=document.documentElement,canvas=keepCanvas?root?.getAttribute('data-cg-startup'):null;globalThis.CogGraphiteController?.destroy();if(!keepCanvas)root?.removeAttribute('data-cg-startup');else if(canvas)root.setAttribute('data-cg-startup',canvas);delete globalThis.CogGraphiteSession;};
   const eligible=()=>!disposed&&entry?.enabled&&sites.logicalPath(location,entry)!==null;
   function start() {
+    // Orphaned by an extension update or reload: tear down instead of painting on.
+    if(!chrome.runtime?.id){disposed=true;stop();return Promise.resolve({ok:false});}
     // An enabled site on an entry route (/, /login) keeps its startup canvas so
     // the client-side redirect into the app does not flash native white.
     if(!eligible()){stop(!disposed&&entry?.enabled===true);return Promise.resolve({ok:false});}

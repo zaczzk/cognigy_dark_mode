@@ -89,6 +89,9 @@ globalThis.CogGraphiteStart=() => {
     }
   }
   function resolve(only=null,isSettledRetry=false) {
+    // An extension update or reload orphans this world: its storage and message
+    // listeners go dead, so nothing could switch it off. Restore native and stop.
+    if(!chrome.runtime?.id){globalThis.CogGraphiteController?.destroy();return;}
     if(destroyed||session&&!session.active()){cancelRetries();clear();return;}
     if(loc.origin==='https://trial.cognigy.ai') {
       const current=new Set(document.querySelectorAll?.('#app-container')||[]);
@@ -196,6 +199,7 @@ globalThis.CogGraphiteStart=() => {
   const paintStyle=style=>String(style||'').split(';').filter(x=>/^\s*(background(?:-color|-image)?|color|border(?:-(?:top|right|bottom|left))?(?:-color)?|box-shadow|fill|stroke|opacity)\s*:/.test(x)).join(';');
   owners.push(['project-index','[data-cg-owner="project-index"],[data-scope="sidebar-microfrontend"],[data-scope="global-toolbar-microfrontend"],[data-scope="project-overview-microfrontend"],[data-test="AgentCreationWizard"],#indexDashboardAgentListheader,[data-test="AgentListHeader"],[role="navigation"][aria-labelledby="indexDashboardAgentListheader"],#mainContent,.MuiPopover-root'],['admin','aside[aria-labelledby="compactListHeader"],[data-cg-owner="admin"],nav[role="navigation"],[data-test="UserHeader"],#editSidebarWrapper,#adminCenterHeader,#opsCenterHeader,#mainContent,[role="banner"],section[role="tabpanel"],.MuiDialog-root,.MuiPopover-root,.MuiAutocomplete-popper,.MuiTooltip-popper'],['insights','[data-cg-owner="insights"],#insightsMainContent,#insightsMainRegionHeading,nav[aria-label="Insights"],.MuiPopover-root,.MuiAutocomplete-popper']);
   const observer = new MutationObserver(records => {
+    if(!chrome.runtime?.id){globalThis.CogGraphiteController?.destroy();return;}
     // Original has no qualification work. A later preference change qualifies
     // the complete current DOM, so no mutations need to be collected meanwhile.
     if(destroyed||suspended||!ready||forcedMedia.matches||!core.requestedDark(mode,darkMedia.matches))return;
