@@ -904,7 +904,7 @@
             // A shadcn alert box (A2A endpoint Advanced warning) on a listed tint takes that tint's dark fill; its ink is mapped by the walk.
             else if(e.matches('div[data-slot="alert"]')&&BADGES[bg]&&/^c26-badge/.test(BADGES[bg][0])&&paint(e,BADGES[bg][0],[bg])){}
             // Pale accent tiles that only frame an icon (empty states, avatars, step markers).
-            else if(['rgb(236, 245, 254)','rgb(229, 242, 255)'].includes(bg)&&(e.tagName==='DIV'||e.tagName==='SPAN'&&e.closest('[data-slot="avatar-fallback"],[data-testid="scope-picker-trigger"],[data-testid="session-config-voice-studio-button"],[data-testid="voice-studio-overlay"]'))&&!e.textContent.trim()&&e.querySelector('svg')&&!e.querySelector('img,canvas,video')&&paint(e,'c26-badge',[bg])){}
+            else if(['rgb(236, 245, 254)','rgb(229, 242, 255)'].includes(bg)&&(e.tagName==='DIV'||e.tagName==='SPAN'&&e.closest('[data-slot="avatar-fallback"],[data-testid="scope-picker-trigger"],[data-testid="session-config-voice-studio-button"],[data-testid="voice-studio-overlay"],td'))&&!e.textContent.trim()&&e.querySelector('svg')&&!e.querySelector('img,canvas,video')&&paint(e,'c26-badge',[bg])){}
             else if(greyGlyph(e)){}
             // The pale red tile framing the warning icon of a delete confirmation.
             else if(bg==='rgb(253, 234, 234)'&&e.tagName==='DIV'&&!e.textContent.trim()&&e.querySelector('svg')&&!e.querySelector('img,canvas,video')&&paint(e,'c26-tile-err',[bg])){}
