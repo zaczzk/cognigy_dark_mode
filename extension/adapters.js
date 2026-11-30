@@ -830,11 +830,14 @@
             else if(e.matches('input,textarea')||Array.from(e.childNodes).some(n=>n.nodeType===3&&n.length))ink(e);
           }
           // Disabled shadcn buttons stay native, but one with no surface of its own would keep dark ink on the dark page.
-          for(const b of root.querySelectorAll('button[aria-disabled="true"][data-slot],button[disabled][data-slot]')) {
+          // The interaction panel's empty "Select Agent or Flow" picker is a disabled combobox button with no data-slot.
+          for(const b of root.querySelectorAll('button[aria-disabled="true"][data-slot],button[disabled][data-slot],button[disabled][role="combobox"][aria-haspopup="listbox"]')) {
             if(b.closest(PROTECTED)||paintValue(b,'backgroundColor')!==TRANSPARENT||getComputedStyle(b).backgroundImage!=='none')continue;
             // Its light outline (a disabled chooser tile) would glare on the dark page too.
             const st=getComputedStyle(b);
             if(['Top','Right','Bottom','Left'].some(side=>parseFloat(st['border'+side+'Width'])>0&&LINES.includes(paintValue(b,'border'+side+'Color'))))plan(b,'data-cg-slot','c26-line');
+            // A grey tile that only frames the leading icon takes the dark glyph fill.
+            for(const t of b.querySelectorAll('span'))if(paintValue(t,'backgroundColor')==='rgb(243, 244, 246)'&&!t.textContent.trim()&&t.querySelector('svg')&&!t.querySelector('img,canvas,video')){plan(t,'data-cg-slot','node');planned.add(t);}
             for(const e of [b,...b.querySelectorAll('*')]) {
               if(e.tagName.toLowerCase()==='svg')ink(e,'icon');
               else if(!e.closest('svg')&&Array.from(e.childNodes).some(n=>n.nodeType===3&&n.length))ink(e);
