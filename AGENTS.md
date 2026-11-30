@@ -10,6 +10,7 @@ The repo owner has authorised autonomous, production-readiness work. Where this 
 - **Permissions test.** The "stop and ask the human" rule is lifted. You may edit `tests/extension.test.cjs` only in the same commit as a deliberate permission change that a production feature genuinely needs, and the commit message must say why. Otherwise permissions stay `storage`, `activeTab` and `scripting`.
 - **Version.** You may bump `manifest.json` `version` when preparing a release, once, at the end of the work.
 - **Frozen copies.** `chrome-development/extension/` and `releases/` stay hand-edit-free; regenerate them through the existing tooling if a release needs them.
+- **Push and merge as you go.** After each green, verified task, push the branch and merge to `main` (squash or merge commit via `gh pr merge`, opening a new PR from the branch if the previous one is merged). Only merge when unit tests, the contract build and headless contracts pass. Never force-push `main`.
 - **Still binding:** colour-only, markers only, identify by structure, fail closed, reads before writes, no new observers, timers or network calls, never read input values or page text into storage or messages, the never-commit list, and no reformatting of `adapters.js`. Never create real endpoints or accounts in the user's tenant; example items may be created and deleted.
 
 ## What this is
