@@ -497,6 +497,18 @@ document.querySelector('#run').addEventListener('click',async()=>{
         check('new endpoint chooser: Experimental badges take a dark tint with accent ink and disabled tiles a dark border, deprecated chips stay native',has('#t12Dlg','overlay')&&has('#t12Tile','c26-row')&&has('#t12Exp','c26-badge')&&tx('#t12Exp')==='accent'&&has('#t12Off','c26-line')&&tx('#t12OffT')==='text'&&bare('#t12Dep'));report({exp:slotOf('#t12Exp'),off:slotOf('#t12Off')});
         mount(moduleMain,'/project/a/b/endpoints-v2');box.querySelector('#app-container').insertAdjacentHTML('beforeend',chooser('oklch(0.488 0.243 264.376)','rgb(199, 208, 240)'));await wait();
         check('new endpoint chooser: a channel badge on an unlisted tint stays a native chip while the dialog paints',has('#t12Dlg','overlay')&&bare('#t12Exp')&&!refusedAt('global'));report();
+        // AI Assist onboarding chat: activity summaries use oklab ink (gray-900/90 while working, primary blue when done).
+        const obChat=work=>'<aside data-platform-agent-root="" data-platform-agent-view="open" style="background-color:'+W+'"><div id="t12Chat" data-scope="platform-agent-microfrontend" style="background-color:'+W+'"><div data-testid="chat-message-content"><div data-slot="collapsible"><button data-slot="collapsible-trigger" style="background-color:transparent;color:'+muted+'"><span id="t12Work" style="color:'+work+'">Working</span><span id="t12Done" style="color:oklab(0.536287 -0.0422337 -0.166585)">Thought for 1s</span></button></div></div></div></aside>';
+        chatMount(obChat('oklab(0.210081 -0.00294439 -0.0316202 / 0.9)'));await wait();
+        check('chat panels: oklab activity-summary ink maps to text and accent',slotOf('#t12Chat')==='panel'&&tx('#t12Work')==='text'&&tx('#t12Done')==='accent');report();
+        chatMount(obChat('oklab(0.3 0 0 / 0.9)'));await wait();
+        check('chat panels: an unlisted oklab ink refuses the chat family at a text: site',bare('aside[data-platform-agent-root]')&&pageOk()&&refusedAt('chat','text:'));report();
+        // The AI Assist toolbar toggle takes a pale accent fill while its panel is open (onboarding opens it).
+        const openToggle=fill=>{mount(moduleMain,'/project/a/b/locales');const b=document.querySelector('[data-scope="global-toolbar-microfrontend"] button:not([aria-label])');b.id='t12Ai';b.setAttribute('data-slot','button');b.setAttribute('aria-expanded','true');b.style.backgroundColor=fill;};
+        openToggle('rgb(229, 242, 255)');await wait();
+        check('AI Assist toggle: the open state fill is repainted while its gradient label stays native',slotOf('#t12Ai')==='c26-selected'&&!painted(document.querySelector('#t12Ai span')));report();
+        openToggle('rgb(220, 230, 255)');await wait();
+        check('AI Assist toggle: an unlisted open fill stays native',bare('#t12Ai')&&slotOf('[data-scope="global-toolbar-microfrontend"]')==='shell');report();
         // Card "More options" menus: the Radix menu's own light outline is repainted with the overlay.
         mount(moduleMain,'/project/a/b/endpoints-v2');await wait();menuPortal(W);await wait();
         check('Radix menu: the menu outline takes the dark line colour',has('#t5Menu','overlay')&&has('#t5Menu','c26-line'));report();
