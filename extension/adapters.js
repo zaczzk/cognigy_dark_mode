@@ -2137,7 +2137,9 @@
       family='inspector';
       const slotFillerInspector=flowRoute==='nlu'&&loc.pathname.endsWith('/nlu/slots-filler')&&
         inspector?.matches('[role="region"][data-test="EditSidebar"][aria-labelledby="editSidebarTitle"]')&&
-        ['field-name','field-type','field-slot','field-contextKey'].every(id=>unique(inspector,'input#'+id));
+        (['field-name','field-type','field-slot','field-contextKey'].every(id=>unique(inspector,'input#'+id))||
+        // The unified New Slot Filler panel renames its fields and makes Type a shadcn select.
+        ['flow-editor-text-field-name','flow-editor-text-field-slot','flow-editor-text-field-contextKey'].every(id=>unique(inspector,'input#'+id+'[data-slot="input"]'))&&unique(inspector,'button#flow-editor-select-field-type[data-slot="select-trigger"]'));
       const newFlowInspector=listPage&&loc.pathname.endsWith('/flows')&&
         inspector?.matches('[role="region"][data-test="EditSidebar"][aria-labelledby="editSidebarTitle"]')&&
         unique(inspector,'input#field-newName')&&unique(inspector,'textarea#field-description')&&unique(inspector,'input#field-flowGenerationInput.MuiSelect-nativeInput');
