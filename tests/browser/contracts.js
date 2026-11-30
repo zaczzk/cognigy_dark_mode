@@ -38,6 +38,12 @@ document.querySelector('#run').addEventListener('click',async()=>{
       check('startup loading holder skips layout roots, scopes, text, floating roots and mixed children',['ldLayout','ldScope','ldText','ldFloat','ldToast','ldMixed','ldBusyText'].every(i=>bg('#'+i)===W));
       root.setAttribute('data-cg-native-read','');check('native read drops the loading holder paint',bg('#ldHolder')===W&&bg('#ldBusy')===W);root.removeAttribute('data-cg-native-read');
       root.removeAttribute('data-cg-startup');check('no startup attribute leaves the loading holder native',bg('#ldHolder')===W);root.setAttribute('data-cg-startup','dark');
+      {const spin2='<svg><circle r="4"></circle></svg>';w.insertAdjacentHTML('beforeend','<div id="umRoot" data-unified-layout-root="true"><main id="umLoad" style="background:white"><div role="status">'+spin2+'</div></main><main id="umBusy" style="background:white"><div aria-busy="true">'+spin2+'</div></main><main id="umText" style="background:white"><div role="status"><span>Loading data</span></div></main><main id="umScope" style="background:white"><div role="status">'+spin2+'</div><div data-scope="x"></div></main><main id="umMixed" style="background:white"><div role="status">'+spin2+'</div><p>Text</p></main><main id="umEmpty" style="background:white"></main></div>');
+       check('startup dark paints a unified-layout main that holds only a loading hook',bg('#umLoad')===D&&bg('#umBusy')===D);
+       check('startup leaves unified-layout mains with text, scopes, mixed or no children native',['umText','umScope','umMixed','umEmpty'].every(i=>bg('#'+i)===W));
+       root.setAttribute('data-cg-native-read','');check('native read returns the native unified-layout main colour',bg('#umLoad')===W&&bg('#umBusy')===W);root.removeAttribute('data-cg-native-read');
+       root.removeAttribute('data-cg-startup');check('no startup attribute leaves the unified-layout main native',bg('#umLoad')===W);root.setAttribute('data-cg-startup','dark');
+       document.querySelector('#umRoot').remove();}
       all.forEach(i=>document.querySelector('#'+i).remove());}
      }
     root.setAttribute('data-cg-startup','system');check('startup system follows the scheme: native when light, dark canvas when dark',(bg('#platform-agent-app-wrapper')==='rgb(255, 255, 255)')===!matchMedia('(prefers-color-scheme: dark)').matches);
