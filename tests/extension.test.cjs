@@ -123,10 +123,16 @@ test('an unsupported or failed route drops the startup canvas once the app is mo
   l.environment.CogGraphiteAdapters.qualify=()=>({applied:false,partial:true,failedFamilies:[],retryFamilies:[]});await flush();
   assert.equal(l.root.getAttribute('data-cg-startup'),'dark');
   // Bare /admincenter only redirects to /admincenter/dashboard: keep the canvas through the redirect.
-  for(const pathname of ['/admincenter','/admincenter/']) {
+  // The retired project /dashboard likewise only redirects to /projects.
+  for(const pathname of ['/admincenter','/admincenter/','/project/P/A/dashboard','/project/P/A/dashboard/']) {
     const a=harness({initial:'dark',session:{...session,location:{origin:session.location.origin,pathname}},appContainer:{}});
     a.environment.CogGraphiteAdapters.qualify=()=>({applied:false});await flush();
     assert.equal(a.root.getAttribute('data-cg-startup'),'dark',pathname);
+  }
+  for(const pathname of ['/project/P/A/dashboard/x','/admincenter/x']) {
+    const a=harness({initial:'dark',session:{...session,location:{origin:session.location.origin,pathname}},appContainer:{}});
+    a.environment.CogGraphiteAdapters.qualify=()=>({applied:false});await flush();
+    assert.equal(a.root.hasAttribute('data-cg-startup'),false,pathname);
   }
 });
 test('navigation retains the outgoing theme until commit and reports actual mode',async()=>{
