@@ -895,6 +895,8 @@
             if(strict&&(slotted.has(e)||!e.closest('[data-slot],[role="tablist"],[role="tab"],[data-scope="c26-foundation"]')))continue;
             const bg=paintValue(e,'backgroundColor'),light=[...LIGHT,'rgb(249, 250, 251)'].includes(bg);
             if(badge(e)){}
+            // A rounded pale accent text box with nothing interactive in it (playbook run sheet: the step's input message).
+            else if(e.tagName==='DIV'&&bg==='rgb(236, 245, 254)'&&parseFloat(getComputedStyle(e).borderTopLeftRadius)>0&&e.textContent.trim()&&!e.querySelector('button,a,input,textarea,select,img,canvas,video,svg,[role]')&&paint(e,'c26-badge',[bg])){}
             // The open step of a playbook's step list: a pale accent list item holding the current-page link.
             else if(e.matches('ol > li:has(a[aria-current="page"])')&&['rgb(229, 242, 255)','rgb(236, 245, 254)'].includes(bg)&&paint(e,'c26-selected',[bg])){}
             // A shadcn alert box (A2A endpoint Advanced warning) on a listed tint takes that tint's dark fill; its ink is mapped by the walk.
