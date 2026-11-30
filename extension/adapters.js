@@ -778,8 +778,10 @@
           if(li.getAttribute('aria-selected')==='true'&&paintValue(li,'backgroundColor')==='rgb(236, 245, 254)')slot(li,'workspace-selected');
         }
         // Insights header "Data expiration" button opens an unlinked popover whose transparent paper holds one white info card.
-        const ttlInfo=insightsRoute&&!menu&&paper.childElementCount===1&&paper.firstElementChild.matches('.MuiPaper-root[data-test-id="TTLInfoPaper"]')&&
-          !!unique(page,'#TTLInfoButton[aria-haspopup="true"]')&&doc.querySelectorAll('.MuiPopover-paper').length===1?paper.firstElementChild:null;
+        // The project switcher beside the report title opens the same shape: a transparent paper holding the AgentSwitcherPaper card.
+        const ttlInfo=insightsRoute&&!menu&&paper.childElementCount===1&&doc.querySelectorAll('.MuiPopover-paper').length===1&&
+          (paper.firstElementChild.matches('.MuiPaper-root[data-test-id="TTLInfoPaper"]')&&!!unique(page,'#TTLInfoButton[aria-haspopup="true"]')||
+            paper.firstElementChild.matches('.MuiPaper-root[data-test-id="AgentSwitcherPaper"]')&&!!unique(page,'[data-test-id="AgentBadgeDropdownButton"]'))?paper.firstElementChild:null;
         if(ttlInfo) {
           const portal=paper.closest('.MuiPopover-root');
           if(!portal||paintValue(paper,'backgroundColor')!==TRANSPARENT||getComputedStyle(paper).backgroundImage!=='none'){rejected.add(family);continue;}
@@ -787,7 +789,7 @@
           if(!surface(ttlInfo,'overlay')){rejected.add(family);continue;}
           // Its title strip is a faint brand-blue tint; it takes the dark tile fill.
           all(ttlInfo,':scope > div > p.MuiTypography-root').forEach(e=>{if(paintValue(e,'backgroundColor')==='rgba(61, 159, 255, 0.15)')surface(e,'node',['rgba(61, 159, 255, 0.15)']);});
-          workspaceComponents(ttlInfo);continue;
+          workspaceComponents(ttlInfo);all(ttlInfo,'li.MuiMenuItem-root[role="menuitem"]').forEach(e=>slot(e,'menu-item'));continue;
         }
         if(!linked&&!calendar&&!moreFilters&&!assignPicker&&!auditFilter)continue;
         const portal=paper.closest('.MuiPopover-root');
