@@ -466,3 +466,17 @@ test('mutations inside sheet and drawer portals schedule the global family',asyn
     assert.equal(h.qualifications.length-before,1,slot);assert.deepEqual(h.qualifications.at(-1),['global']);
   }
 });
+test('menu and option hover fills are not border tokens and keep text roles at WCAG AA in Higher contrast',()=>{
+  const css=fs.readFileSync(path.join(base,'application.css'),'utf8'),palette=fs.readFileSync(path.join(base,'palette.css'),'utf8');
+  const block=sel=>{const start=palette.indexOf(sel+' {');assert.ok(start>=0,sel);const body=palette.slice(start,palette.indexOf('}',start));return Object.fromEntries([...body.matchAll(/--cg-([\w-]+):\s*(#[0-9A-Fa-f]{6})/g)].map(m=>[m[1],m[2]]));};
+  const baseTokens=block(':root[data-cg-palette="graphite-v3"]'),more={...baseTokens,...block(':root[data-cg-palette="graphite-v3"][data-cg-contrast="more"]')};
+  const lum=h=>{const c=[1,3,5].map(i=>parseInt(h.substr(i,2),16)/255).map(v=>v<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*c[0]+.7152*c[1]+.0722*c[2];};
+  const ratio=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);};
+  for(const slot of ['menu-item','agent-option','dashboard-option','settings-select-option']){
+    const rule=css.match(new RegExp('\\[data-cg-slot~="'+slot+'"\\]:hover\\{([^}]*)\\}'));assert.ok(rule,slot);
+    const token=rule[1].match(/background-color:var\(--cg-([\w-]+)\)/)[1];
+    assert.notEqual(token,'border',slot);
+    for(const [name,tokens] of [['default',baseTokens],['more',more]])for(const role of ['text','secondary','icon'])assert.ok(ratio(tokens[role],tokens[token])>=4.5,slot+' '+name+' '+role+' '+ratio(tokens[role],tokens[token]).toFixed(2));
+    for(const role of ['text','secondary','muted','icon','accent','error'])assert.ok(ratio(more[role],more[token])>=4.5,slot+' more '+role);
+  }
+});
