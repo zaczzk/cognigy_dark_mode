@@ -840,6 +840,8 @@
           else if(c==='rgb(18, 107, 206)'||c==='rgb(23, 86, 155)'||c==='rgb(22, 68, 121)'||c==='oklch(0.488 0.243 264.376)'||c==='oklab(0.536287 -0.0422337 -0.166585)')plan(el,'data-cg-text','accent');
           else if(ERR.includes(c))plan(el,'data-cg-text','error');
           else if(c==='rgb(24, 99, 41)'||c==='oklch(0.527 0.154 150.069)')plan(el,'data-cg-text','success');
+          // Teal "Flow" kind ink (endpoint Target picker group label and badges).
+          else if(c==='rgb(0, 128, 112)')plan(el,'data-cg-text','teal');
           else if(c==='rgb(122, 88, 0)'||c==='oklch(0.555 0.163 48.998)')plan(el,'data-cg-text','warning');
         };
         const walk=root=>{
@@ -1093,9 +1095,11 @@
         // An item-aligned Radix select has no popper wrapper: its listbox sits in a plain fixed div in the portal host.
         // A select inside the flow editor's Edit Node panel portals into a host under #app-container instead of <body>.
         const aligned=[...doc.querySelectorAll('body > [data-scope] > div:not([data-radix-popper-content-wrapper]) > [data-slot="select-content"][role="listbox"],#app-container > [data-scope] > div > div:not([data-radix-popper-content-wrapper]) > [data-slot="select-content"][role="listbox"]')].map(e=>e.parentElement).filter(w=>getComputedStyle(w).position==='fixed');
-        if(enabled(family)) for(const wrap of [...doc.querySelectorAll('[data-radix-popper-content-wrapper]'),...aligned]) {
+        // A Base UI combobox (endpoint Target picker) portals a presentation positioner holding its popup.
+        const based=all(doc,'[data-base-ui-portal] > [role="presentation"]').filter(w=>w.children.length===1&&w.firstElementChild.matches('[data-slot="combobox-content"]'));
+        if(enabled(family)) for(const wrap of [...doc.querySelectorAll('[data-radix-popper-content-wrapper]'),...aligned,...based]) {
           const pop=wrap.children.length===1?wrap.firstElementChild:null;
-          if(!pop||!pop.matches('[data-slot="popover-content"],[data-slot="dropdown-menu-content"],[data-slot="select-content"],[data-slot="prompt-template-token-menu"]'))continue;
+          if(!pop||!pop.matches('[data-slot="popover-content"],[data-slot="dropdown-menu-content"],[data-slot="select-content"],[data-slot="prompt-template-token-menu"],[data-slot="combobox-content"]'))continue;
           boundaries.push([pop,family]);plan(wrap,'data-cg-owner',family);
           if(!paint(pop,'overlay'))rejected.add(family);
           if(LINES.includes(paintValue(pop,'borderTopColor'))&&parseFloat(getComputedStyle(pop).borderTopWidth)>0)slot(pop,'c26-line');
