@@ -234,7 +234,8 @@
       }
     }
     function autocomplete(form) {
-      for(const combo of all(form,'[role="combobox"][aria-expanded="true"]')) {
+      // A shadcn select trigger is a combobox too; its Radix listbox belongs to the global family.
+      for(const combo of all(form,'[role="combobox"][aria-expanded="true"]:not(button[data-slot="select-trigger"])')) {
           const input=unique(combo,'input[aria-controls]');
           const id=input?.getAttribute('aria-controls');
           const target=id&&!/\s/.test(id)&&combo.getAttribute('aria-owns')===id?unique(doc,'#'+CSS.escape(id)):null;
