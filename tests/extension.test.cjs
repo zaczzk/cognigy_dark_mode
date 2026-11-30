@@ -383,7 +383,7 @@ test('manifest is confined to the exact AI building host',()=>{
   for(const sel of selectors)assert.match(sel,/^html\[data-cg-startup="(dark|system)"\]/,sel);
 });
 test('theme CSS cannot change geometry or use unscoped paint',()=>{
-  const allowed=new Set(['color','background-color','background-image','box-shadow','border-top-color','border-right-color','border-bottom-color','border-left-color','outline-color','text-decoration-color','caret-color','fill','stroke']);
+  const allowed=new Set(['color','background-color','background-image','box-shadow','border-top-color','border-right-color','border-bottom-color','border-left-color','outline-color','text-decoration-color','caret-color','fill','stroke','scrollbar-color']);
   for(const name of ['application.css']) {
     const css=fs.readFileSync(path.join(base,name),'utf8').replace(/\/\*[\s\S]*?\*\//g,'');
     for(const rule of css.matchAll(/([^{}]+)\{([^{}]+)\}/g)) {
@@ -399,6 +399,19 @@ test('theme CSS cannot change geometry or use unscoped paint',()=>{
   }
 });
 
+
+test('webkit scrollbar paint stays off unified-layout scrollers, which get colour-only scrollbar-color',()=>{
+  // Any ::-webkit-scrollbar rule turns an overlay scrollbar into a classic gutter that takes layout space.
+  const css=fs.readFileSync(path.join(base,'application.css'),'utf8').replace(/\/\*[\s\S]*?\*\//g,'');
+  const rules=[...css.matchAll(/([^{}]+)\{([^{}]+)\}/g)].map(r=>({sel:r[1].trim(),body:r[2]}));
+  const webkit=rules.filter(r=>r.sel.includes('::-webkit-scrollbar'));
+  assert.equal(webkit.length,4);
+  const newUi=':is([data-scope],[data-slot],[data-scope] [data-cg-slot],[data-radix-popper-content-wrapper] [data-cg-slot],[data-base-ui-portal] [data-cg-slot]):not(:has(#mainContent))';
+  for(const r of webkit)assert.ok(r.sel.includes(':not('+newUi+')::-webkit-scrollbar'),r.sel);
+  const color=rules.filter(r=>/scrollbar-color/.test(r.body));
+  assert.ok(color.some(r=>r.sel.endsWith(':is('+newUi+')')&&/scrollbar-color:var\(--cg-control-border\) var\(--cg-shell\)!important/.test(r.body)));
+  assert.ok(color.some(r=>r.sel.endsWith(':not('+newUi+')')&&/scrollbar-color:auto\s*$/.test(r.body)));
+});
 
 test('Insights history keeps qualified outgoing report until selected navigation commits',async()=>{
   const h=harness({initial:'native'});await flush();
