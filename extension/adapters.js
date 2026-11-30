@@ -285,7 +285,10 @@
             // Admin New LLM Model choices: a text label with one trailing span, empty or holding a small Deprecated chip.
             const tail=family==='admin'&&input.id==='selectFieldModel'&&label?.matches('div')&&label.childElementCount===1&&label.firstElementChild.matches('span')?label.firstElementChild:null;
             const modelChip=tail?.childElementCount===1&&tail.firstElementChild.matches('span')&&tail.firstElementChild.childElementCount===1?unique(tail.firstElementChild,':scope > .MuiChip-root.MuiChip-sizeSmall'):null;
-            const modelTail=!!tail&&(!tail.childNodes.length||!!modelChip);
+            // Or a capability glyph with its screen-reader label.
+            const tailIcon=tail?.childElementCount===1&&tail.firstElementChild.matches('div')&&tail.firstElementChild.childElementCount===2&&
+              tail.firstElementChild.firstElementChild.matches('svg')&&tail.firstElementChild.lastElementChild.matches('span.sr-only:not(:has(*))')?tail.firstElementChild:null;
+            const modelTail=!!tail&&(!tail.childNodes.length||!!modelChip||!!tailIcon);
             if(!option.matches('li.MuiAutocomplete-option[role="option"]')||!safe(option)||
               !['true','false'].includes(option.getAttribute('aria-selected'))||
               ![null,'true','false'].includes(option.getAttribute('data-focus'))||
@@ -295,6 +298,7 @@
               !TEXT.includes(paintValue(option,'color'))||
               !surface(option,'agent-option',['rgb(245, 245, 246)','rgba(0, 0, 0, 0.04)'])) {rejected.add(family);continue;}
             text(option);slot(label,'agent-option-label');
+            if(tailIcon){text(tailIcon.firstElementChild,'icon');text(tailIcon.lastElementChild);}
             if(modelChip) {
               const chipLabel=unique(modelChip,':scope > .MuiChip-label.MuiChip-labelSmall');
               if(modelChip.childElementCount===1&&chipLabel&&!chipLabel.childElementCount&&paintValue(modelChip,'backgroundColor')==='rgb(255, 215, 90)'&&getComputedStyle(modelChip).backgroundImage==='none'&&paintValue(chipLabel,'color')==='rgba(0, 0, 0, 0.87)'){slot(modelChip,'native-semantic-surface');plan(chipLabel,'data-cg-text','native-dark');}
