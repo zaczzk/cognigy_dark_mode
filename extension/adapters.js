@@ -955,6 +955,7 @@
         }
         // Chat panels of the unified layout: the interaction panel and the AI Assist side panel.
         family='chat';
+        const HLJS={'rgb(36, 41, 46)':'text','rgb(106, 115, 125)':'secondary','rgb(0, 92, 197)':'accent','rgb(111, 66, 193)':'accent','rgb(3, 47, 98)':'success','rgb(34, 134, 58)':'success','rgb(215, 58, 73)':'error'};
         if(enabled(family)) {
           for(const [host,scope] of [['aside#interactionPanel','[data-scope="interaction-panel-microfrontend"]'],['aside[data-platform-agent-root]:not([data-platform-agent-view="closed"])','[data-scope="platform-agent-microfrontend"]']]) {
             const aside=unique(app,host),sc=aside&&unique(aside,scope);
@@ -966,6 +967,8 @@
             all(sc,'div[role="button"][tabindex="0"]:has(> [data-slot="dropdown-menu-trigger"])').forEach(e=>paint(e,e.matches('[aria-current="true"]')&&paintValue(e,'backgroundColor')!==TRANSPARENT?'c26-selected':'c26-row',HOVER));
             // Usage quota tracks: a grey bar that holds only its blue fill.
             all(sc,'[role="progressbar"][aria-valuemax]').forEach(e=>{if(e.childElementCount===1&&!e.textContent.trim()&&paintValue(e.firstElementChild,'backgroundColor')==='rgb(18, 107, 206)')paint(e,'c26-sep',['rgb(243, 244, 246)','rgb(229, 231, 235)']);});
+            // Tool-call payloads are highlight.js blocks in its GitHub light token colours; an unlisted token colour refuses.
+            for(const code of all(sc,'pre > code.hljs'))for(const e of [code,...all(code,'span[class^="hljs-"]')]){const role=HLJS[paintValue(e,'color')];if(role)plan(e,'data-cg-text',role);}
             walk(sc);
           }
           // Full-screen onboarding of the AI Assist (a modal dialog portal outside the aside).
