@@ -23,6 +23,14 @@ adapters.js  ── reads DOM + computed colours, collects plans, rejects failin
 application.css ── paints [data-cg-*] markers with palette.css tokens (--cg-*)
 ```
 
+## Cascade layer `cg-dark`
+
+The Nov 2026 Cognigy UI is built with Tailwind, whose `!` utilities sit in a CSS layer. A layered `!important` declaration beats an unlayered `!important` one, so theme paint written without a layer lost to the app. `startup.css` declares `@layer cg-dark;` first, and `application.css` wraps all its rules in `@layer cg-dark{...}`. Every declaration inside is `!important`, which makes the theme win over the app's layered rules while staying keyed only on `data-cg-*` markers. Do not add unlayered theme rules.
+
+## Startup exception
+
+`startup.css` paints before `qualify()` has run, so it cannot use markers. It is the one place that selects existing structure directly (`#platform-agent-app-wrapper`, the `[role="banner"]` containing a `/projects` link). Those rules are guarded with `:not([data-cg-native-read])`, so they switch off while the controller reads native colours and on Original, which keeps restoration exact. They set background colour only.
+
 ## Files
 
 | File | Role |

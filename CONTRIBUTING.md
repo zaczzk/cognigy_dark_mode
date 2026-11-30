@@ -62,6 +62,8 @@ The capture script strips scripts, input values, iframes, video and editor text,
 4. Leave `manifest.json` `version` alone. Maintainers bump it on release.
 5. The `.gitignore` is an allowlist, so a new file is ignored until you add an explicit `!` rule for it.
 
+Component families are listed in `content.js` `families`: c26-page, shell, banner, dashboard, settings, list, agents, menu, chart, inspector, chat, global, admin, insights, project-index, utility. In development builds the page root carries `data-cg-refused`, naming any refused family and the adapters.js line; this gated diagnostic is intentional and stays in the source.
+
 ### PR checklist
 
 - [ ] `node --test "tests/*.test.cjs"` passes

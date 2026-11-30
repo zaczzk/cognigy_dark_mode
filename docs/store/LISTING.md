@@ -19,7 +19,7 @@ Copy these into the [developer dashboard](https://chrome.google.com/webstore/dev
 >
 > • Three modes: System (default, follows your computer's light or dark setting), Dark and Original.
 > • Higher contrast option for text, icons and borders.
-> • Covers flows, AI Agents, Knowledge, Simulator, Trainer, settings, Admin Center, Insights and the project list. Anything not yet themed keeps Cognigy's normal colours.
+> • Covers flows, AI Agents, Knowledge, Simulator, Trainer, settings, Admin Center, Insights and the project list, including the November 2026 Cognigy layout. Anything not yet themed keeps Cognigy's normal colours.
 > • Works on trial.cognigy.ai straight away. Enable other Cognigy sites, such as cognigy-au1.nicecxone.com, from the toolbar popup.
 >
 > Private by design: no network requests, no analytics, no remote code. Your site list and settings stay on your computer.
