@@ -78,9 +78,10 @@ async function ui(message) {
     const next=entries.map(e=>e.origin===found.origin?{...e,enabled:false,rev:stamp()}:e);
     await persist(next);await reconcile(next);
     if(message.type==='SITE_REMOVE') {
-      // A regional grant is shared, so it is revoked only with the last regional site.
-      if(found.origin!==sites.trial&&!(sites.regional(found.origin)&&next.some(e=>e.origin!==found.origin&&sites.regional(e.origin)))) {
-        const removed=await chrome.permissions.remove({origins:[sites.grant(found.origin)]});
+      if(found.origin!==sites.trial) {
+        // Drop a wildcard left by earlier builds once no other regional site can depend on it.
+        if(sites.regional(found.origin)&&!next.some(e=>e.origin!==found.origin&&sites.regional(e.origin))&&await chrome.permissions.contains({origins:[sites.legacyRegionalGrant]}))await chrome.permissions.remove({origins:[sites.legacyRegionalGrant]});
+        const removed=await chrome.permissions.remove({origins:[sites.pattern(found.origin)]});
         if(!removed&&await allowed(found.origin))throw new Error('Site paused. Remove its access in Chrome, then retry.');
       }
       await chrome.storage.local.remove(sites.preferenceKey(found.origin));

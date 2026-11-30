@@ -270,10 +270,18 @@ test('registered scripts share storage reads and supersede an in-flight worker a
   assert.equal(environment.CogGraphiteGate.prepare(record,staleToken),false,'late worker cannot replace local session');
 });
 
-test('regional cognigy-* tenants share one nicecxone grant; other hosts keep their own',()=>{
-  for(const host of ['cognigy-au1','cognigy-eu','cognigy-use2'])assert.equal(sites.grant('https://'+host+'.nicecxone.com'),'https://*.nicecxone.com/*');
-  for(const origin of ['https://tenant.example.com','https://app.nicecxone.com','https://cognigy-au1.nicecxone.com.evil.test','https://cognigy-.nicecxone.com'])assert.equal(sites.grant(origin),origin+'/*',origin);
-  assert.equal(sites.pattern('https://cognigy-au1.nicecxone.com'),'https://cognigy-au1.nicecxone.com/*','scripts register per origin, never on the wildcard');
+test('regional cognigy-* tenants are granted per origin; the legacy nicecxone wildcard is only revoked with the last regional site',async()=>{
+  assert.equal(sites.grant,undefined,'no shared grant helper');
+  for(const host of ['cognigy-au1','cognigy-eu','cognigy-use2'])assert.ok(sites.regional('https://'+host+'.nicecxone.com'),host);
+  for(const origin of ['https://tenant.example.com','https://app.nicecxone.com','https://cognigy-au1.nicecxone.com.evil.test','https://cognigy-.nicecxone.com'])assert.equal(sites.regional(origin),false,origin);
+  const au={...entry('https://cognigy-au1.nicecxone.com'),verified:true},eu={...entry('https://cognigy-eu2.nicecxone.com'),verified:true};
+  const h=workerHarness([au,eu]);[au,eu].forEach(e=>h.grants.add(sites.pattern(e.origin)));h.grants.add(sites.legacyRegionalGrant);
+  assert.equal((await h.send({type:'SITE_REMOVE',origin:au.origin,basePath:''})).ok,true);
+  assert.equal(h.grants.has(sites.pattern(au.origin)),false,'the removed tenant loses its own grant');
+  assert.equal(h.grants.has(sites.pattern(eu.origin)),true,'other tenants keep theirs');
+  assert.equal(h.grants.has(sites.legacyRegionalGrant),true,'a legacy wildcard stays while another regional site may depend on it');
+  assert.equal((await h.send({type:'SITE_REMOVE',origin:eu.origin,basePath:''})).ok,true);
+  assert.equal([...h.grants].some(g=>g.includes('nicecxone')),false,'no nicecxone grant survives the last regional site');
 });
 test('popup regional suggestion enrols the origin only, never the open path',async()=>{
   for(const pathname of ['/login','/reset-password/abcDEF123token']) {
@@ -283,8 +291,8 @@ test('popup regional suggestion enrols the origin only, never the open path',asy
     const nodes={},list=make();nodes['#saved-list']=list;let ready;
     const document={activeElement:null,createElement:make,addEventListener(t,f){if(t==='DOMContentLoaded')ready=f;},
       querySelector(s){if(s==='#suggest-card')return list.children.find(c=>c.id==='suggest-card')||null;if(!s.startsWith('#'))return null;return nodes[s]||(nodes[s]=make());}};
-    const sent=[],chrome={runtime:{async sendMessage(m){sent.push(m);return m.type==='SITES_LIST'?{ok:true,sites:[]}:{ok:true};}},
-      storage:{local:{async get(){return {};}},onChanged:{addListener(){}}},permissions:{async request(){return true;}},
+    const sent=[],requested=[],chrome={runtime:{async sendMessage(m){sent.push(m);return m.type==='SITES_LIST'?{ok:true,sites:[]}:{ok:true};}},
+      storage:{local:{async get(){return {};}},onChanged:{addListener(){}}},permissions:{async request({origins}){requested.push(...origins);return true;}},
       tabs:{async query(){return [{id:1}];},async sendMessage(){return {ok:true};}},
       scripting:{async executeScript(){return [{documentId:'doc',result:{origin:'https://cognigy-au1.nicecxone.com',path:pathname,recognized:false}}];}}};
     vm.runInNewContext(fs.readFileSync(path.join(base,'site-ui.js'),'utf8'),{CogGraphiteSites:sites,CogGraphiteCore:{modeOf:()=>'system'},CogGraphiteBuild:{version:'0'},document,chrome,URL,matchMedia:()=>({matches:false,addEventListener(){}})});
@@ -292,5 +300,6 @@ test('popup regional suggestion enrols the origin only, never the open path',asy
     const card=list.children.find(c=>c.id==='suggest-card');assert.ok(card,'regional suggestion is offered');
     card.children[1].children[0].listeners.click();await flush();await flush();
     const enable=sent.find(m=>m.type==='SITE_ENABLE');assert.equal(enable.origin,'https://cognigy-au1.nicecxone.com');assert.equal(enable.basePath,'',pathname+' must not be stored');
+    assert.deepEqual(requested,['https://cognigy-au1.nicecxone.com/*'],'only the exact tenant is requested, never *.nicecxone.com');
   }
 });

@@ -46,7 +46,7 @@ Copy these into the [developer dashboard](https://chrome.google.com/webstore/dev
 | `activeTab` | When the user opens the popup, reads the current tab's address so the popup can offer to enable the theme on that site. |
 | `scripting` | Injects the extension's own bundled CSS and scripts into Cognigy pages the user has enabled, and registers them to run on those sites. |
 | Host `https://trial.cognigy.ai/*` | Cognigy's public trial, themed by default. |
-| Optional host `https://*/*` | Cognigy runs on many regional and self-hosted company domains, so they can't be listed in advance. Nothing is requested at install. Access to one site is requested only when the user clicks Enable on it, and the theme runs only on sites the user enabled. For NiCE-hosted regional sites (`cognigy-<region>.nicecxone.com`) the request is `https://*.nicecxone.com/*`, so later regions need no new prompt. |
+| Optional host `https://*/*` | Cognigy runs on many regional and self-hosted company domains, so they can't be listed in advance. Nothing is requested at install. Access to one site is requested only when the user clicks Enable on it, and the theme runs only on sites the user enabled. NiCE-hosted regional sites (`cognigy-<region>.nicecxone.com`) are requested one exact origin at a time, never `*.nicecxone.com`. |
 
 **Remote code:** No. All JavaScript and fonts are bundled in the package.
 
