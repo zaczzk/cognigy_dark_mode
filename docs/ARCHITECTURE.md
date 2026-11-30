@@ -27,6 +27,28 @@ application.css ── paints [data-cg-*] markers with palette.css tokens (--cg-
 
 The Nov 2026 Cognigy UI is built with Tailwind, whose `!` utilities sit in a CSS layer. A layered `!important` declaration beats an unlayered `!important` one, so theme paint written without a layer lost to the app. `startup.css` declares `@layer cg-dark;` first, and `application.css` wraps all its rules in `@layer cg-dark{...}`. Every declaration inside is `!important`, which makes the theme win over the app's layered rules while staying keyed only on `data-cg-*` markers. Do not add unlayered theme rules.
 
+## Modes
+
+`core.js` accepts three saved modes per site: `native` (shown as Original), `dark` and `system`. A site with no saved record defaults to `system`, and a malformed record fails back to `native`. `requestedDark(mode, osDark)` is true for `dark`, or for `system` when `prefers-color-scheme: dark` matches. The controller clears all paint and reports status `forced` when `forced-colors: active`, and `unsupported` when the browser lacks the Navigation API or nothing could be painted. The **Higher contrast** choice is a separate global record (`cogDepth.contrast.v1`).
+
+## Component families in the unified layout
+
+The Nov 2026 Cognigy UI is built from shared Tailwind and shadcn components with Radix portals. Three families cover most of it:
+
+- `c26-page`: the content of `<main>` on project pages (module lists and tables, create panels, the flow editor stage, AI Agent builder tabs and the refreshed Admin Center and Insights pages). Every known light surface is repainted and every text leaf must carry known ink, otherwise the family stays native.
+- `global`: popovers, menus, dialogs and native confirmation portals. Portals are routed back to the family through `data-cg-owner`.
+- `chat`: the interaction panel and the AI Assist panel.
+
+Media artwork, Monaco editor content and the admin voice and telephony pages are never painted.
+
+## Diagnostics
+
+`content.js` writes `data-cg-refused` on `<html>` (for example `inspector@1650`: family and `adapters.js` line) only when `build.candidateId==='development'`, that is, in source builds. The packager freezes a real candidate ID, so release builds never write it. In every build, `GET_STATUS` returns `refusedFamilies`, `activeFamilies` and `reasonCodes`.
+
+## Performance contracts
+
+`tests/browser/performance-contracts.js` runs the real controller and adapters over synthetic pages (a 2,000-row list, a 1,500-node flow, a 500-mutation portal burst). It asserts structurally that marker writes per pass stay bounded and that a portal mutation re-runs only the families the `owners` map names. Qualification time is advisory and never fails the run. Cost is kept down by design: one MutationObserver, reads before writes, one commit loop, no polling and no network access.
+
 ## Startup exception
 
 `startup.css` paints before `qualify()` has run, so it cannot use markers. It is the one place that selects existing structure directly (`#platform-agent-app-wrapper`, the `[role="banner"]` containing a `/projects` link). Those rules are guarded with `:not([data-cg-native-read])`, so they switch off while the controller reads native colours and on Original, which keeps restoration exact. They set background colour only.
@@ -52,4 +74,4 @@ The Nov 2026 Cognigy UI is built with Tailwind, whose `!` utilities sit in a CSS
   - The script refuses to run if that folder was hand-edited. Revert any edits first.
 - Both folders are local-only. Keep at most two release checkpoints, and publish zips as GitHub Releases.
 
-The current source and release boundary is tracked in [STATUS-2026-10-29.md](STATUS-2026-10-29.md). The broad unqualified page-frame fallbacks added on 2026-10-28 were removed because they overrode adapter refusals and native opt-outs. Startup CSS does not establish that every route or transition is flash-free.
+[STATUS-2026-10-29.md](STATUS-2026-10-29.md) is a historical checkpoint from 0.14.100; use [COVERAGE.md](COVERAGE.md) for what is verified now. The broad unqualified page-frame fallbacks added on 2026-10-28 were removed because they overrode adapter refusals and native opt-outs. Startup CSS does not establish that every route or transition is flash-free.
