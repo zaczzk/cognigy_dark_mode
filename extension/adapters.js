@@ -955,7 +955,7 @@
           // A grey avatar fallback (knowledge store initial) is clipped round by its avatar, not by its own radius.
           // A bordered text-only tooltip-trigger span is a chip too (MCP endpoint "Exposed tools" parameter chips).
           // So is a text-only span in a table cell (Simulator > Simulations "Type" and success-rate chips).
-          const pill=e.matches('[data-slot$="badge"],span[data-testid$="-badge"]')||e.matches('span[data-slot="tooltip-trigger"]')&&!e.childElementCount&&ownText(e)&&parseFloat(getComputedStyle(e).borderTopWidth)>0||e.matches('[data-slot="table-cell"] span')&&!e.childElementCount&&ownText(e)||e.matches('span[data-slot="avatar-fallback"]')&&['rgb(229, 231, 235)','rgb(243, 244, 246)'].includes(paintValue(e,'backgroundColor'))&&ownText(e)||(e.tagName==='SPAN'||e.matches('[data-testid="onboarding-stepper"] div[aria-hidden="true"]'))&&parseFloat(getComputedStyle(e).borderTopLeftRadius)>=999&&ownText(e);
+          const pill=e.matches('[data-slot$="badge"],span[data-testid$="-badge"]')||e.matches('span[data-slot="tooltip-trigger"]')&&!e.childElementCount&&ownText(e)&&parseFloat(getComputedStyle(e).borderTopWidth)>0||e.matches('[data-slot="table-cell"] span')&&!e.childElementCount&&ownText(e)||e.matches('span[data-slot="avatar-fallback"]')&&['rgb(229, 231, 235)','rgb(243, 244, 246)','rgb(229, 242, 255)'].includes(paintValue(e,'backgroundColor'))&&ownText(e)||(e.tagName==='SPAN'||e.matches('[data-testid="onboarding-stepper"] div[aria-hidden="true"]'))&&parseFloat(getComputedStyle(e).borderTopLeftRadius)>=999&&ownText(e);
           const bg=paintValue(e,'backgroundColor'),kind=pill&&BADGES[bg];
           if(!kind||!paint(e,kind[0],[bg]))return false;
           // A white outline badge keeps its own ink role (mapped by the walk, unknown ink refuses).
@@ -1143,7 +1143,8 @@
           for(const b of all(toolScope,'button[aria-label][data-slot],a[aria-label][data-slot="button"]')) {
             // A pressed toggle (the open interaction panel) keeps a pale accent fill; it takes the selected fill instead.
             const on=b.matches('[aria-pressed="true"],[aria-expanded="true"]')&&['rgb(229, 242, 255)','rgb(236, 245, 254)'].includes(paintValue(b,'backgroundColor'));
-            boundaries.push([b,family]);paint(b,on?'c26-selected':'c26-nav',HOVER);walk(b);
+            // The Projects home user menu trigger shows the initials on a pale primary-50 avatar fallback.
+            boundaries.push([b,family]);paint(b,on?'c26-selected':'c26-nav',HOVER);all(b,'span[data-slot="avatar-fallback"]').forEach(badge);walk(b);
           }
           // "Toggle search bar" opens a white input group in the toolbar; it is painted as a field with mapped ink.
           for(const g of all(toolScope,'[data-slot="input-group"]'))if(paint(g,'c26-field',[...LIGHT,'rgb(249, 250, 251)'])){boundaries.push([g,family]);walk(g);}
