@@ -16,7 +16,7 @@
   const unique=(doc,s)=>{const nodes=doc.querySelectorAll(s);return nodes.length===1?nodes[0]:null;};
   // Weak identities retain only previously committed Audit tooltips through native exit.
   const auditTooltipLinks=new WeakMap(),agentTooltipLinks=new WeakMap();
-  function qualify(doc, loc, own, only=null) {
+  function qualify(doc, loc, own, only=null,diagnostics=false) {
     const pendingAuditTooltipLinks=[],pendingAgentTooltipLinks=[];
     // All qualification reads precede the commit below. These caches live for
     // one synchronous pass only; no native style survives a later mutation.
@@ -76,7 +76,7 @@
     const boundaries=[];
     const rejected=new Set(),refusalSites=new Map();
     // Diagnostics only: remember the adapters.js line of each family's first refusal.
-    {const add=rejected.add.bind(rejected);rejected.add=f=>{if(!refusalSites.has(f))refusalSites.set(f,/:(\d+):\d+\)?$/.exec((new Error().stack||'').split('\n')[2]||'')?.[1]||'?');return add(f);};}
+    if(diagnostics){const add=rejected.add.bind(rejected);rejected.add=f=>{if(!refusalSites.has(f))refusalSites.set(f,/:(\d+):\d+\)?$/.exec((new Error().stack||'').split('\n')[2]||'')?.[1]||'?');return add(f);};}
     const retryFamilies=new Set();
     const slotted=new WeakSet(),texted=new WeakSet(),c26roots=[];
     let c26Run=null;
@@ -2295,13 +2295,13 @@
         const context=contextFor(e);
         if(context.island)covered=context.opaque&&!mappedInk&&!context.ink&&!mappedFill;
         if(!covered) {
-          if(!refusalSites.has(owner))refusalSites.set(owner,'text:'+e.tagName.toLowerCase()+(e.id?'#'+e.id:'')+'.'+[...e.classList].filter(c=>!/^jss/.test(c)).slice(0,3).join('.')+' c='+paintValue(e,'color')+' in='+(e.closest('[data-slot]')?.getAttribute('data-slot')||e.parentElement?.tagName.toLowerCase()||''));
+          if(diagnostics&&!refusalSites.has(owner))refusalSites.set(owner,'text:'+e.tagName.toLowerCase()+(e.id?'#'+e.id:'')+'.'+[...e.classList].filter(c=>!/^jss/.test(c)).slice(0,3).join('.')+' c='+paintValue(e,'color')+' in='+(e.closest('[data-slot]')?.getAttribute('data-slot')||e.parentElement?.tagName.toLowerCase()||''));
           failed.add(owner);break;
         }
       }
     }
     for(const [el,attrs] of combined) for(const [name,{value,owner}] of attrs) {
-      if(name==='data-cg-slot'&&['background','background-color','background-image','box-shadow'].some(p=>el.style.getPropertyPriority(p))){if(!refusalSites.has(owner))refusalSites.set(owner,'inline-paint:'+el.tagName.toLowerCase()+(el.id?'#'+el.id:''));failed.add(owner);}
+      if(name==='data-cg-slot'&&['background','background-color','background-image','box-shadow'].some(p=>el.style.getPropertyPriority(p))){if(diagnostics&&!refusalSites.has(owner))refusalSites.set(owner,'inline-paint:'+el.tagName.toLowerCase()+(el.id?'#'+el.id:''));failed.add(owner);}
     }
     // Read transitions before any marker/style writes to avoid layout thrashing.
     const transitions=new Map();

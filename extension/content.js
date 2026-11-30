@@ -126,7 +126,7 @@ globalThis.CogGraphiteStart=() => {
       let result;
       try {
         root.setAttribute('data-cg-native-read','');
-        result=CogGraphiteAdapters.qualify(document, loc, own, only);
+        result=CogGraphiteAdapters.qualify(document, loc, own, only, build.candidateId==='development');
       } finally {
         if(priorRead===null)root.removeAttribute('data-cg-native-read');else root.setAttribute('data-cg-native-read',priorRead);
       }
@@ -156,7 +156,7 @@ globalThis.CogGraphiteStart=() => {
       own(document.documentElement, 'data-cg-version', build.version);
       // Diagnostics: families kept native plus the adapters.js line that refused them, e.g. "inspector@1650".
       const sites=result.refusalSites||{},refused=refusedFamilies.map(f=>f+'@'+(sites[f]||'?')).join(' ');
-      if(refused)own(document.documentElement,'data-cg-refused',refused);else disown(document.documentElement,'data-cg-refused');
+      if(refused&&build.candidateId==='development')own(document.documentElement,'data-cg-refused',refused);else disown(document.documentElement,'data-cg-refused');
       state = {appliedMode:'dark',status:result.partial?'partial':mode==='system'?'system-dark':'dark'};
       const insightsNav=document.querySelector?.('nav[aria-label="Insights"]');
       const insightsMain=document.querySelector?.('main#insightsMainContent');

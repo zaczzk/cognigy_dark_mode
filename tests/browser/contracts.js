@@ -166,6 +166,9 @@ document.querySelector('#run').addEventListener('click',async()=>{
     check('Confirmation warning border remains native',getComputedStyle(confirmation.querySelector('.MuiDialog-paper > div')).borderTopColor==='rgb(204, 0, 0)');
     confirmation.remove();await wait();
     rt.mode('native');await wait();check('Original removes all markers',!document.querySelector('[data-cg-slot],[data-cg-text],[data-cg-owner],[data-cg-palette]'));
+    await reset();insert('<input type="text" style="background:white !important">');await wait();
+    check('Development build reports the refused family and its site',/^inspector@\S+/.test(document.documentElement.getAttribute('data-cg-refused')||''));
+    rt.mode('native');await wait();check('Original removes the refusal diagnostic',!document.documentElement.hasAttribute('data-cg-refused'));
   } catch(error) {results.push({name:'journey exception',pass:false,error:String(error)});}
   document.querySelector('#results').textContent=JSON.stringify({boundary:'constructed real DOM + actual adapter/controller; Chrome/route doubles',passed:results.filter(x=>x.pass).length,total:results.length,results},null,2);
 });
