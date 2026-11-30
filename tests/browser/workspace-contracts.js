@@ -656,7 +656,13 @@ document.querySelector('#run').addEventListener('click',async()=>{
          mount(editor('',rich(W,'rgb(236, 245, 254)')),'/project/a/b/flow/f/chart/c');await wait();
          check('Say node rich output: papers, cards and Add buttons paint with mapped label ink and the panel keeps its paint',slotOf('#editSidebarWrapper')==='panel'&&has('#t16Paper','panel')&&has('#t16Card','panel')&&has('#t16Add','secondary-button')&&tx13('#t16Add')==='accent'&&has('#t16Card2','secondary-button')&&tx13('#t16Card2')==='accent'&&tx13('#t16Label')==='text'&&!refusedAt('inspector'));report({paper:slotOf('#t16Paper'),add:slotOf('#t16Add')});
          mount(editor('',rich('rgb(240, 240, 240)',W)),'/project/a/b/flow/f/chart/c');await wait();
-         check('Say node rich output: a paper on an unexpected fill refuses the inspector',bare('#editSidebarWrapper')&&refusedAt('inspector'));report();}
+         check('Say node rich output: a paper on an unexpected fill refuses the inspector',bare('#editSidebarWrapper')&&refusedAt('inspector'));report();
+         // "List": a grey bar holding a solid accent Add Item and a white Add Button, inside a text-mapped wrapper.
+         const list=bar=>'<div id="t16Wrap" class="MuiFormLabel-root" style="color:rgb(37, 37, 37)"><div id="t16Bar" style="background-color:'+bar+'"><div><button id="t16Item" type="button" style="background-color:rgb(18, 107, 206);border:2px solid rgb(18, 107, 206);color:'+W+'">Add Item</button><button id="t16Btn" type="button" style="background-color:'+W+';border:2px solid rgb(236, 245, 254);color:rgb(18, 107, 206)">Add Button</button></div></div></div>';
+         mount(editor('',list('rgb(248, 248, 248)')),'/project/a/b/flow/f/chart/c');await wait();
+         check('Say node List output: the grey bar takes the head tint, Add Item the primary button, Add Button the secondary one',slotOf('#editSidebarWrapper')==='panel'&&has('#t16Bar','c26-head')&&has('#t16Item','primary')&&tx13('#t16Item')==='on-button'&&has('#t16Btn','secondary-button')&&!refusedAt('inspector'));report({bar:slotOf('#t16Bar'),item:slotOf('#t16Item')});
+         mount(editor('',list('rgb(240, 240, 240)')),'/project/a/b/flow/f/chart/c');await wait();
+         check('Say node List output: a bar on an unexpected grey is not painted',slotOf('#t16Bar')==='');report();}
         // Module page blocks: translucent heads, icon tiles, read-only boxes, disabled controls, skeletons
         mount(mod('<table><thead style="background-color:oklab(0.5 0 0 / 0.8)"><tr><th style="color:'+ink+'">Head</th></tr></thead></table>'),'/project/a/b/locales');await wait();
         check('translucent table heads: a dark translucent head is not painted and refuses the page at a text: site',!painted(document.querySelector('main'))&&sideOk()&&refusedAt('c26-page','text:'));report();

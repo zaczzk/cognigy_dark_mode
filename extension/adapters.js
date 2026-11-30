@@ -2185,9 +2185,16 @@
           // with plain accent "Add Quick Reply / Add Button / Add Card" buttons that turn pale when focused or hovered.
           for(const paper of all(inspector,'.MuiPaper-root.MuiPaper-elevation0,.MuiCard-root'))if(paper!==inspector&&paintValue(paper,'backgroundColor')!==TRANSPARENT&&!surface(paper,'panel'))rejected.add(family);
           for(const b of all(inspector,'button[type="button"]:not(.MuiButtonBase-root):not([data-slot])')) {
-            if(b.childElementCount||!Array.from(b.childNodes).some(n=>n.nodeType===3&&n.length)||![...LINK,'rgb(94, 169, 253)'].includes(paintValue(b,'color')))continue;
+            if(b.childElementCount||!Array.from(b.childNodes).some(n=>n.nodeType===3&&n.length))continue;
+            // The List output's "Add Item" is the solid accent one of the pair.
+            if(paintValue(b,'color')==='rgb(255, 255, 255)'&&paintValue(b,'backgroundColor')==='rgb(18, 107, 206)'&&surface(b,'primary',['rgb(18, 107, 206)'])){plan(b,'data-cg-text','on-button');continue;}
+            if(![...LINK,'rgb(94, 169, 253)'].includes(paintValue(b,'color')))continue;
             if(surface(b,'secondary-button',[...LIGHT,TRANSPARENT,'rgb(236, 245, 254)']))plan(b,'data-cg-text','accent');else rejected.add(family);
           }
+          // The List output's grey bar that holds only its Add Item / Add Button pair.
+          all(inspector,'div:has(> div > button[type="button"]:not(.MuiButtonBase-root):not([data-slot]))').forEach(bar=>{
+            if(bar.childElementCount===1&&!bar.firstElementChild.querySelector(':scope > :not(button)')&&paintValue(bar,'backgroundColor')==='rgb(248, 248, 248)'&&!surface(bar,'c26-head',['rgb(248, 248, 248)']))rejected.add(family);
+          });
         }
         applied++;text(inspector.querySelector('#editSidebarTitle'));
         // Native node-type subtitle has a plain direct span, unlike the title.
