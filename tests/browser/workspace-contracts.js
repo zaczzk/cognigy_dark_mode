@@ -164,7 +164,7 @@ document.querySelector('#run').addEventListener('click',async()=>{
       // Admin Center after the 2026 refresh: pale-blue banner, a natively dark rail with ink-mapped list rows, and tinted pills.
       await reset('admin');
       const page=document.querySelector('.page');
-      page.insertAdjacentHTML('afterbegin','<div role="banner" id="adBanner" style="background-color:rgb(245, 249, 254)"><p class="MuiTypography-root" style="color:rgb(0, 0, 0)">Banner</p></div>');
+      page.insertAdjacentHTML('afterbegin','<div role="banner" id="adBanner" style="background-color:rgb(245, 249, 254)"><p class="MuiTypography-root" style="color:rgb(0, 0, 0)">Banner</p></div><span id="adPill" style="background-color:rgb(37, 37, 37);color:rgb(245, 249, 254)">Metrics</span>');
       await wait();
       check('Admin pale-blue banner is painted instead of staying a native island',document.querySelector('#adBanner').getAttribute('data-cg-slot')==='shell'&&document.querySelector('#adBanner p').getAttribute('data-cg-text')==='text'&&painted(document.querySelector('main')));
       rt.mode('native');box.innerHTML=admin;document.querySelector('nav').setAttribute('style','background-color:rgb(37, 37, 37)');document.querySelectorAll('nav a').forEach(a=>a.setAttribute('style','color:rgb(255, 255, 255)'));

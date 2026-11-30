@@ -530,6 +530,12 @@
         all(page,'section[role="tabpanel"],section[role="tabpanel"] > div,section[role="tabpanel"] header,.MuiGrid-item > article,.MuiGrid-item > div > div:has(> h2),div:has(> a[href*="/opscenter/"] > p.MuiTypography-root),a[href*="/opscenter/"] > div:has(> p.MuiTypography-root)').forEach(e=>{
           if([...LIGHT,TRANSPARENT].includes(paintValue(e,'backgroundColor')))surface(e,e.matches('article,div:has(> h2),div:has(> a)')?'panel':'canvas',[...LIGHT,TRANSPARENT]);
         });
+        // Metric cards nest white wrappers and pale-blue title strips inside the tab panel.
+        all(page,'section[role="tabpanel"] div:not(:has(> svg))').forEach(e=>{
+          const bg=paintValue(e,'backgroundColor');
+          if(LIGHT.includes(bg))surface(e,'panel',LIGHT);
+          else if(bg==='rgb(240, 246, 253)')surface(e,'node',[bg]);
+        });
       }
       if(insightsRoute) {
         if(loc.pathname.endsWith('/conversation-analyzer/configuration'))for(const toggle of main.querySelectorAll('button.MuiToggleButton-root.Mui-disabled:disabled:not(.MuiToggleButtonGroup-grouped)[aria-pressed="false"]')) {
@@ -2242,7 +2248,7 @@
         // colours do not establish CSS inheritance, including stylesheet ink.
         let mappedInk=paint?.has('data-cg-text')||slots.some(s=>['agent-option-label','dashboard-option-label'].includes(s))&&combined.get(e.parentElement)?.has('data-cg-text');
         const mappedFill=slots.includes('dashboard-tick')&&e.matches('text,tspan')&&!e.style.getPropertyPriority('fill');
-        let covered=paintValue(e,'color')==='rgb(255, 255, 255)'||mappedInk&&!e.style.getPropertyPriority('color')||mappedFill;
+        let covered=['rgb(255, 255, 255)','rgb(245, 249, 254)'].includes(paintValue(e,'color'))||mappedInk&&!e.style.getPropertyPriority('color')||mappedFill;
         const context=contextFor(e);
         if(context.island)covered=context.opaque&&!mappedInk&&!context.ink&&!mappedFill;
         if(!covered) {
