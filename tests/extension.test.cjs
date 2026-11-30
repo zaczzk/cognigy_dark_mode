@@ -123,10 +123,16 @@ test('an unsupported or failed route drops the startup canvas once the app is mo
   l.environment.CogGraphiteAdapters.qualify=()=>({applied:false,partial:true,failedFamilies:[],retryFamilies:[]});await flush();
   assert.equal(l.root.getAttribute('data-cg-startup'),'dark');
   // Bare /admincenter only redirects to /admincenter/dashboard: keep the canvas through the redirect.
-  for(const pathname of ['/admincenter','/admincenter/']) {
+  // The retired project /dashboard likewise only redirects to /projects.
+  for(const pathname of ['/admincenter','/admincenter/','/project/P/A/dashboard','/project/P/A/dashboard/']) {
     const a=harness({initial:'dark',session:{...session,location:{origin:session.location.origin,pathname}},appContainer:{}});
     a.environment.CogGraphiteAdapters.qualify=()=>({applied:false});await flush();
     assert.equal(a.root.getAttribute('data-cg-startup'),'dark',pathname);
+  }
+  for(const pathname of ['/project/P/A/dashboard/x','/admincenter/x']) {
+    const a=harness({initial:'dark',session:{...session,location:{origin:session.location.origin,pathname}},appContainer:{}});
+    a.environment.CogGraphiteAdapters.qualify=()=>({applied:false});await flush();
+    assert.equal(a.root.hasAttribute('data-cg-startup'),false,pathname);
   }
 });
 test('navigation retains the outgoing theme until commit and reports actual mode',async()=>{
@@ -383,7 +389,7 @@ test('manifest is confined to the exact AI building host',()=>{
   for(const sel of selectors)assert.match(sel,/^html\[data-cg-startup="(dark|system)"\]/,sel);
 });
 test('theme CSS cannot change geometry or use unscoped paint',()=>{
-  const allowed=new Set(['color','background-color','background-image','box-shadow','border-top-color','border-right-color','border-bottom-color','border-left-color','outline-color','text-decoration-color','caret-color','fill','stroke']);
+  const allowed=new Set(['color','background-color','background-image','box-shadow','border-top-color','border-right-color','border-bottom-color','border-left-color','outline-color','text-decoration-color','caret-color','fill','stroke','scrollbar-color']);
   for(const name of ['application.css']) {
     const css=fs.readFileSync(path.join(base,name),'utf8').replace(/\/\*[\s\S]*?\*\//g,'');
     for(const rule of css.matchAll(/([^{}]+)\{([^{}]+)\}/g)) {
@@ -399,6 +405,19 @@ test('theme CSS cannot change geometry or use unscoped paint',()=>{
   }
 });
 
+
+test('webkit scrollbar paint stays off unified-layout scrollers, which get colour-only scrollbar-color',()=>{
+  // Any ::-webkit-scrollbar rule turns an overlay scrollbar into a classic gutter that takes layout space.
+  const css=fs.readFileSync(path.join(base,'application.css'),'utf8').replace(/\/\*[\s\S]*?\*\//g,'');
+  const rules=[...css.matchAll(/([^{}]+)\{([^{}]+)\}/g)].map(r=>({sel:r[1].trim(),body:r[2]}));
+  const webkit=rules.filter(r=>r.sel.includes('::-webkit-scrollbar'));
+  assert.equal(webkit.length,4);
+  const newUi=':is([data-scope],[data-slot],[data-scope] [data-cg-slot],[data-radix-popper-content-wrapper] [data-cg-slot],[data-base-ui-portal] [data-cg-slot]):not(:has(#mainContent))';
+  for(const r of webkit)assert.ok(r.sel.includes(':not('+newUi+')::-webkit-scrollbar'),r.sel);
+  const color=rules.filter(r=>/scrollbar-color/.test(r.body));
+  assert.ok(color.some(r=>r.sel.endsWith(':is('+newUi+')')&&/scrollbar-color:var\(--cg-control-border\) var\(--cg-shell\)!important/.test(r.body)));
+  assert.ok(color.some(r=>r.sel.endsWith(':not('+newUi+')')&&/scrollbar-color:auto\s*$/.test(r.body)));
+});
 
 test('Insights history keeps qualified outgoing report until selected navigation commits',async()=>{
   const h=harness({initial:'native'});await flush();
@@ -418,6 +437,25 @@ test('Insights history keeps qualified outgoing report until selected navigation
   h.set('dark');await flush();assert.equal(calls,3);
   h.environment.location.pathname='/insights/other/dashboard/nlu';h.nav.currententrychange();await flush();assert.equal(calls,4);
   h.environment.location.pathname='/insights/other/unsupported';h.nav.currententrychange();await flush();assert.equal(calls,5);
+});
+test('Insights history gap keeps status and refusals, and owes the next pass in full',async()=>{
+  const h=harness({initial:'native'});await flush();
+  const nav=new Element(),main=new Element(),link=new Element();
+  const oldPath='/insights/example/dashboard/overview',nextPath='/insights/example/dashboard/business';
+  link.setAttribute('href',oldPath);nav.querySelector=()=>link;
+  h.environment.location.pathname=oldPath;
+  h.environment.document.querySelector=selector=>selector.startsWith('nav')?nav:selector.startsWith('main')?main:null;
+  const passes=[];
+  h.environment.CogGraphiteAdapters.qualify=(doc,loc,own,only)=>{passes.push(only?[...only]:null);own(nav,'data-cg-slot','shell','insights');own(main,'data-cg-slot','canvas','insights');return {applied:true,partial:true,failedFamilies:['global']};};
+  h.set('dark');await flush();assert.equal(passes.length,1);
+  h.environment.location.pathname=nextPath;h.nav.currententrychange();await flush();
+  assert.equal(passes.length,1);
+  const gap=await h.status();
+  assert.equal(gap.appliedMode,'dark');assert.equal(gap.status,'partial');assert.deepEqual(Array.from(gap.refusedFamilies),['global']);
+  link.setAttribute('href',nextPath);h.events.change({target:{matches:()=>true}});await flush();
+  assert.equal(passes.length,2);assert.equal(passes[1],null);
+  assert.deepEqual(Array.from((await h.status()).refusedFamilies),['global']);
+  h.events.change({target:{matches:()=>true}});await flush();assert.deepEqual(passes[2],['insights']);
 });
 test('routeFamily names the new-UI project routes and still refuses unknown ones',()=>{
   for(const slug of ['ai-agents-v2','knowledge-v2','simulator-v2','goals-v2','logs-v2','endpoints-v2','handover-providers-v2','connections-v2','functions-v2','playbooks-v2','nlu-settings','snapshot-2','copilot','ai-voice-providers','directory','contact-profiles'])
@@ -465,4 +503,39 @@ test('mutations inside sheet and drawer portals schedule the global family',asyn
     h.mutate([{type:'childList',target,addedNodes:[],removedNodes:[]}]);await flush();h.runFrames();await flush();
     assert.equal(h.qualifications.length-before,1,slot);assert.deepEqual(h.qualifications.at(-1),['global']);
   }
+});
+test('menu and option hover fills are not border tokens and keep text roles at WCAG AA in Higher contrast',()=>{
+  const css=fs.readFileSync(path.join(base,'application.css'),'utf8'),palette=fs.readFileSync(path.join(base,'palette.css'),'utf8');
+  const block=sel=>{const start=palette.indexOf(sel+' {');assert.ok(start>=0,sel);const body=palette.slice(start,palette.indexOf('}',start));return Object.fromEntries([...body.matchAll(/--cg-([\w-]+):\s*(#[0-9A-Fa-f]{6})/g)].map(m=>[m[1],m[2]]));};
+  const baseTokens=block(':root[data-cg-palette="graphite-v3"]'),more={...baseTokens,...block(':root[data-cg-palette="graphite-v3"][data-cg-contrast="more"]')};
+  const lum=h=>{const c=[1,3,5].map(i=>parseInt(h.substr(i,2),16)/255).map(v=>v<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*c[0]+.7152*c[1]+.0722*c[2];};
+  const ratio=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);};
+  for(const slot of ['menu-item','agent-option','dashboard-option','settings-select-option']){
+    const rule=css.match(new RegExp('\\[data-cg-slot~="'+slot+'"\\]:hover\\{([^}]*)\\}'));assert.ok(rule,slot);
+    const token=rule[1].match(/background-color:var\(--cg-([\w-]+)\)/)[1];
+    assert.notEqual(token,'border',slot);
+    for(const [name,tokens] of [['default',baseTokens],['more',more]])for(const role of ['text','secondary','icon'])assert.ok(ratio(tokens[role],tokens[token])>=4.5,slot+' '+name+' '+role+' '+ratio(tokens[role],tokens[token]).toFixed(2));
+    for(const role of ['text','secondary','muted','icon','accent','error'])assert.ok(ratio(more[role],more[token])>=4.5,slot+' more '+role);
+  }
+});
+test('switch on state is painted in the accent hue, distinct from the off state in both palettes',()=>{
+  const css=fs.readFileSync(path.join(base,'application.css'),'utf8'),palette=fs.readFileSync(path.join(base,'palette.css'),'utf8');
+  const block=sel=>{const start=palette.indexOf(sel+' {');assert.ok(start>=0,sel);const body=palette.slice(start,palette.indexOf('}',start));return Object.fromEntries([...body.matchAll(/--cg-([\w-]+):\s*(#[0-9A-Fa-f]{6})/g)].map(m=>[m[1],m[2]]));};
+  const baseTokens=block(':root[data-cg-palette="graphite-v3"]'),more={...baseTokens,...block(':root[data-cg-palette="graphite-v3"][data-cg-contrast="more"]')};
+  const token=slot=>{const m=[...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].filter(r=>r[1].includes('[data-cg-slot~="'+slot+'"]')&&!r[1].includes(':hover'));assert.equal(m.length,1,slot);return m[0][2].match(/background-color:var\(--cg-([\w-]+)\)/)[1];};
+  for(const part of ['thumb','track']){
+    const on=token('switch-on-'+part),off=token('switch-off-'+part);
+    assert.equal(on,'accent',part);
+    for(const [name,tokens] of [['default',baseTokens],['more',more]])assert.notEqual(tokens[on].toUpperCase(),tokens[off].toUpperCase(),part+' '+name);
+  }
+});
+test('slider halo follows live thumb state instead of a qualify-time snapshot, and interaction tints use palette tokens',()=>{
+  const css=fs.readFileSync(path.join(base,'application.css'),'utf8'),adapters=fs.readFileSync(path.join(base,'adapters.js'),'utf8');
+  assert.doesNotMatch(css+adapters,/agent-slider-halo/);
+  const thumb=':root[data-cg-palette="graphite-v3"] [data-cg-slot~="agent-slider-thumb"]';
+  const hover=css.indexOf('@media (hover:hover){'+thumb+':is(:hover:not(.Mui-disabled),.Mui-focusVisible){box-shadow:0 0 0 8px color-mix(in srgb,var(--cg-focus) 50%,transparent)!important}}');
+  const active=css.indexOf(thumb+'.Mui-active:not(.Mui-disabled){box-shadow:0 0 0 14px color-mix(in srgb,var(--cg-focus) 50%,transparent)!important}');
+  assert.ok(hover>=0&&active>hover,'state-keyed halo rules, active last so it wins while dragging');
+  assert.match(css,/\[data-cg-slot~="resource-row"\]:hover\{background-color:color-mix\(in srgb,var\(--cg-accent\) 10%,transparent\)!important\}/);
+  assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g,''),/rgb\((209 226 255|141 182 255)/);
 });

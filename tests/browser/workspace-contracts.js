@@ -33,6 +33,7 @@ document.querySelector('#run').addEventListener('click',async()=>{
     await reset();document.querySelector('#app-container').append(document.querySelector('main'));await wait();check('broken frame discards queued nav plans',!any());
     await reset();rt.route('/insights/a/dashboard/overview');await wait();check('route/body mismatch refuses Admin',!any());
     await reset();document.querySelector('main').insertAdjacentHTML('beforeend','<span style="color:rgb(1,2,3)">Unknown</span>');await wait();check('unknown visible ink restores owner',!any());
+    check('a refusal that leaves the Admin page fully native still names its site',/(^| )admin@text:span/.test(document.documentElement.getAttribute('data-cg-refused')||''));
     {
       // Admin sweep (live, 2026-12-01): New LLM drawer with provider/model choices, a disabled text Save and an
       // autofocused pale Cancel; Dashboard disabled year field and chart tooltip; a hovered row-menu item.
@@ -60,6 +61,24 @@ document.querySelector('#run').addEventListener('click',async()=>{
       await reset();document.querySelector('main').insertAdjacentHTML('beforeend','<button id="t46Btn" class="MuiIconButton-root" aria-haspopup="true" aria-label="More options" style="background:transparent"></button>');
       box.insertAdjacentHTML('beforeend','<div class="MuiPopover-root"><div class="MuiPaper-root MuiPopover-paper" style="background:white"><ul role="menu" id="menuForButton-t46Btn" aria-labelledby="t46Btn"><li id="t46Item" role="menuitem" class="MuiMenuItem-root" style="color:rgb(94, 169, 253);background:rgba(94, 169, 253, 0.05)">Copy ID</li></ul></div></div>');await wait();
       check('Admin row menu with a hovered light-blue item paints',document.querySelector('#t46Item').getAttribute('data-cg-text')==='accent'&&painted(document.querySelector('main')));
+      box.querySelectorAll('.MuiPopover-root').forEach(e=>e.remove());
+      await reset('insights');document.querySelector('main').insertAdjacentHTML('beforeend','<div data-test="GlobalFilter-timeframe-panel"><button id="t47Apply" type="button" disabled class="MuiButtonBase-root MuiButton-root MuiButton-text MuiButton-textPrimary Mui-disabled" data-test="GlobalFilter-timeframe-submit" style="color:rgba(0, 0, 0, 0.26);background:transparent"><span class="MuiButton-label" style="color:rgba(0, 0, 0, 0.26);background:transparent">Apply</span></button></div>');await wait();
+      check('Insights disabled time span Apply takes muted ink',document.querySelector('#t47Apply').getAttribute('data-cg-text')==='muted'&&document.querySelector('#t47Apply > span').getAttribute('data-cg-text')==='muted'&&painted(document.querySelector('main')));
+      await reset('insights');rt.mode('native');document.querySelector('a[aria-current]').href='/insights/a/transcript-explorer';
+      document.querySelector('main').insertAdjacentHTML('beforeend','<div role="table"><div role="row"><div role="columnheader"><button id="t48Col" type="button" disabled class="MuiButtonBase-root MuiButton-root MuiButton-text MuiButton-textPrimary Mui-disabled" data-test="TranscriptColumnHeader-endpointName" style="color:rgb(11, 54, 148);background:transparent"><span class="MuiButton-label" style="color:rgb(11, 54, 148)">Endpoint</span></button></div></div></div>');
+      rt.route('/insights/a/transcript-explorer');rt.mode('dark');await wait();
+      check('Insights Conversations disabled column headings take secondary ink',document.querySelector('#t48Col').getAttribute('data-cg-text')==='secondary'&&document.querySelector('#t48Col > span').getAttribute('data-cg-text')==='secondary'&&painted(document.querySelector('main')));
+      // Audit Events Activity Type / Performed By filter menus have no aria link to their trigger.
+      const auditMenu=items=>{rt.mode('native');document.querySelector('a[aria-current]').href='/admincenter/auditevents';document.querySelector('h2#userListHeader').id='auditEventsListHeader';
+        const header=document.querySelector('header');header.setAttribute('role','banner');header.insertAdjacentHTML('beforeend','<span><label id="FilterByTypeLabel" class="MuiFormLabel-root">Activity Type</label></span><span><label id="FilterByPerformerLabel" class="MuiFormLabel-root">Performed By</label></span>');
+        box.insertAdjacentHTML('beforeend','<div class="MuiPopover-root" role="presentation"><div class="MuiPaper-root MuiPopover-paper" style="background:white"><div><div>'+items+'</div></div></div></div>');rt.route('/admincenter/auditevents');rt.mode('dark');};
+      const auditItem=(selected,hovered)=>'<li class="MuiMenuItem-root" role="menuitem" aria-selected="'+selected+'" style="background:'+(selected||hovered?'rgb(236, 245, 254)':'transparent')+'"><div>'+(selected?'<svg class="MuiSvgIcon-root" style="background:rgb(94, 169, 253);fill:white"><path d="M0 0h1"></path></svg>':'')+'</div><p class="MuiTypography-root" style="color:'+(hovered?'rgb(94, 169, 253)':'rgba(0, 0, 0, 0.87)')+'">User</p></li>';
+      await reset();auditMenu(auditItem(true,false)+auditItem(false,true)+auditItem(false,false));await wait();
+      const auditLis=[...document.querySelectorAll('.MuiPopover-paper li')];
+      check('Audit Events filter menu paints with selected and hovered items',document.querySelector('.MuiPopover-paper').getAttribute('data-cg-slot')==='overlay'&&auditLis[0].getAttribute('data-cg-slot').includes('workspace-selected')&&auditLis[1].querySelector('p').getAttribute('data-cg-text')==='text'&&auditLis[2].querySelector('p').getAttribute('data-cg-text')==='text'&&painted(document.querySelector('main')));
+      box.querySelectorAll('.MuiPopover-root').forEach(e=>e.remove());
+      await reset();auditMenu(auditItem(false,false).replace('<div></div>','<div><b>x</b></div>'));await wait();
+      check('Audit Events filter menu with an unknown marker stays unowned',!document.querySelector('.MuiPopover-paper').hasAttribute('data-cg-slot'));
       box.querySelectorAll('.MuiPopover-root').forEach(e=>e.remove());
     }
     {
@@ -299,6 +318,10 @@ document.querySelector('#run').addEventListener('click',async()=>{
       check('Admin voice page with unknown ink stays native',!painted(document.querySelector('main')));
       mount('<div data-scope="project-resources-microfrontend" style="background-color:'+W+'"><p style="color:rgb(55, 65, 81)">x</p></div>','/admincenter/resources/voice/unknown');await wait();
       check('unlisted Admin voice route stays native',!painted(document.querySelector('main')));
+      mount('<div data-scope="project-resources-microfrontend" style="background-color:'+W+'"><h1 style="color:'+ink2+'">Add speech provider</h1><p style="color:rgb(55, 65, 81)">Provider</p></div>','/admincenter/resources/voice/speech/new');await wait();
+      check('Admin Add speech provider form paints',slotOf('[data-scope="project-resources-microfrontend"]')==='canvas'&&document.querySelector('main h1').getAttribute('data-cg-text')==='text');
+      mount('<div data-scope="project-resources-microfrontend" style="background-color:'+W+'"><p style="color:rgb(55, 65, 81)">x</p></div>','/admincenter/resources/voice/speech/new/extra');await wait();
+      check('deeper Admin voice route stays native',!painted(document.querySelector('main')));
       // The page's header micro-frontend mounts into the toolbar root after the shell is already painted.
       mount('<div data-scope="ai-agents-v2-microfrontend" style="background-color:'+W+'"><h2 style="color:'+ink2+'">No AI Agents yet</h2></div>','/project/a/b/ai-agents-v2');await wait();
       {const root=document.querySelector('#main-content-toolbar-root');root.replaceChildren();await wait();
@@ -608,6 +631,13 @@ document.querySelector('#run').addEventListener('click',async()=>{
          check('item-aligned select: the listbox paints as an overlay with a selected checked option and owned rows',has('#t13Sel','overlay')&&has('#t13SelA','c26-selected')&&has('#t13SelB','c26-row')&&tx13('#t13SelAT')==='text'&&document.querySelector('#t13Sel').parentElement.getAttribute('data-cg-owner')==='global');report({sel:slotOf('#t13Sel')});
          document.querySelector('#t13SelHost').remove();mount(moduleMain,'/project/a/b/ai-agents-v2/x/knowledge');await wait();sel('rgb(240, 240, 240)');await wait();
          check('item-aligned select: an unexpected surface refuses global with no partial paint',bare('#t13Sel')&&refusedAt('global'));report();
+         document.querySelector('#t13SelHost').remove();
+         // Live (Admin Add speech provider): provider choices without a logo lead with a round disc of white initials.
+         const disc=fill=>{const host=document.createElement('div');host.id='t13SelHost';host.setAttribute('data-scope','project-resources-microfrontend');host.innerHTML='<div style="position:fixed;top:0;left:0"><div id="t13Sel" role="listbox" data-slot="select-content" data-state="open" style="background-color:'+W+';border:1px solid '+line+'"><div role="option" aria-selected="false" data-slot="select-item" style="background-color:transparent"><span data-slot="select-item-text"><span id="t13Name" style="color:'+ink+'">Speechmatics<span id="t13Disc" class="rounded-full" style="display:inline-flex;width:16px;height:16px;border-radius:9999px;background-color:'+fill+';color:rgb(255, 255, 255)">Sm</span></span></span></div></div></div>';document.body.append(host);};
+         mount(moduleMain,'/project/a/b/ai-agents-v2/x/knowledge');await wait();disc('rgb(220, 38, 38)');await wait();
+         check('select: a brand initials disc keeps its fill and white ink while the row paints',has('#t13Sel','overlay')&&has('#t13Disc','native-semantic-surface')&&tx13('#t13Disc')==='on-button'&&tx13('#t13Name')==='text'&&!refusedAt('global'));report();
+         document.querySelector('#t13SelHost').remove();mount(moduleMain,'/project/a/b/ai-agents-v2/x/knowledge');await wait();disc('rgb(240, 240, 240)');await wait();
+         check('select: a pale initials disc is not treated as a brand disc',refusedAt('global'));report();
          document.querySelector('#t13SelHost').remove();}
         // Live (agent Knowledge): each store row leads with a grey avatar fallback initial, clipped round by its avatar.
         {const av=bg=>mod('<fieldset aria-labelledby="knowledge-store-tree-title"><label><span data-slot="avatar" style="border-radius:9999px;overflow:hidden"><span id="t13Av" data-slot="avatar-fallback" style="background-color:'+bg+';color:'+ink2+'">E</span></span><span style="color:'+ink2+'">Electrical_FAQ</span></label></fieldset>');

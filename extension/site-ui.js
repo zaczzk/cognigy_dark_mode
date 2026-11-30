@@ -78,7 +78,7 @@
     if(busy)return;busy=true;notice('');$('#add-error').textContent='';
     fromCurrent=fromCurrent||!!(recognized&&current?.origin===profile.origin&&documentId);
     // This request must stay directly in the click/submit gesture.
-    const grant=chrome.permissions.request({origins:[sites.grant(profile.origin)]});
+    const grant=chrome.permissions.request({origins:[sites.pattern(profile.origin)]});
     try {
       if(!await grant)throw new Error('Permission wasn’t granted. Try again when ready.');
       await call({type:'SITE_ENABLE',origin:profile.origin,basePath:profile.basePath,...(fromCurrent?{tabId,documentId}:{})});

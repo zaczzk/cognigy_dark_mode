@@ -26,7 +26,7 @@ WHAT YOU GET
 
 SET UP
 • trial.cognigy.ai works straight away.
-• For any other Cognigy site, such as cognigy-au1.nicecxone.com, open it, click the toolbar icon and choose "Enable on this site". Chrome asks for access to that site only when you do this. For NiCE-hosted regional sites it asks once for *.nicecxone.com, so later regions need no new prompt.
+• For any other Cognigy site, such as cognigy-au1.nicecxone.com, open it, click the toolbar icon and choose "Enable on this site". Chrome asks for access to that site only when you do this. It asks for that exact site only, including NiCE-hosted regional sites.
 • Pause or remove a site any time from the popup.
 
 PRIVATE BY DESIGN
@@ -67,7 +67,7 @@ Source, privacy policy and issues: https://github.com/zaczzk/cognigy_dark_mode
 | `activeTab` | When the user opens the popup, reads the current tab's address so the popup can show that site's mode and offer to enable the theme on it. |
 | `scripting` | Registers and injects the extension's own bundled CSS and scripts on Cognigy pages the user has enabled, so the theme paints before the page first shows. No remote code is run. |
 | Host `https://trial.cognigy.ai/*` | Cognigy's public trial, themed by default. Also the match for the extension's content script. |
-| Optional host `https://*/*` | Cognigy runs on many regional and self-hosted company domains, so they can't be listed in advance. Nothing is requested at install. Access to one site is requested only when the user clicks Enable on it, and the theme runs only on sites the user enabled and only on its /projects, /project, /admincenter and /insights pages. For NiCE-hosted regional sites (`cognigy-<region>.nicecxone.com`) the request is `https://*.nicecxone.com/*`, so later regions need no new prompt. The public cognigy.com site is excluded. |
+| Optional host `https://*/*` | Cognigy runs on many regional and self-hosted company domains, so they can't be listed in advance. Nothing is requested at install. Access to one site is requested only when the user clicks Enable on it, and the theme runs only on sites the user enabled and only on its /projects, /project, /admincenter and /insights pages. NiCE-hosted regional sites (`cognigy-<region>.nicecxone.com`) are requested one exact origin at a time, never `*.nicecxone.com`. The public cognigy.com site is excluded. |
 
 **Remote code:** No. All JavaScript, CSS and fonts are bundled in the package.
 

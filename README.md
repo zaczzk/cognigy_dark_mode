@@ -22,7 +22,7 @@ Preview release. Needs Chrome 120 or newer.
 `trial.cognigy.ai` works straight away. For any other Cognigy site, including NiCE-hosted ones like `cognigy-au1.nicecxone.com`:
 
 1. Open the site in a tab and click the extension icon.
-2. Click **Enable on this site** and approve access. For NiCE-hosted sites, Chrome asks once for `*.nicecxone.com`, so later regions need no prompt. The theme still runs only on sites you enable.
+2. Click **Enable on this site** and approve access. Chrome asks for that exact site only, so each NiCE-hosted region is approved on its own. The theme runs only on sites you enable.
 
 It starts in **System** mode, so Cognigy follows your computer's light or dark setting. To change that:
 

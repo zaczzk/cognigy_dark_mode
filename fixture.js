@@ -186,7 +186,7 @@
         const rail=form.querySelector('.MuiSlider-rail');
         if(rail){const style=rail.getAttribute('style');rail.style.opacity='.2';apply();checks.slider=isNative();clear();if(style===null)rail.removeAttribute('style');else rail.setAttribute('style',style);}
         const thumb=form.querySelector('.MuiSlider-thumb');
-        if(thumb){thumb.classList.add('Mui-focusVisible');apply();checks.focus=thumb.getAttribute('data-cg-slot')?.split(' ').includes('agent-slider-halo8');clear();thumb.classList.remove('Mui-focusVisible');
+        if(thumb){thumb.classList.add('Mui-focusVisible');apply();checks.focus=!!thumb.getAttribute('data-cg-slot')?.split(' ').includes('agent-slider-thumb')&&/ 0px 0px 0px 8px$/.test(getComputedStyle(thumb).boxShadow);clear();thumb.classList.remove('Mui-focusVisible');
           const style=thumb.getAttribute('style');thumb.style.boxShadow='0px 0px 0px 9px rgb(255,0,0)';apply();checks.shadow=isNative();clear();if(style===null)thumb.removeAttribute('style');else thumb.setAttribute('style',style);}
         const track=form.querySelector('.MuiSwitch-track');
         if(track){const style=track.getAttribute('style');track.style.opacity='.2';apply();checks.switch=isNative();clear();if(style===null)track.removeAttribute('style');else track.setAttribute('style',style);}

@@ -20,7 +20,7 @@ globalThis.CogGraphiteStart=() => {
   let pendingFamilies = new Set(), pendingAll = false;
   let marked = new Map();
   let appRoots = new Set();
-  let paintedInsights=null;
+  let paintedInsights=null,deferredFull=false;
   let verification='pending';
   function verifySite() {
     if(destroyed||!session?.active()||verification!=='pending'||!chrome.runtime.sendMessage||
@@ -98,6 +98,9 @@ globalThis.CogGraphiteStart=() => {
       if(current.size!==appRoots.size||[...current].some(root=>!appRoots.has(root)))only=null;
       appRoots=current;
     }
+    // A full pass deferred by the Insights history gap below runs on the next pass.
+    if(deferredFull)only=null;
+    const priorState=state,priorRefused=refusedFamilies;
     if(!only)refusedFamilies=[];
     else refusedFamilies=refusedFamilies.filter(f=>!only.has(f));
     state = {appliedMode:'native',status:mode==='system'?'system-original':'original'};
@@ -119,7 +122,11 @@ globalThis.CogGraphiteStart=() => {
       document.querySelector?.('nav[aria-label="Insights"]')===paintedInsights.nav&&
       document.querySelector?.('main#insightsMainContent')===paintedInsights.main&&
       marked.get(paintedInsights.nav)?.has('data-cg-slot')&&
-      paintedInsights.nav.querySelector('a[aria-current="page"]')?.getAttribute('href')===paintedInsights.href)return;
+      paintedInsights.nav.querySelector('a[aria-current="page"]')?.getAttribute('href')===paintedInsights.href){
+      // The retained paint keeps its status and refusals; the skipped pass is owed in full.
+      state=priorState;refusedFamilies=priorRefused;deferredFull=true;return;
+    }
+    deferredFull=false;
     clear(only,true);
     try {
       // The captured Projects logo banner exists before its page headings/list.
@@ -155,8 +162,12 @@ globalThis.CogGraphiteStart=() => {
       // A route qualify rejects before planning (no failedFamilies) stays fully
       // native: drop the startup canvas once the app has mounted. A supported
       // route that is still loading keeps it. resolve() restores it on the next route.
-      // Bare /admincenter only redirects client-side to /admincenter/dashboard: keep the canvas through it.
-      if (!result.applied && !hasPaint) { clear(); if(session&&!result.failedFamilies&&!/^\/admincenter\/?$/.test(loc.pathname||'')&&document.querySelector?.('#app-container'))document.documentElement.removeAttribute('data-cg-startup'); state.status='unsupported'; return; }
+      // Bare /admincenter only redirects client-side to /admincenter/dashboard, and the retired
+      // project /dashboard redirects to /projects after mounting a blank layout: keep the canvas through both.
+      if (!result.applied && !hasPaint) { clear(); if(session&&!result.failedFamilies&&!/^\/(?:admincenter|project\/[^/]+\/[^/]+\/dashboard)\/?$/.test(loc.pathname||'')&&document.querySelector?.('#app-container'))document.documentElement.removeAttribute('data-cg-startup'); state.status='unsupported';
+        // A refusal that leaves nothing painted (every Admin or Insights surface is one family) still names its site.
+        if(build.candidateId==='development'&&refusedFamilies.length){const sites=result.refusalSites||{};own(document.documentElement,'data-cg-refused',refusedFamilies.map(f=>f+'@'+(sites[f]||'?')).join(' '));}
+        return; }
       own(document.documentElement, 'data-cg-palette', 'graphite-v3');
       if(contrast==='more')own(document.documentElement,'data-cg-contrast','more');else disown(document.documentElement,'data-cg-contrast');
       own(document.documentElement, 'data-cg-build', build.candidateId);

@@ -80,6 +80,8 @@
     const retryFamilies=new Set();
     const slotted=new WeakSet(),texted=new WeakSet(),c26roots=[];
     let c26Run=null;
+    // Read once per pass: the DOM is not written until the commit loop, and controls() runs per card.
+    const unifiedLayout=!!doc.querySelector('[data-unified-layout-root]');
     const plan=(el,name,value)=>{if(name==='data-cg-slot')slotted.add(el);else if(name==='data-cg-text')texted.add(el);plans.push([el,name,value,family]);};
     const slot=(el, value)=>{if(el && safe(el)) plan(el,'data-cg-slot',value);};
     const all=(root,s)=>Array.from(root.querySelectorAll(s)).filter(safe);
@@ -130,7 +132,7 @@
     }
     function controls(root) {
       componentText(root);
-      if(doc.querySelector('[data-unified-layout-root]'))c26roots.push([root,family]);
+      if(unifiedLayout)c26roots.push([root,family]);
       // The observed yellow Deprecated badge remains a native semantic island.
       // Own its existing foreground explicitly so themed heading ink cannot leak in.
       for(const chip of all(root,'.MuiChip-root.MuiChip-sizeSmall')) {
@@ -173,7 +175,7 @@
         } else rejected.add(family);
       });
       // Shared shadcn controls of the unified layout (identified by data-slot).
-      if(doc.querySelector('[data-unified-layout-root]'))all(root,'[data-slot="select-trigger"],[data-slot="input-group"],input[data-slot="input"],textarea[data-slot="textarea"]').forEach(e=>surface(e,'c26-field',[...LIGHT,'rgb(249, 250, 251)']));
+      if(unifiedLayout)all(root,'[data-slot="select-trigger"],[data-slot="input-group"],input[data-slot="input"],textarea[data-slot="textarea"]').forEach(e=>surface(e,'c26-field',[...LIGHT,'rgb(249, 250, 251)']));
       all(root,'.MuiAccordion-root').forEach(e=>{
         const lexiconGeneration=family==='inspector'&&root.id==='editSidebarWrapper'&&(loc.pathname.endsWith('/lexicons')&&unique(e,'input#field-generateEntries.MuiSwitch-input[type="checkbox"]')||loc.pathname.endsWith('/nlu/intents')&&unique(e,'button#flow-editor-toggle-field-shouldGenerateSentences[role="switch"]'));
         if(!surface(e,'panel',[...LIGHT,...(lexiconGeneration?['rgb(250, 252, 255)']:[])]))rejected.add(family);
@@ -225,9 +227,7 @@
         slot(rail,'agent-slider-rail');slot(track,'agent-slider-track');
         for(const thumb of thumbs) {
         const halo=paintValue(thumb,'boxShadow');
-        if(halo==='rgba(11, 54, 148, 0.16) 0px 0px 0px 8px')slot(thumb,'agent-slider-halo8');
-        else if(halo==='rgba(11, 54, 148, 0.16) 0px 0px 0px 14px')slot(thumb,'agent-slider-halo14');
-        else if(halo!=='none'){rejected.add(family);continue;}
+        if(!['none','rgba(11, 54, 148, 0.16) 0px 0px 0px 8px','rgba(11, 54, 148, 0.16) 0px 0px 0px 14px'].includes(halo)){rejected.add(family);continue;}
         slot(thumb,'agent-slider-thumb');
         if(family==='settings') {
           const bubble=unique(thumb,':scope > .MuiSlider-valueLabel > span:only-child');
@@ -313,7 +313,8 @@
     const adminRoute=/^\/admincenter\/(?:dashboard|users|user\/[^/]+|auditevents(?:\/[^/]+)?|resources\/global-(?:llms|connections|llm\/[^/]+|connection\/[^/]+)|opscenter\/(?:overview|voice|endpoints|flows|handover-provider)\/(?:metrics|alerts|errors)(?:\/[^/]+)?)\/?$/.test(loc.pathname);
     const insightsRoute=/^\/insights\/[^/]+\/(?:dashboard\/(?:overview|business|engagement|liveAgent|goals|nlu)|transcript-explorer(?:\/[^/]+)?|conversation-analyzer\/(?:configuration|analysis\/(?:intent-discovery|basic-analysis|custom-evaluation)))\/?$/.test(loc.pathname);
     const indexRoute=/^\/projects\/?$/.test(loc.pathname);
-    const voiceAdminRoute=/^\/admincenter\/resources\/voice\/(?:speech|telephony(?:\/(?:outbound-call-routing|recordings))?)\/?$/.test(loc.pathname);
+    // The voice list pages plus their create (/new) and edit (/<id>) forms.
+    const voiceAdminRoute=/^\/admincenter\/resources\/voice\/(?:speech|telephony(?:\/(?:outbound-call-routing|recordings))?)(?:\/(?:new|[0-9a-f]{24}))?\/?$/.test(loc.pathname);
     const workspaceRoute=adminRoute||insightsRoute||indexRoute;
     function workspaceText(root) {
       componentText(root);
@@ -385,6 +386,12 @@
         if(button.closest(PROTECTED)||!label||label.childElementCount||label.style.getPropertyPriority('color')||button.style.getPropertyPriority('color')||getComputedStyle(button).backgroundImage!=='none'||paintValue(label,'backgroundColor')!==TRANSPARENT||getComputedStyle(label).backgroundImage!=='none'||
           paintValue(button,'backgroundColor')!=='rgba(0, 0, 0, 0.12)'||paintValue(label,'color')!=='rgba(0, 0, 0, 0.26)')continue;
         plan(button,'data-cg-slot','disabled-action');plan(label,'data-cg-slot','disabled-action-label');
+      }
+      // A disabled text button (Create new User "Save", Insights time span "Apply") keeps MUI's 0.26 ink; on dark it uses muted ink.
+      for(const button of root.querySelectorAll('button.MuiButton-text.Mui-disabled:disabled')) {
+        const label=unique(button,':scope > span.MuiButton-label');
+        if(!label||label.childElementCount||button.closest(PROTECTED)||[button,label].some(e=>e.style.getPropertyPriority('color')||getComputedStyle(e).backgroundImage!=='none'||paintValue(e,'backgroundColor')!==TRANSPARENT||paintValue(e,'color')!=='rgba(0, 0, 0, 0.26)'))continue;
+        plan(button,'data-cg-text','muted');plan(label,'data-cg-text','muted');
       }
       // Calendar axes are neutral; series colours and chart artwork remain native.
       all(root,'.recharts-cartesian-axis-tick-value,.recharts-cartesian-axis-tick-value > tspan').forEach(e=>{
@@ -615,12 +622,6 @@
         if(sidebar&&unique(sidebar,'h1#editSidebarTitle')&&unique(sidebar,'input#field-newName[type="text"]')) {
           boundaries.push([sidebar,family]);plan(sidebar,'data-cg-owner',family);
           if(!surface(sidebar,'overlay'))rejected.add(family);else {workspaceComponents(sidebar);autocomplete(sidebar);}
-          // A disabled text Save button in the drawer's action group keeps MUI's 0.26 ink; on dark it uses muted ink.
-          for(const button of sidebar.querySelectorAll('[role="group"] > button.MuiButton-text.Mui-disabled:disabled')) {
-            const label=unique(button,':scope > span.MuiButton-label');
-            if(!label||label.childElementCount||button.closest(PROTECTED)||[button,label].some(e=>e.style.getPropertyPriority('color')||getComputedStyle(e).backgroundImage!=='none'||paintValue(e,'backgroundColor')!==TRANSPARENT||paintValue(e,'color')!=='rgba(0, 0, 0, 0.26)'))continue;
-            plan(button,'data-cg-text','muted');plan(label,'data-cg-text','muted');
-          }
         }
       }
       if(adminRoute) {
@@ -646,6 +647,13 @@
             [button,label].some(e=>e.style.getPropertyPriority('color')||getComputedStyle(e).backgroundImage!=='none'||paintValue(e,'backgroundColor')!==TRANSPARENT||!['rgb(11, 54, 148)','rgb(18, 107, 206)'].includes(paintValue(e,'color'))))continue;
           plan(button,'data-cg-text','secondary');plan(label,'data-cg-text','secondary');
         }
+      }
+      // Insights Conversations: unsortable column headings (Endpoint, User ID, Analysis) are disabled navy text buttons.
+      if(insightsRoute&&/\/transcript-explorer\/?$/.test(loc.pathname))for(const button of main.querySelectorAll('[role="columnheader"] > button.MuiButton-textPrimary.Mui-disabled:disabled[data-test^="TranscriptColumnHeader-"]')) {
+        const label=unique(button,':scope > span.MuiButton-label');
+        if(!label||label.childElementCount||button.closest(PROTECTED)||
+          [button,label].some(e=>e.style.getPropertyPriority('color')||getComputedStyle(e).backgroundImage!=='none'||paintValue(e,'backgroundColor')!==TRANSPARENT||paintValue(e,'color')!=='rgb(11, 54, 148)'))continue;
+        plan(button,'data-cg-text','secondary');plan(label,'data-cg-text','secondary');
       }
       if(adminRoute&&loc.pathname.includes('/auditevents')) {
         for(const portal of all(doc,'.MuiTooltip-popper[role="tooltip"]')) {
@@ -725,7 +733,21 @@
           !!unique(page,'button[aria-haspopup="true"][aria-label="Assign new project"]')&&!!unique(page,'button[aria-haspopup="true"][aria-label="Assign new role"]')?unique(paper,':scope > ul.MuiMenu-list[role="menu"]:not([aria-labelledby])'):null;
         const assignPicker=!!assignList&&paper.childElementCount===1&&assignList.childElementCount>0&&[...assignList.children].every(li=>li.matches('li.MuiMenuItem-root[role="menuitem"]')&&
           !!unique(li,':scope > .MuiListItemText-root > span.MuiListItemText-primary:not(:has(*))'));
-        if(!linked&&!calendar&&!moreFilters&&!assignPicker)continue;
+        // Audit Events Activity Type / Performed By filters: unlinked menus of [empty marker, text] items under their two labelled filters.
+        const auditFilter=adminRoute&&!menu&&/^\/admincenter\/auditevents\/?$/.test(loc.pathname)&&doc.querySelectorAll('.MuiPopover-paper').length===1&&
+          !!unique(page,'[role="banner"] label#FilterByTypeLabel')&&!!unique(page,'[role="banner"] label#FilterByPerformerLabel')&&paper.childElementCount===1&&
+          paper.firstElementChild.matches('div')&&paper.firstElementChild.childElementCount===1&&paper.firstElementChild.firstElementChild.matches('div')&&
+          paper.firstElementChild.firstElementChild.childElementCount>0&&[...paper.firstElementChild.firstElementChild.children].every(li=>li.matches('li.MuiMenuItem-root[role="menuitem"][aria-selected]')&&
+            li.childElementCount===2&&li.lastElementChild.matches('p.MuiTypography-root:not(:has(*))')&&li.firstElementChild.matches('div')&&
+            // The marker is empty, or on the selected item holds one checked-box icon (white on blue), kept native.
+            (!li.firstElementChild.childNodes.length||li.getAttribute('aria-selected')==='true'&&li.firstElementChild.childElementCount===1&&
+              li.firstElementChild.firstElementChild.matches('svg.MuiSvgIcon-root')&&paintValue(li.firstElementChild.firstElementChild,'backgroundColor')==='rgb(94, 169, 253)'));
+        if(auditFilter)for(const li of all(paper,'li.MuiMenuItem-root')) {
+          const label=li.lastElementChild;
+          if(paintValue(label,'color')==='rgb(94, 169, 253)'&&!label.style.getPropertyPriority('color'))plan(label,'data-cg-text','text');
+          if(li.getAttribute('aria-selected')==='true'&&paintValue(li,'backgroundColor')==='rgb(236, 245, 254)')slot(li,'workspace-selected');
+        }
+        if(!linked&&!calendar&&!moreFilters&&!assignPicker&&!auditFilter)continue;
         const portal=paper.closest('.MuiPopover-root');
         if(!portal){rejected.add(family);continue;}
         boundaries.push([paper,family]);plan(portal,'data-cg-owner',family);
@@ -894,6 +916,12 @@
           else if(c==='rgb(122, 88, 0)'||c==='oklch(0.555 0.163 48.998)'||c==='oklch(0.476 0.114 61.907)')plan(el,'data-cg-text','warning');
         };
         const walk=root=>{
+          // Brand initials discs (speech provider choices without a logo): small round spans of white initials on an
+          // opaque dark or brand fill. They stay native; their white ink is owned so a mapped parent label cannot leak in.
+          for(const e of all(root,'span.rounded-full:not(:has(*))')) {
+            const bg=paintValue(e,'backgroundColor'),m=/^rgb\((\d+), (\d+), (\d+)\)$/.exec(bg);
+            if(m&&Math.max(+m[1],+m[2],+m[3])<=230&&ownText(e)&&paintValue(e,'color')==='rgb(255, 255, 255)'&&getComputedStyle(e).backgroundImage==='none'&&parseFloat(getComputedStyle(e).height)<=24&&!e.style.getPropertyPriority('color')){slot(e,'native-semantic-surface');plan(e,'data-cg-text','on-button');}
+          }
           for(const e of all(root,'*')) {
             if(e.tagName.toLowerCase()==='svg')ink(e,'icon');
             else if(e.closest('svg'))continue;
@@ -2181,7 +2209,7 @@
               all(toolbar,':scope > button:not([aria-pressed="true"])').forEach(e=>surface(e,'c26-row',[TRANSPARENT,'rgb(243, 244, 246)']));
             }
           });
-          if(doc.querySelector('[data-unified-layout-root]')) {
+          if(unifiedLayout) {
             all(chart,'button[aria-label^="Add "]').forEach(e=>{if(surface(e,'c26-plus',['rgb(255, 255, 255)']))text(e,'icon');});
             for(const e of all(chartPanel,'div,button')) {
               if(chart.contains(e)||e.closest('.chartNode'))continue;

@@ -5,7 +5,7 @@ A colour-only dark theme for the Cognigy.AI web app. Layout, typography, images 
 ## Use
 
 - Click the toolbar icon on a Cognigy tab and choose **System** (follow Chrome's light/dark preference), **Dark** or **Original**.
-- `trial.cognigy.ai` is enabled by default. On any other Cognigy host, click **Enable on this site**. Chrome asks for permission for that hostname; for NiCE-hosted `cognigy-<region>.nicecxone.com` sites it asks once for `*.nicecxone.com`.
+- `trial.cognigy.ai` is enabled by default. On any other Cognigy host, click **Enable on this site**. Chrome asks for permission for that hostname only, including NiCE-hosted `cognigy-<region>.nicecxone.com` sites.
 - **Saved sites** lists every enrolled host, with **Pause**, **Enable**, **Remove** and **Add site**. Add site accepts an optional application path prefix.
 
 ## Scope

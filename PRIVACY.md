@@ -27,7 +27,7 @@ On the Cognigy pages you enabled, the extension reads the page's structure and c
 | `activeTab` | Lets the popup see which site is open when you click the icon, so it can offer to enable it. |
 | `scripting` | Registers and injects the extension's own bundled theme files on the Cognigy sites you enabled. Nothing is fetched or run from elsewhere. |
 | `trial.cognigy.ai` | The public Cognigy trial works without setup. |
-| Other sites (optional) | Cognigy runs on many regional and company domains. Access is asked for only when you click **Enable** on a site. For NiCE-hosted sites such as `cognigy-au1.nicecxone.com`, Chrome asks once for `*.nicecxone.com`. The extension still runs only on the sites you enabled. |
+| Other sites (optional) | Cognigy runs on many regional and company domains. Access is asked for only when you click **Enable** on a site. Chrome asks for that exact site only, including NiCE-hosted sites such as `cognigy-au1.nicecxone.com`. The extension runs only on the sites you enabled. |
 
 You can remove any site in the popup, or revoke access on `chrome://extensions`.
 
