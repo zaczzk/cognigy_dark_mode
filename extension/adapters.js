@@ -538,7 +538,8 @@
       }
       if(profileRoute||adminRoute&&(loc.pathname.includes('/user/')||loc.pathname.includes('/resources/global-llm/'))) {
         for(const badge of all(main,'div[role="button"].disabled')) {
-          if(!badge.childElementCount&&unique(badge.parentElement,'button[aria-label="Assign new role"]')&&
+          // My Profile lists the same read-only role badges beside an aria-live region instead of an Assign button.
+          if(!badge.childElementCount&&(unique(badge.parentElement,'button[aria-label="Assign new role"]')||profileRoute&&unique(badge.parentElement,':scope > .sr-only[aria-live]'))&&
             paintValue(badge,'backgroundColor')==='rgb(245, 245, 246)'&&paintValue(badge,'color')==='rgba(0, 0, 0, 0.58)'&&
             !badge.style.getPropertyPriority('color'))plan(badge,'data-cg-text','secondary');
         }

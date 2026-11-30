@@ -115,8 +115,8 @@ document.querySelector('#run').addEventListener('click',async()=>{
     {
       // My Profile (/me): an Admin-style banner and main with no Admin navigation rail.
       const me=extra=>{rt.mode('native');box.innerHTML='<div id="app-container"><section class="page"><div role="banner" data-test="OwnProfileHeader" style="background:rgb(245, 249, 254)"><div id="t55Bar" style="background:white"></div><h1 class="MuiTypography-root" style="color:rgb(18, 107, 206)">Me</h1></div><div role="main" id="mainContent"><p class="MuiTypography-root">Preferences</p>'+extra+'</div></section></div>';rt.route('/me');rt.mode('dark');};
-      me('');await wait();
-      check('My Profile paints its banner, top bar and main',document.querySelector('[data-test="OwnProfileHeader"]').getAttribute('data-cg-slot')==='shell'&&document.querySelector('#t55Bar').getAttribute('data-cg-slot')==='shell'&&painted(document.querySelector('#mainContent')));
+      me('<div><div id="t55Role" role="button" class="disabled" style="background:rgb(245, 245, 246);color:rgba(0, 0, 0, 0.58)">admin</div><div class="sr-only" aria-live="assertive"></div></div>');await wait();
+      check('My Profile paints its banner, top bar, main and read-only role badge',document.querySelector('#t55Role').getAttribute('data-cg-text')==='secondary'&&document.querySelector('[data-test="OwnProfileHeader"]').getAttribute('data-cg-slot')==='shell'&&document.querySelector('#t55Bar').getAttribute('data-cg-slot')==='shell'&&painted(document.querySelector('#mainContent')));
       me('<span style="color:rgb(1, 2, 3)">x</span>');await wait();
       check('My Profile with unknown ink stays native',!any());
       rt.mode('native');box.innerHTML='<div id="app-container"><section class="page"><div role="banner" data-test="OwnProfileHeader"><h1 class="MuiTypography-root">Me</h1></div></section><div role="main" id="mainContent"><p class="MuiTypography-root">x</p></div></div>';rt.route('/me');rt.mode('dark');await wait();
