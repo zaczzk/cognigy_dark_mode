@@ -385,13 +385,13 @@
         const label=unique(button,':scope > .MuiButton-label');
         if(button.closest(PROTECTED)||!label||label.childElementCount||label.style.getPropertyPriority('color')||button.style.getPropertyPriority('color')||getComputedStyle(button).backgroundImage!=='none'||paintValue(label,'backgroundColor')!==TRANSPARENT||getComputedStyle(label).backgroundImage!=='none'||
           paintValue(button,'backgroundColor')!=='rgba(0, 0, 0, 0.12)'||paintValue(label,'color')!=='rgba(0, 0, 0, 0.26)')continue;
+        plan(button,'data-cg-slot','disabled-action');plan(label,'data-cg-slot','disabled-action-label');
+      }
       // A disabled text button (Create new User "Save", Insights time span "Apply") keeps MUI's 0.26 ink; on dark it uses muted ink.
       for(const button of root.querySelectorAll('button.MuiButton-text.Mui-disabled:disabled')) {
         const label=unique(button,':scope > span.MuiButton-label');
         if(!label||label.childElementCount||button.closest(PROTECTED)||[button,label].some(e=>e.style.getPropertyPriority('color')||getComputedStyle(e).backgroundImage!=='none'||paintValue(e,'backgroundColor')!==TRANSPARENT||paintValue(e,'color')!=='rgba(0, 0, 0, 0.26)'))continue;
         plan(button,'data-cg-text','muted');plan(label,'data-cg-text','muted');
-      }
-        plan(button,'data-cg-slot','disabled-action');plan(label,'data-cg-slot','disabled-action-label');
       }
       // Calendar axes are neutral; series colours and chart artwork remain native.
       all(root,'.recharts-cartesian-axis-tick-value,.recharts-cartesian-axis-tick-value > tspan').forEach(e=>{

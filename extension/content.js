@@ -164,7 +164,10 @@ globalThis.CogGraphiteStart=() => {
       // route that is still loading keeps it. resolve() restores it on the next route.
       // Bare /admincenter only redirects client-side to /admincenter/dashboard, and the retired
       // project /dashboard redirects to /projects after mounting a blank layout: keep the canvas through both.
-      if (!result.applied && !hasPaint) { clear(); if(session&&!result.failedFamilies&&!/^\/(?:admincenter|project\/[^/]+\/[^/]+\/dashboard)\/?$/.test(loc.pathname||'')&&document.querySelector?.('#app-container'))document.documentElement.removeAttribute('data-cg-startup'); state.status='unsupported'; return; }
+      if (!result.applied && !hasPaint) { clear(); if(session&&!result.failedFamilies&&!/^\/(?:admincenter|project\/[^/]+\/[^/]+\/dashboard)\/?$/.test(loc.pathname||'')&&document.querySelector?.('#app-container'))document.documentElement.removeAttribute('data-cg-startup'); state.status='unsupported';
+        // A refusal that leaves nothing painted (every Admin or Insights surface is one family) still names its site.
+        if(build.candidateId==='development'&&refusedFamilies.length){const sites=result.refusalSites||{};own(document.documentElement,'data-cg-refused',refusedFamilies.map(f=>f+'@'+(sites[f]||'?')).join(' '));}
+        return; }
       own(document.documentElement, 'data-cg-palette', 'graphite-v3');
       if(contrast==='more')own(document.documentElement,'data-cg-contrast','more');else disown(document.documentElement,'data-cg-contrast');
       own(document.documentElement, 'data-cg-build', build.candidateId);
