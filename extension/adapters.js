@@ -849,7 +849,7 @@
           else if(SUB.includes(c))plan(el,'data-cg-text','secondary');
           else if(c==='rgb(18, 107, 206)'||c==='rgb(23, 86, 155)'||c==='rgb(22, 68, 121)'||c==='oklch(0.488 0.243 264.376)'||c==='oklab(0.536287 -0.0422337 -0.166585)')plan(el,'data-cg-text','accent');
           else if(ERR.includes(c))plan(el,'data-cg-text','error');
-          else if(c==='rgb(24, 99, 41)'||c==='oklch(0.527 0.154 150.069)')plan(el,'data-cg-text','success');
+          else if(c==='rgb(24, 99, 41)'||c==='oklch(0.527 0.154 150.069)'||c==='rgb(32, 131, 55)')plan(el,'data-cg-text','success');
           // Teal "Flow" kind ink (endpoint Target picker group label and badges).
           else if(c==='rgb(0, 128, 112)')plan(el,'data-cg-text','teal');
           else if(c==='rgb(122, 88, 0)'||c==='oklch(0.555 0.163 48.998)'||c==='oklch(0.476 0.114 61.907)')plan(el,'data-cg-text','warning');
