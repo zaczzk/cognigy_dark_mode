@@ -436,6 +436,11 @@ document.querySelector('#run').addEventListener('click',async()=>{
         const chatMount=html=>{mount(moduleMain,'/project/a/b/locales');box.querySelector('#app-container').insertAdjacentHTML('beforeend',html);};
         chatMount(chatAside('open',ink2)+interaction);await wait();
         check('chat panels: AI Assist aside and interaction panel paint as panels with mapped ink, fields and icon tiles',slotOf('#t5Chat')==='panel'&&document.querySelector('#t5ChatP').getAttribute('data-cg-text')==='text'&&has('#t5Chat [data-slot="input-group"]','c26-field')&&slotOf('#t5Ip')==='panel'&&document.querySelector('#t5Ip h2').getAttribute('data-cg-text')==='text'&&slotOf('#t5IpTile')==='c26-badge');report();
+        // Live: the open side panel sits inside the app wrapper, which pads the layout and shows a pale frame.
+        {mount(moduleMain,'/project/a/b/locales');const wr=box.querySelector('#platform-agent-app-wrapper');wr.setAttribute('style','background-color:rgb(249, 250, 251);padding:14px');wr.insertAdjacentHTML('beforeend',chatAside('side-panel',ink2));await wait();
+         check('the app wrapper frame around the layout is dark while the AI Assist side panel is open',slotOf('#platform-agent-app-wrapper')==='canvas'&&slotOf('#platform-agent-app-wrapper > div')==='c26-clear'&&slotOf('#t5Chat')==='panel'&&getComputedStyle(wr).backgroundColor!=='rgb(249, 250, 251)');report();
+         rt.mode('native');await wait();
+         check('Original restores the app wrapper frame',!wr.hasAttribute('data-cg-slot')&&!wr.firstElementChild.hasAttribute('data-cg-slot')&&getComputedStyle(wr).backgroundColor==='rgb(249, 250, 251)');report();}
         chatMount(chatAside('closed',ink2));await wait();
         check('chat panels: a closed AI Assist aside is skipped with no partial paint',bare('aside[data-platform-agent-root]')&&pageOk()&&!refusedAt('chat'));report();
         chatMount(chatAside('open','rgb(1, 2, 3)'));await wait();

@@ -920,6 +920,9 @@
           // While the AI Assist panel is open its toggle sits on a pale accent fill; only that fill is repainted.
           for(const b of all(toolScope,'button[data-slot="button"][aria-expanded="true"]:not([aria-label])'))if(paintValue(b,'backgroundColor')==='rgb(229, 242, 255)')paint(b,'c26-selected',['rgb(229, 242, 255)']);
         }
+        // With the AI Assist side panel open the app wrapper pads the layout and shows its own pale frame.
+        const frame=layout.parentElement?.parentElement;
+        if(owns&&frame?.id==='platform-agent-app-wrapper'&&frame.parentElement===app&&unique(frame,':scope > aside[data-platform-agent-root]')&&paint(frame,'canvas',[...LIGHT,'rgb(249, 250, 251)']))paint(layout.parentElement,'c26-clear',LIGHT);
         const headerRoot=unique(layout,'#main-content-toolbar-root');
         const logoScope=headerRoot&&(unique(headerRoot,':scope > [data-scope]')||unique(headerRoot,':scope > div:not([data-scope]):has(> div[data-scope="c26-foundation"]:only-child)'));
         if(owns&&logoScope&&paint(logoScope,'shell')) {
