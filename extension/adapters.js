@@ -719,7 +719,13 @@
             return root&&unique(root,':scope > button[data-test="GlobalFilter-'+key+'-toggle"]')&&
               unique(root,':scope > .MuiPaper-root[data-test="GlobalFilter-'+key+'-panel"]');
           });
-        if(!linked&&!calendar&&!moreFilters)continue;
+        // User details: the Assign new project / role pickers open an unlabelled menu of plain text items.
+        // Both triggers on the page, a single open popover and the exact item shape bound it.
+        const assignList=adminRoute&&!menu&&/^\/admincenter\/user\/[^/]+\/?$/.test(loc.pathname)&&paper.matches('.MuiMenu-paper')&&doc.querySelectorAll('.MuiPopover-paper').length===1&&
+          !!unique(page,'button[aria-haspopup="true"][aria-label="Assign new project"]')&&!!unique(page,'button[aria-haspopup="true"][aria-label="Assign new role"]')?unique(paper,':scope > ul.MuiMenu-list[role="menu"]:not([aria-labelledby])'):null;
+        const assignPicker=!!assignList&&paper.childElementCount===1&&assignList.childElementCount>0&&[...assignList.children].every(li=>li.matches('li.MuiMenuItem-root[role="menuitem"]')&&
+          !!unique(li,':scope > .MuiListItemText-root > span.MuiListItemText-primary:not(:has(*))'));
+        if(!linked&&!calendar&&!moreFilters&&!assignPicker)continue;
         const portal=paper.closest('.MuiPopover-root');
         if(!portal){rejected.add(family);continue;}
         boundaries.push([paper,family]);plan(portal,'data-cg-owner',family);
@@ -727,6 +733,7 @@
         workspaceComponents(paper);
         // A hovered or keyboard-active item (e.g. LLM editor Copy ID) takes the light-blue ink.
         if(linked)all(menu,':scope > li.MuiMenuItem-root[role="menuitem"]').forEach(e=>{if(safe(e)&&paintValue(e,'color')==='rgb(94, 169, 253)'&&!e.style.getPropertyPriority('color'))plan(e,'data-cg-text','accent');});
+        if(assignPicker)all(assignList,':scope > li > .MuiListItemText-root > span.MuiListItemText-primary').forEach(e=>{if(paintValue(e,'color')==='rgb(94, 169, 253)'&&!e.style.getPropertyPriority('color'))plan(e,'data-cg-text','accent');else text(e);});
         if(moreFilters)for(const key of ['locales','rating']) {
           const toggle=unique(paper,'[data-test="GlobalFilter-'+key+'-root"] > button.MuiToggleButton-root:is([aria-pressed="true"],[aria-pressed="false"])[data-test="GlobalFilter-'+key+'-toggle"]');
           // The same native fill is used while hovered but not selected,
