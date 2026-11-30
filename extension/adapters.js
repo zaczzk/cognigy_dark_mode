@@ -795,7 +795,8 @@
           return !!m&&+m[1]>=200&&+m[2]>=200&&+m[3]>=200&&+m[4]<1&&+m[4]>0;
         };
         const badge=e=>{
-          const pill=e.matches('[data-slot$="badge"],span[data-testid$="-badge"]')||(e.tagName==='SPAN'||e.matches('[data-testid="onboarding-stepper"] div[aria-hidden="true"]'))&&parseFloat(getComputedStyle(e).borderTopLeftRadius)>=999&&ownText(e);
+          // A grey avatar fallback (knowledge store initial) is clipped round by its avatar, not by its own radius.
+          const pill=e.matches('[data-slot$="badge"],span[data-testid$="-badge"]')||e.matches('span[data-slot="avatar-fallback"]')&&['rgb(229, 231, 235)','rgb(243, 244, 246)'].includes(paintValue(e,'backgroundColor'))&&ownText(e)||(e.tagName==='SPAN'||e.matches('[data-testid="onboarding-stepper"] div[aria-hidden="true"]'))&&parseFloat(getComputedStyle(e).borderTopLeftRadius)>=999&&ownText(e);
           const bg=paintValue(e,'backgroundColor'),kind=pill&&BADGES[bg];
           if(!kind||!paint(e,kind[0],[bg]))return false;
           // A white outline badge keeps its own ink role (mapped by the walk, unknown ink refuses).

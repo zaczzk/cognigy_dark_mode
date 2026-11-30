@@ -546,6 +546,12 @@ document.querySelector('#run').addEventListener('click',async()=>{
          document.querySelector('#t13SelHost').remove();mount(moduleMain,'/project/a/b/ai-agents-v2/x/knowledge');await wait();sel('rgb(240, 240, 240)');await wait();
          check('item-aligned select: an unexpected surface refuses global with no partial paint',bare('#t13Sel')&&refusedAt('global'));report();
          document.querySelector('#t13SelHost').remove();}
+        // Live (agent Knowledge): each store row leads with a grey avatar fallback initial, clipped round by its avatar.
+        {const av=bg=>mod('<fieldset aria-labelledby="knowledge-store-tree-title"><label><span data-slot="avatar" style="border-radius:9999px;overflow:hidden"><span id="t13Av" data-slot="avatar-fallback" style="background-color:'+bg+';color:'+ink2+'">E</span></span><span style="color:'+ink2+'">Electrical_FAQ</span></label></fieldset>');
+         mount(av('rgb(229, 231, 235)'),'/project/a/b/ai-agents-v2/x/knowledge');await wait();
+         check('agent knowledge: a grey avatar fallback takes the dark badge tint with mapped ink',pageOk()&&has('#t13Av','c26-badge')&&tx13('#t13Av')==='text');report({av:slotOf('#t13Av')});
+         mount(av('rgb(200, 200, 200)'),'/project/a/b/ai-agents-v2/x/knowledge');await wait();
+         check('agent knowledge: an avatar fallback on an unlisted grey stays a native chip while the page paints',pageOk()&&bare('#t13Av'));report();}
         // Live (agent Configuration): the brand persona picker lists radio rows; the checked one sits on a pale accent fill.
         {const per=bg=>box.insertAdjacentHTML('beforeend','<div data-radix-popper-content-wrapper=""><div id="t13Per" role="dialog" data-slot="popover-content" style="background-color:'+W+';border:1px solid '+line+'"><div data-testid="persona-select-options"><div id="t13PerA" style="background-color:'+bg+'"><label><input type="radio" name="p" checked><div><span id="t13PerAT" style="color:'+ink2+'">NiCE</span><span style="color:rgb(107, 114, 128)">You represent the given brand.</span></div></label></div><div id="t13PerB" style="background-color:transparent"><label><input type="radio" name="p"><div><span style="color:'+ink2+'">Other</span></div></label></div></div></div></div>');
          mount(home,'/projects');await wait();per('rgb(229, 242, 255)');await wait();
