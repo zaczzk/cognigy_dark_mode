@@ -24,7 +24,8 @@
     const p=url.pathname||'/';
     if(entry.basePath&&p!==entry.basePath&&!p.startsWith(entry.basePath+'/'))return null;
     const rest=p.slice(entry.basePath.length)||'/';
-    return /^\/(projects|project|admincenter|insights)(?:\/|$)/.test(rest)?rest:null;
+    // App areas, plus the My Profile page (/me).
+    return /^\/(?:(?:projects|project|admincenter|insights)(?:\/|$)|me\/?$)/.test(rest)?rest:null;
   }
   const siteId=origin=>origin===trial?'trial':origin;
   const preferenceKey=origin=>'cogDepth.v1.'+siteId(origin);

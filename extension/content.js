@@ -238,7 +238,7 @@ globalThis.CogGraphiteStart=() => {
         // dirty only grows: a family already scheduled needs no further ancestor or subtree scans.
         if(dirty.has(family))continue;
         if(family==='project-index'&&!/^\/projects\/?$/.test(loc.pathname))continue;
-        if(family==='admin'&&!/^\/admincenter\//.test(loc.pathname))continue;
+        if(family==='admin'&&!/^\/(?:admincenter\/|me\/?$)/.test(loc.pathname))continue;
         if(family==='insights'&&!/^\/insights\//.test(loc.pathname))continue;
         if(!['admin','insights','project-index','global','chat'].includes(family)&&/^\/(admincenter|insights|projects)(?:\/|$)/.test(loc.pathname)&&!/^\/admincenter\/resources\/voice\//.test(loc.pathname))continue;
         if(family==='utility'&&!/^\/project\/[^/]+\/[^/]+\/(logs|trainer|extensions|packaging|simulator|knowledge(?:\/[^/]+)?|endpoint\/[^/]+|goal\/new|ai-agents\/new|flow\/[^/]+\/(?:nlu|settings))(?:\/|$)/.test(loc.pathname))continue;
@@ -264,7 +264,7 @@ globalThis.CogGraphiteStart=() => {
     if((type==='focusin'||type==='focusout')&&/^\/project\/[^/]+\/[^/]+\/?$/.test(loc.pathname)&&event.target?.closest?.('div#mainContent[role="main"] ul[aria-labelledby="dashboardGetStartedWidgetHeading"] > li > a.MuiLink-root'))schedule(new Set(['dashboard']));
   });
   on(globalThis,'change',event=>{
-    const family=/^\/admincenter\//.test(loc.pathname)?'admin':/^\/insights\//.test(loc.pathname)?'insights':null;
+    const family=/^\/(?:admincenter\/|me\/?$)/.test(loc.pathname)?'admin':/^\/insights\//.test(loc.pathname)?'insights':null;
     if(family&&event.target?.matches?.('input[type="radio"],input[type="checkbox"]'))schedule(new Set([family]));
   });
   function observe() {

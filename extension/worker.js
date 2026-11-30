@@ -28,6 +28,8 @@ async function reconcile(entries) {
     const matches=['projects','project','admincenter','insights'].flatMap(area=>{
       const base=entry.origin+entry.basePath+'/'+area;return [base,base+'/*',base+'?*'];
     });
+    // My Profile is a single page.
+    matches.push(entry.origin+entry.basePath+'/me',entry.origin+entry.basePath+'/me?*');
     startup.push({id,matches,js:['startup-'+mode+'.js','sites.js','bootstrap.js','build.js','core.js','adapters.js','content.js'],css:['startup.css','palette.css','application.css'],runAt:'document_start',persistAcrossSessions:true,world:'ISOLATED',allFrames:false,matchOriginAsFallback:false});
     // The app is entered through / and /login, then redirects client-side into
     // an app route. Paint only the canvas there so the redirect is not white.

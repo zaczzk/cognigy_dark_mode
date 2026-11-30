@@ -315,7 +315,9 @@
     const indexRoute=/^\/projects\/?$/.test(loc.pathname);
     // The voice list pages plus their create (/new) and edit (/<id>) forms.
     const voiceAdminRoute=/^\/admincenter\/resources\/voice\/(?:speech|telephony(?:\/(?:outbound-call-routing|recordings))?)(?:\/(?:new|[0-9a-f]{24}))?\/?$/.test(loc.pathname);
-    const workspaceRoute=adminRoute||insightsRoute||indexRoute;
+    // My Profile (/me) is an Admin-style page (banner and main) without the Admin navigation rail.
+    const profileRoute=/^\/me\/?$/.test(loc.pathname);
+    const workspaceRoute=adminRoute||insightsRoute||indexRoute||profileRoute;
     function workspaceText(root) {
       componentText(root);
       const leaves='h1,h2,h3,h4,h5,h6,p,label,.sr-only,.MuiListSubheader-root,.MuiTab-wrapper > div,.MuiToggleButton-label,button:not(.MuiButtonBase-root),button:not(.MuiButtonBase-root) span:not(:has(*)),div[role="button"],[role="cell"], [role="cell"] > a,div:has(> [data-test-id="AgentBadgeDropdownButton"]) > div,.MuiTypography-root > span,.MuiFormHelperText-root > span,[data-test="EmptyResult"],.MuiListItemText-primary > div > span,.text-transition > div,legend > span,[data-test="InputLabel"] > label,[data-test="InputLabel"] > span,#insightsMainContent > div > div:has(> hr) span:not(svg *)';
@@ -405,7 +407,7 @@
       });
     }
     function workspacePage(app) {
-      family=adminRoute?'admin':insightsRoute?'insights':'project-index';
+      family=adminRoute||profileRoute?'admin':insightsRoute?'insights':'project-index';
       if(!enabled(family))return;
       let heading,main,page;
       // The new-project wizard replaces the index body on the same route.
@@ -427,6 +429,11 @@
         page=heading.parentElement;while(page&&page!==app&&!page.contains(main))page=page.parentElement;
         if(page?.parentElement!==app&&unique(page?.parentElement||app,':scope > [role="banner"]'))page=page.parentElement;
         if(!page||page===app){partial=true;return;}
+      } else if(profileRoute) {
+        const banner=unique(app,'[data-test="OwnProfileHeader"][role="banner"]');
+        heading=banner&&unique(banner,'h1.MuiTypography-root');main=unique(app,'#mainContent[role="main"]');
+        if(!heading||!main||banner.parentElement!==main.parentElement){partial=true;return;}
+        page=banner.parentElement;
       } else if(adminRoute) {
         const path=loc.pathname;
         const hook=path.includes('/opscenter/')?'#opsCenterHeader':path.includes('/user/')?'[data-test="UserHeader"] h1':path.includes('/auditevents/')?'[role="banner"] h1':'#adminCenterHeader';
@@ -522,14 +529,14 @@
         }
       }
       workspaceComponents(page);
-      if(adminRoute)autocomplete(page);
+      if(adminRoute||profileRoute)autocomplete(page);
       // Dashboard chart tooltips: a white card with a date line and a count line in blue ink.
       if(adminRoute&&/\/dashboard\/?$/.test(loc.pathname))for(const tip of all(page,'.recharts-wrapper > .recharts-tooltip-wrapper > div')) {
         const lines=[...tip.children];
         if(lines.length!==2||!lines.every(e=>e.matches('p.MuiTypography-root:not(:has(*))'))||!surface(tip,'overlay',['rgb(255, 255, 255)'])){rejected.add(family);continue;}
         lines.forEach(e=>{if(safe(e)&&paintValue(e,'color')==='rgb(94, 169, 253)')plan(e,'data-cg-text','accent');else text(e);});
       }
-      if(adminRoute&&(loc.pathname.includes('/user/')||loc.pathname.includes('/resources/global-llm/'))) {
+      if(profileRoute||adminRoute&&(loc.pathname.includes('/user/')||loc.pathname.includes('/resources/global-llm/'))) {
         for(const badge of all(main,'div[role="button"].disabled')) {
           if(!badge.childElementCount&&unique(badge.parentElement,'button[aria-label="Assign new role"]')&&
             paintValue(badge,'backgroundColor')==='rgb(245, 245, 246)'&&paintValue(badge,'color')==='rgba(0, 0, 0, 0.58)'&&
