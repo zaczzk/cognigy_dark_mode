@@ -20,6 +20,10 @@ document.querySelector('#run').addEventListener('click',async()=>{
     rt.mode('native');sandbox.innerHTML=shell;root.setAttribute('data-cg-startup','dark');await wait();
     check('startup dark paints the new-shell canvas before qualify',bg('#platform-agent-app-wrapper')!=='rgb(255, 255, 255)'&&bg('#shellSide')==='rgb(255, 255, 255)'&&bg('#shellMain')==='rgb(255, 255, 255)');
     root.setAttribute('data-cg-native-read','');check('native read drops the startup canvas so surface() sees light paint',bg('#platform-agent-app-wrapper')==='rgb(255, 255, 255)');root.removeAttribute('data-cg-native-read');
+    {const w=document.querySelector('#platform-agent-app-wrapper');w.insertAdjacentHTML('afterbegin','<div id="shellHolder" style="background:white"><div data-unified-layout-root="true"></div></div>');
+     check('startup dark paints the white layout holder inside the app wrapper',bg('#shellHolder')!=='rgb(255, 255, 255)');
+     root.setAttribute('data-cg-native-read','');check('native read drops the startup holder paint',bg('#shellHolder')==='rgb(255, 255, 255)');root.removeAttribute('data-cg-native-read');
+     document.querySelector('#shellHolder').remove();}
     root.setAttribute('data-cg-startup','system');check('startup system follows the scheme: native when light, dark canvas when dark',(bg('#platform-agent-app-wrapper')==='rgb(255, 255, 255)')===!matchMedia('(prefers-color-scheme: dark)').matches);
     root.setAttribute('data-cg-startup','dark');rt.route('/project/a/b/flows');rt.mode('dark');await wait();
     check('refused new-shell families stay native while startup remains on the root',root.getAttribute('data-cg-startup')==='dark'&&bg('#shellSide')==='rgb(255, 255, 255)'&&bg('#shellMain')==='rgb(255, 255, 255)');
