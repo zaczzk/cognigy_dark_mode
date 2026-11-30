@@ -168,7 +168,7 @@
       // Shared shadcn controls of the unified layout (identified by data-slot).
       if(doc.querySelector('[data-unified-layout-root]'))all(root,'[data-slot="select-trigger"],[data-slot="input-group"],input[data-slot="input"],textarea[data-slot="textarea"]').forEach(e=>surface(e,'c26-field',[...LIGHT,'rgb(249, 250, 251)']));
       all(root,'.MuiAccordion-root').forEach(e=>{
-        const lexiconGeneration=family==='inspector'&&loc.pathname.endsWith('/lexicons')&&root.id==='editSidebarWrapper'&&unique(e,'input#field-generateEntries.MuiSwitch-input[type="checkbox"]');
+        const lexiconGeneration=family==='inspector'&&root.id==='editSidebarWrapper'&&(loc.pathname.endsWith('/lexicons')&&unique(e,'input#field-generateEntries.MuiSwitch-input[type="checkbox"]')||loc.pathname.endsWith('/nlu/intents')&&unique(e,'button#flow-editor-toggle-field-shouldGenerateSentences[role="switch"]'));
         if(!surface(e,'panel',[...LIGHT,...(lexiconGeneration?['rgb(250, 252, 255)']:[])]))rejected.add(family);
       });
       all(root,'.MuiInputBase-root[role="search"] > .MuiSvgIcon-root').forEach(e=>text(e,'icon'));
@@ -2170,10 +2170,16 @@
         unique(inspector,'input#field-newName[type="text"][required]')&&unique(inspector,'textarea#field-newDescription')&&
         !inspector.querySelector('select,input:not(#field-newName)')&&
         unique(inspector,'[role="group"] > button[type="submit"]')&&unique(inspector,'[role="group"] > button[type="button"]');
-      const inspectorEligible=(flowRoute==='chart'||slotFillerInspector||newFlowInspector||newLlmInspector||newLexiconInspector||newNluInspector||newSingleNameInspector||newHandoverInspector||newSnapshotInspector)&&inspector?.matches('[role="region"]')&&inspector.querySelector('#editSidebarTitle');
+      // Unified NLU Create Intent panel: name, description and the Example Sentence Generation accordion.
+      const newIntentInspector=flowRoute==='nlu'&&loc.pathname.endsWith('/nlu/intents')&&
+        inspector?.matches('[role="region"][data-test="EditSidebar"][aria-labelledby="editSidebarTitle"]')&&
+        unique(inspector,'input#flow-editor-text-field-newName[type="text"]')&&unique(inspector,'textarea#flow-editor-text-field-description')&&
+        unique(inspector,'button#flow-editor-toggle-field-shouldGenerateSentences[role="switch"]')&&
+        unique(inspector,'[role="group"] > button[type="submit"]')&&unique(inspector,'[role="group"] > button[type="button"]');
+      const inspectorEligible=(flowRoute==='chart'||newIntentInspector||slotFillerInspector||newFlowInspector||newLlmInspector||newLexiconInspector||newNluInspector||newSingleNameInspector||newHandoverInspector||newSnapshotInspector)&&inspector?.matches('[role="region"]')&&inspector.querySelector('#editSidebarTitle');
       if(enabled(family)&&inspectorEligible && surface(inspector,'panel')) {
         boundaries.push([inspector,family]);
-        if(slotFillerInspector||newFlowInspector||newLlmInspector||newLexiconInspector||newNluInspector||newSingleNameInspector||newHandoverInspector||newSnapshotInspector)workspaceComponents(inspector);else controls(inspector);
+        if(slotFillerInspector||newIntentInspector||newFlowInspector||newLlmInspector||newLexiconInspector||newNluInspector||newSingleNameInspector||newHandoverInspector||newSnapshotInspector)workspaceComponents(inspector);else controls(inspector);
         if(newNluInspector||newHandoverInspector) {
           // Native provider artwork and yellow deprecation chips remain unchanged.
           for(const radio of all(inspector,'[role="radiogroup"] .MuiRadio-root')) {
@@ -2209,7 +2215,7 @@
               if(!e.closest(PROTECTED)&&neutral.includes(paintValue(e,'color'))&&!e.style.getPropertyPriority('color'))plan(e,'data-cg-text','secondary');
           }
         }
-        if(flowRoute==='chart'||newFlowInspector||newLlmInspector||newLexiconInspector||newNluInspector||newSingleNameInspector||newHandoverInspector||newSnapshotInspector) {
+        if(flowRoute==='chart'||newIntentInspector||newFlowInspector||newLlmInspector||newLexiconInspector||newNluInspector||newSingleNameInspector||newHandoverInspector||newSnapshotInspector) {
           all(inspector,'[role="group"]:has(> button[type="submit"])').forEach(e=>{surface(e,'panel',[...LIGHT,TRANSPARENT]);all(e,'button[type="button"]').forEach(b=>{if(!b.childElementCount&&['rgb(11, 54, 148)','rgb(6, 28, 76)'].includes(paintValue(b,'color'))&&surface(b,'secondary-button',[...LIGHT,TRANSPARENT,'rgba(11, 54, 148, 0.04)']))plan(b,'data-cg-text','accent');else text(b);});});
         }
         if(flowRoute==='chart') {
