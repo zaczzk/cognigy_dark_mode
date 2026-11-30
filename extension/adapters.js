@@ -830,8 +830,8 @@
             else if(e.matches('input,textarea')||Array.from(e.childNodes).some(n=>n.nodeType===3&&n.length))ink(e);
           }
           // Disabled shadcn buttons stay native, but one with no surface of its own would keep dark ink on the dark page.
-          // The interaction panel's empty "Select Agent or Flow" picker is a disabled combobox button with no data-slot.
-          for(const b of root.querySelectorAll('button[aria-disabled="true"][data-slot],button[disabled][data-slot],button[disabled][role="combobox"][aria-haspopup="listbox"]')) {
+          // The interaction panel's empty "Select Agent or Flow" picker and its "Info" tab are disabled buttons with no data-slot.
+          for(const b of root.querySelectorAll('button[aria-disabled="true"][data-slot],button[disabled][data-slot],button[disabled][role="combobox"][aria-haspopup="listbox"],button[disabled][role="tab"]')) {
             if(b.closest(PROTECTED)||paintValue(b,'backgroundColor')!==TRANSPARENT||getComputedStyle(b).backgroundImage!=='none')continue;
             // Its light outline (a disabled chooser tile) would glare on the dark page too.
             const st=getComputedStyle(b);
@@ -924,7 +924,9 @@
           if(!paint(toolScope,'shell')||!paint(toolInner,'shell'))rejected.add(family);
           // The AI Assist label is native gradient ink; only the labelled icon buttons are repainted.
           for(const b of all(toolScope,'button[aria-label][data-slot],a[aria-label][data-slot="button"]')) {
-            boundaries.push([b,family]);paint(b,'c26-nav',HOVER);walk(b);
+            // A pressed toggle (the open interaction panel) keeps a pale accent fill; it takes the selected fill instead.
+            const on=b.matches('[aria-pressed="true"],[aria-expanded="true"]')&&['rgb(229, 242, 255)','rgb(236, 245, 254)'].includes(paintValue(b,'backgroundColor'));
+            boundaries.push([b,family]);paint(b,on?'c26-selected':'c26-nav',HOVER);walk(b);
           }
           // "Toggle search bar" opens a white input group in the toolbar; it is painted as a field with mapped ink.
           for(const g of all(toolScope,'[data-slot="input-group"]'))if(paint(g,'c26-field',[...LIGHT,'rgb(249, 250, 251)'])){boundaries.push([g,family]);walk(g);}
