@@ -189,6 +189,20 @@ test('only affected paint families requalify; transforms and excluded trees are 
   const toggle={nodeType:1,closest(selector){return selector==='#interactionPanel'?this:null;}};
   h.mutate([{type:'attributes',attributeName:'class',target:toggle}]);await flush();assert.deepEqual(h.qualifications.at(-1),['chat']);
 });
+test('mutation bursts stop scanning families already dirty and stop after an app identity change',async()=>{
+  const h=harness({initial:'dark'});await flush();
+  let scans=0;
+  const node={nodeType:1,matches(s){if(s==='#flowChartEditorTabContent')scans++;return s==='#flowChartEditorTabContent';},querySelector(s){if(s==='#flowChartEditorTabContent')scans++;return null;}};
+  const target={nodeType:1,closest(s){if(s==='#flowChartEditorTabContent'){scans++;return this;}return null;}};
+  const records=Array.from({length:50},()=>({type:'childList',target,addedNodes:[node],removedNodes:[node]}));
+  h.mutate(records);await flush();assert.deepEqual(h.qualifications.at(-1),['chart']);
+  assert.equal(scans,1,'chart owner scanned once per burst');
+  const app={nodeType:1,matches(s){return s==='#app-container';},querySelector(){return null;},contains(){return false;}};
+  const poisoned={nodeType:1,closest(s){if(s.includes('.monaco-editor'))return null;throw new Error('scanned after identity change');}};
+  const count=h.qualifications.length;
+  h.mutate([{type:'childList',target:{nodeType:1,closest(){return null;}},addedNodes:[app],removedNodes:[]},{type:'attributes',attributeName:'class',target:poisoned}]);await flush();
+  assert.equal(h.qualifications.length,count+1);assert.equal(h.qualifications.at(-1),null);
+});
 test('agent hooks, alpha changes and slider interaction invalidate only relevant families',async()=>{
   const h=harness({initial:'dark'});await flush();
   const filter=h.observations[0].attributeFilter;
