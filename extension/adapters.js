@@ -2180,6 +2180,15 @@
         if(flowRoute==='chart'||newFlowInspector||newLlmInspector||newLexiconInspector||newNluInspector||newSingleNameInspector||newHandoverInspector||newSnapshotInspector) {
           all(inspector,'[role="group"]:has(> button[type="submit"])').forEach(e=>{surface(e,'panel',[...LIGHT,TRANSPARENT]);all(e,'button[type="button"]').forEach(b=>{if(!b.childElementCount&&['rgb(11, 54, 148)','rgb(6, 28, 76)'].includes(paintValue(b,'color'))&&surface(b,'secondary-button',[...LIGHT,TRANSPARENT,'rgba(11, 54, 148, 0.04)']))plan(b,'data-cg-text','accent');else text(b);});});
         }
+        if(flowRoute==='chart') {
+          // Say node rich outputs (quick replies, buttons, gallery cards) sit on white Material papers and cards,
+          // with plain accent "Add Quick Reply / Add Button / Add Card" buttons that turn pale when focused or hovered.
+          for(const paper of all(inspector,'.MuiPaper-root.MuiPaper-elevation0,.MuiCard-root'))if(paper!==inspector&&paintValue(paper,'backgroundColor')!==TRANSPARENT&&!surface(paper,'panel'))rejected.add(family);
+          for(const b of all(inspector,'button[type="button"]:not(.MuiButtonBase-root):not([data-slot])')) {
+            if(b.childElementCount||!Array.from(b.childNodes).some(n=>n.nodeType===3&&n.length)||![...LINK,'rgb(94, 169, 253)'].includes(paintValue(b,'color')))continue;
+            if(surface(b,'secondary-button',[...LIGHT,TRANSPARENT,'rgb(236, 245, 254)']))plan(b,'data-cg-text','accent');else rejected.add(family);
+          }
+        }
         applied++;text(inspector.querySelector('#editSidebarTitle'));
         // Native node-type subtitle has a plain direct span, unlike the title.
         // Give that observed leaf its own ink; do not infer descendant inheritance.

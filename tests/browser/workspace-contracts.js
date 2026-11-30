@@ -647,6 +647,16 @@ document.querySelector('#run').addEventListener('click',async()=>{
          check('Edit Node select: the item-aligned Output Type listbox in the app-container portal paints and the panel keeps its paint',slotOf('#editSidebarWrapper')==='panel'&&has('#t15Lb','overlay')&&has('#t15LbA','c26-selected')&&has('#t15LbB','c26-row')&&tx13('#t15LbAT')==='text'&&document.querySelector('#t15Lb').parentElement.getAttribute('data-cg-owner')==='global'&&!refusedAt('inspector'));report({lb:slotOf('#t15Lb')});
          mount(editor(),'/project/a/b/flow/f/chart/c');lb('rgb(240, 240, 240)');open();await wait();
          check('Edit Node select: an unexpected listbox surface refuses global with no partial paint',bare('#t15Lb')&&refusedAt('global'));report();}
+        // Live (Say node "Gallery" / "Text with Quick Replies"): white Material papers and cards hold labelled text rows and plain "Add ..." buttons.
+        {const rich=(paperBg,addBg)=>'<div id="t16Paper" class="MuiPaper-root MuiPaper-elevation0" style="background-color:'+paperBg+'"><div id="t16Card" class="MuiPaper-root MuiCard-root MuiPaper-elevation1" style="background-color:'+W+';box-shadow:rgba(0, 0, 0, 0.2) 0px 2px 1px -1px">'
+           +'<div><span><label class="MuiFormLabel-root MuiInputLabel-root MuiInputLabel-animated"><span id="t16Label" style="color:rgb(37, 37, 37)">Title</span></label></span>'
+           +'<div class="c26-legacy-cognigy-text-input-row" style="background-color:'+W+';border:1px solid '+line+'"><div class="c26-legacy-cognigy-text-editable" role="textbox"></div></div></div>'
+           +'<div class="MuiBox-root"><button id="t16Add" type="button" style="background-color:'+W+';border:2px solid rgb(236, 245, 254);color:rgb(18, 107, 206)">Add Button</button></div></div></div>'
+           +'<button id="t16Card2" type="button" style="background-color:'+addBg+';border:2px solid rgb(94, 169, 253);color:rgb(94, 169, 253)">Add Card</button>';
+         mount(editor('',rich(W,'rgb(236, 245, 254)')),'/project/a/b/flow/f/chart/c');await wait();
+         check('Say node rich output: papers, cards and Add buttons paint with mapped label ink and the panel keeps its paint',slotOf('#editSidebarWrapper')==='panel'&&has('#t16Paper','panel')&&has('#t16Card','panel')&&has('#t16Add','secondary-button')&&tx13('#t16Add')==='accent'&&has('#t16Card2','secondary-button')&&tx13('#t16Card2')==='accent'&&tx13('#t16Label')==='text'&&!refusedAt('inspector'));report({paper:slotOf('#t16Paper'),add:slotOf('#t16Add')});
+         mount(editor('',rich('rgb(240, 240, 240)',W)),'/project/a/b/flow/f/chart/c');await wait();
+         check('Say node rich output: a paper on an unexpected fill refuses the inspector',bare('#editSidebarWrapper')&&refusedAt('inspector'));report();}
         // Module page blocks: translucent heads, icon tiles, read-only boxes, disabled controls, skeletons
         mount(mod('<table><thead style="background-color:oklab(0.5 0 0 / 0.8)"><tr><th style="color:'+ink+'">Head</th></tr></thead></table>'),'/project/a/b/locales');await wait();
         check('translucent table heads: a dark translucent head is not painted and refuses the page at a text: site',!painted(document.querySelector('main'))&&sideOk()&&refusedAt('c26-page','text:'));report();
