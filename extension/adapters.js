@@ -1388,6 +1388,18 @@
               for(const e of ink)if(neutral.includes(paintValue(e,'color'))&&!e.style.getPropertyPriority('color'))plan(e,'data-cg-text','secondary');
             }
           }
+          // Unified flow settings: a sticky white action bar (Cancel / Save changes, both disabled until an edit) closes
+          // each form, and a disabled tab trigger (Locale Settings) keeps half-alpha dark ink.
+          for(const bar of all(utilityPage,'[data-scope="c26-foundation"] > form > div > div:has(button[data-slot="button"])')) {
+            const buttons=bar.querySelectorAll('button');
+            if(getComputedStyle(bar).position!=='sticky'||buttons.length!==2||[...buttons].some(b=>!b.matches('[data-slot="button"]')))continue;
+            if(!surface(bar,'panel')){rejected.add(family);continue;}
+            for(const b of buttons)if(b.disabled&&b.matches('[data-variant="outline"]')&&paintValue(b,'backgroundColor')===TRANSPARENT&&!b.closest(PROTECTED)) {
+              for(const e of [b,...b.querySelectorAll('*')])if(e.tagName.toLowerCase()==='svg'||Array.from(e.childNodes).some(n=>n.nodeType===3&&n.length)){if([...TEXT,...SECONDARY].includes(paintValue(e,'color')))plan(e,'data-cg-text','text');else rejected.add(family);}
+            }
+          }
+          for(const tab of utilityPage.querySelectorAll('[role="tablist"][data-slot="tabs-list"] > button[role="tab"][data-slot="tabs-trigger"]:disabled'))
+            if(!tab.closest(PROTECTED)&&paintValue(tab,'color')==='rgba(11, 35, 61, 0.5)'&&!tab.childElementCount)plan(tab,'data-cg-text','muted');
           for(const tab of utilityPage.querySelectorAll('a.MuiTab-root.Mui-disabled[role="tab"][aria-disabled="true"]')) {
             if(!tab.closest(PROTECTED)&&TEXT.includes(paintValue(tab,'color'))&&!tab.style.getPropertyPriority('color'))plan(tab,'data-cg-text','muted');
           }
