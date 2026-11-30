@@ -419,6 +419,25 @@ test('Insights history keeps qualified outgoing report until selected navigation
   h.environment.location.pathname='/insights/other/dashboard/nlu';h.nav.currententrychange();await flush();assert.equal(calls,4);
   h.environment.location.pathname='/insights/other/unsupported';h.nav.currententrychange();await flush();assert.equal(calls,5);
 });
+test('Insights history gap keeps status and refusals, and owes the next pass in full',async()=>{
+  const h=harness({initial:'native'});await flush();
+  const nav=new Element(),main=new Element(),link=new Element();
+  const oldPath='/insights/example/dashboard/overview',nextPath='/insights/example/dashboard/business';
+  link.setAttribute('href',oldPath);nav.querySelector=()=>link;
+  h.environment.location.pathname=oldPath;
+  h.environment.document.querySelector=selector=>selector.startsWith('nav')?nav:selector.startsWith('main')?main:null;
+  const passes=[];
+  h.environment.CogGraphiteAdapters.qualify=(doc,loc,own,only)=>{passes.push(only?[...only]:null);own(nav,'data-cg-slot','shell','insights');own(main,'data-cg-slot','canvas','insights');return {applied:true,partial:true,failedFamilies:['global']};};
+  h.set('dark');await flush();assert.equal(passes.length,1);
+  h.environment.location.pathname=nextPath;h.nav.currententrychange();await flush();
+  assert.equal(passes.length,1);
+  const gap=await h.status();
+  assert.equal(gap.appliedMode,'dark');assert.equal(gap.status,'partial');assert.deepEqual(Array.from(gap.refusedFamilies),['global']);
+  link.setAttribute('href',nextPath);h.events.change({target:{matches:()=>true}});await flush();
+  assert.equal(passes.length,2);assert.equal(passes[1],null);
+  assert.deepEqual(Array.from((await h.status()).refusedFamilies),['global']);
+  h.events.change({target:{matches:()=>true}});await flush();assert.deepEqual(passes[2],['insights']);
+});
 test('routeFamily names the new-UI project routes and still refuses unknown ones',()=>{
   for(const slug of ['ai-agents-v2','knowledge-v2','simulator-v2','goals-v2','logs-v2','endpoints-v2','handover-providers-v2','connections-v2','functions-v2','playbooks-v2','nlu-settings','snapshot-2','copilot','ai-voice-providers','directory','contact-profiles'])
     assert.equal(core.routeFamily('trial','/project/a/b/'+slug),slug);

@@ -20,7 +20,7 @@ globalThis.CogGraphiteStart=() => {
   let pendingFamilies = new Set(), pendingAll = false;
   let marked = new Map();
   let appRoots = new Set();
-  let paintedInsights=null;
+  let paintedInsights=null,deferredFull=false;
   let verification='pending';
   function verifySite() {
     if(destroyed||!session?.active()||verification!=='pending'||!chrome.runtime.sendMessage||
@@ -98,6 +98,9 @@ globalThis.CogGraphiteStart=() => {
       if(current.size!==appRoots.size||[...current].some(root=>!appRoots.has(root)))only=null;
       appRoots=current;
     }
+    // A full pass deferred by the Insights history gap below runs on the next pass.
+    if(deferredFull)only=null;
+    const priorState=state,priorRefused=refusedFamilies;
     if(!only)refusedFamilies=[];
     else refusedFamilies=refusedFamilies.filter(f=>!only.has(f));
     state = {appliedMode:'native',status:mode==='system'?'system-original':'original'};
@@ -119,7 +122,11 @@ globalThis.CogGraphiteStart=() => {
       document.querySelector?.('nav[aria-label="Insights"]')===paintedInsights.nav&&
       document.querySelector?.('main#insightsMainContent')===paintedInsights.main&&
       marked.get(paintedInsights.nav)?.has('data-cg-slot')&&
-      paintedInsights.nav.querySelector('a[aria-current="page"]')?.getAttribute('href')===paintedInsights.href)return;
+      paintedInsights.nav.querySelector('a[aria-current="page"]')?.getAttribute('href')===paintedInsights.href){
+      // The retained paint keeps its status and refusals; the skipped pass is owed in full.
+      state=priorState;refusedFamilies=priorRefused;deferredFull=true;return;
+    }
+    deferredFull=false;
     clear(only,true);
     try {
       // The captured Projects logo banner exists before its page headings/list.
