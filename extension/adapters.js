@@ -1060,6 +1060,8 @@
             // The flow editor's sliders (LLM Prompt Maximal Tokens, flow Settings thresholds) draw a light grey rail holding the range.
             else if(e.matches('[data-slot="slider-track"] > div')&&e.childElementCount<=1&&['rgb(209, 213, 219)','rgb(229, 231, 235)'].includes(bg)&&paint(e,'c26-sep',[bg])){}
             else if(e.matches('[data-slot="input-group"],[data-slot="select-trigger"],[data-slot="popover-trigger"],[role="radiogroup"],textarea,select,input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([data-slot="input-group-control"])')&&light)paint(e,'c26-field',[...LIGHT,'rgb(249, 250, 251)']);
+            // A read-only shadcn input (New Connection "Connection type") is filled grey-200; it takes the field fill.
+            else if(e.matches('input[data-slot="input"][readonly]:not([disabled])')&&bg==='rgb(229, 231, 235)'&&paint(e,'c26-field',[bg])){}
             // An older Material outlined field (Flow agents search): the box holds its input and the fieldset that draws the outline.
             else if(!strict&&e.tagName==='DIV'&&light&&e.querySelector(':scope > input[type="text"]')&&e.querySelector(':scope > fieldset')&&paint(e,'c26-field',[bg])) {
               all(e,':scope > fieldset').forEach(o=>slot(o,'field-outline'));
