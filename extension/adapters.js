@@ -725,7 +725,21 @@
           !!unique(page,'button[aria-haspopup="true"][aria-label="Assign new project"]')&&!!unique(page,'button[aria-haspopup="true"][aria-label="Assign new role"]')?unique(paper,':scope > ul.MuiMenu-list[role="menu"]:not([aria-labelledby])'):null;
         const assignPicker=!!assignList&&paper.childElementCount===1&&assignList.childElementCount>0&&[...assignList.children].every(li=>li.matches('li.MuiMenuItem-root[role="menuitem"]')&&
           !!unique(li,':scope > .MuiListItemText-root > span.MuiListItemText-primary:not(:has(*))'));
-        if(!linked&&!calendar&&!moreFilters&&!assignPicker)continue;
+        // Audit Events Activity Type / Performed By filters: unlinked menus of [empty marker, text] items under their two labelled filters.
+        const auditFilter=adminRoute&&!menu&&/^\/admincenter\/auditevents\/?$/.test(loc.pathname)&&doc.querySelectorAll('.MuiPopover-paper').length===1&&
+          !!unique(page,'[role="banner"] label#FilterByTypeLabel')&&!!unique(page,'[role="banner"] label#FilterByPerformerLabel')&&paper.childElementCount===1&&
+          paper.firstElementChild.matches('div')&&paper.firstElementChild.childElementCount===1&&paper.firstElementChild.firstElementChild.matches('div')&&
+          paper.firstElementChild.firstElementChild.childElementCount>0&&[...paper.firstElementChild.firstElementChild.children].every(li=>li.matches('li.MuiMenuItem-root[role="menuitem"][aria-selected]')&&
+            li.childElementCount===2&&li.lastElementChild.matches('p.MuiTypography-root:not(:has(*))')&&li.firstElementChild.matches('div')&&
+            // The marker is empty, or on the selected item holds one checked-box icon (white on blue), kept native.
+            (!li.firstElementChild.childNodes.length||li.getAttribute('aria-selected')==='true'&&li.firstElementChild.childElementCount===1&&
+              li.firstElementChild.firstElementChild.matches('svg.MuiSvgIcon-root')&&paintValue(li.firstElementChild.firstElementChild,'backgroundColor')==='rgb(94, 169, 253)'));
+        if(auditFilter)for(const li of all(paper,'li.MuiMenuItem-root')) {
+          const label=li.lastElementChild;
+          if(paintValue(label,'color')==='rgb(94, 169, 253)'&&!label.style.getPropertyPriority('color'))plan(label,'data-cg-text','text');
+          if(li.getAttribute('aria-selected')==='true'&&paintValue(li,'backgroundColor')==='rgb(236, 245, 254)')slot(li,'workspace-selected');
+        }
+        if(!linked&&!calendar&&!moreFilters&&!assignPicker&&!auditFilter)continue;
         const portal=paper.closest('.MuiPopover-root');
         if(!portal){rejected.add(family);continue;}
         boundaries.push([paper,family]);plan(portal,'data-cg-owner',family);

@@ -61,6 +61,18 @@ document.querySelector('#run').addEventListener('click',async()=>{
       box.insertAdjacentHTML('beforeend','<div class="MuiPopover-root"><div class="MuiPaper-root MuiPopover-paper" style="background:white"><ul role="menu" id="menuForButton-t46Btn" aria-labelledby="t46Btn"><li id="t46Item" role="menuitem" class="MuiMenuItem-root" style="color:rgb(94, 169, 253);background:rgba(94, 169, 253, 0.05)">Copy ID</li></ul></div></div>');await wait();
       check('Admin row menu with a hovered light-blue item paints',document.querySelector('#t46Item').getAttribute('data-cg-text')==='accent'&&painted(document.querySelector('main')));
       box.querySelectorAll('.MuiPopover-root').forEach(e=>e.remove());
+      // Audit Events Activity Type / Performed By filter menus have no aria link to their trigger.
+      const auditMenu=items=>{rt.mode('native');document.querySelector('a[aria-current]').href='/admincenter/auditevents';document.querySelector('h2#userListHeader').id='auditEventsListHeader';
+        const header=document.querySelector('header');header.setAttribute('role','banner');header.insertAdjacentHTML('beforeend','<span><label id="FilterByTypeLabel" class="MuiFormLabel-root">Activity Type</label></span><span><label id="FilterByPerformerLabel" class="MuiFormLabel-root">Performed By</label></span>');
+        box.insertAdjacentHTML('beforeend','<div class="MuiPopover-root" role="presentation"><div class="MuiPaper-root MuiPopover-paper" style="background:white"><div><div>'+items+'</div></div></div></div>');rt.route('/admincenter/auditevents');rt.mode('dark');};
+      const auditItem=(selected,hovered)=>'<li class="MuiMenuItem-root" role="menuitem" aria-selected="'+selected+'" style="background:'+(selected||hovered?'rgb(236, 245, 254)':'transparent')+'"><div>'+(selected?'<svg class="MuiSvgIcon-root" style="background:rgb(94, 169, 253);fill:white"><path d="M0 0h1"></path></svg>':'')+'</div><p class="MuiTypography-root" style="color:'+(hovered?'rgb(94, 169, 253)':'rgba(0, 0, 0, 0.87)')+'">User</p></li>';
+      await reset();auditMenu(auditItem(true,false)+auditItem(false,true)+auditItem(false,false));await wait();
+      const auditLis=[...document.querySelectorAll('.MuiPopover-paper li')];
+      check('Audit Events filter menu paints with selected and hovered items',document.querySelector('.MuiPopover-paper').getAttribute('data-cg-slot')==='overlay'&&auditLis[0].getAttribute('data-cg-slot').includes('workspace-selected')&&auditLis[1].querySelector('p').getAttribute('data-cg-text')==='text'&&auditLis[2].querySelector('p').getAttribute('data-cg-text')==='text'&&painted(document.querySelector('main')));
+      box.querySelectorAll('.MuiPopover-root').forEach(e=>e.remove());
+      await reset();auditMenu(auditItem(false,false).replace('<div></div>','<div><b>x</b></div>'));await wait();
+      check('Audit Events filter menu with an unknown marker stays unowned',!document.querySelector('.MuiPopover-paper').hasAttribute('data-cg-slot'));
+      box.querySelectorAll('.MuiPopover-root').forEach(e=>e.remove());
     }
     {
       // Access Control "Create new User" drawer: its editable fields sit on the pale-blue admin tint.
