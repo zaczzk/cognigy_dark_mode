@@ -1941,13 +1941,23 @@
             const g=getComputedStyle(e);
             if(g.fill==='none'&&['rgb(234, 234, 234)','rgb(156, 163, 175)'].includes(g.stroke))slot(e,'connector');else partial=true;
           });
+          // Category tints (icon tiles, tinted mini nodes) take a dark tint of the same hue when every glyph and text leaf has the hue's native ink.
+          const TINTS={'rgb(242, 240, 250)':['c26-tint-violet','violet','rgb(110, 86, 207)'],'rgb(236, 245, 254)':['c26-badge','accent','rgb(18, 107, 206)'],'rgb(255, 248, 230)':['c26-badge-warn','warning','rgb(122, 88, 0)'],'rgb(239, 251, 241)':['c26-badge-ok','success','rgb(24, 99, 41)'],'rgb(243, 244, 246)':['c26-badge','secondary','rgb(75, 85, 99)']};
+          const tint=(e,line)=>{
+            const bg=paintValue(e,'backgroundColor'),t=TINTS[bg];
+            if(!t||!safe(e)||getComputedStyle(e).backgroundImage!=='none'||e.querySelector('img,canvas,video,input,textarea'))return false;
+            const inks=all(e,'*').filter(k=>k.tagName==='svg'||Array.from(k.childNodes).some(n=>n.nodeType===3&&n.textContent.trim()));
+            if(!inks.length||Array.from(e.childNodes).some(n=>n.nodeType===3&&n.textContent.trim())||!inks.every(k=>paintValue(k,'color')===t[2]))return false;
+            if(!surface(e,line?t[0]+' c26-tint-line':t[0],[bg]))return false;
+            plan(e,'data-cg-text',t[1]);inks.forEach(k=>plan(k,'data-cg-text',t[1]));return true;
+          };
           all(chart,'.chartNode-normal').forEach(face=>{
             const wrapper=face.closest('.chartNode[role="button"]');
             if(!wrapper||!face.querySelector('[id^="nodeLabelFor-"]')) {partial=true;return;}
             if(surface(face,'node',['rgb(255, 255, 255)'])) {
               componentText(face);slot(wrapper,'node-owner');
               // The unified layout paints plain wrappers inside nodes white; let the node surface show through.
-              all(face,'div').forEach(d=>{if(!d.matches('[class*="MuiInputBase"]'))surface(d,'c26-clear',['rgb(255, 255, 255)']);});
+              all(face,'div').forEach(d=>{if(!d.matches('[class*="MuiInputBase"]')&&!tint(d,false))surface(d,'c26-clear',['rgb(255, 255, 255)']);});
               // Native preview text has .55 opacity. White composites to 5.08:1.
               all(face,'div:has(> [id^="nodeLabelFor-"]) + div > div > div').forEach(e=>text(e,'on-button'));
               all(face,':scope > div:first-child > div').forEach(e=>{
@@ -1956,6 +1966,7 @@
             }
           });
           all(chart,'.chartNode-mini').forEach(face=>{
+            if(tint(face,true))return;
             if(surface(face,'mini',['rgb(255, 255, 255)'])) {
               componentText(face);
               all(face,'.MuiSvgIcon-root').forEach(mono);
