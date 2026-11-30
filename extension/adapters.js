@@ -956,6 +956,8 @@
             // Card badges and glyph circles take the same dark tints as on module pages.
             all(pageScope,'[data-slot$="badge"]').forEach(badge);
             all(pageScope,'[data-slot="card"] span:not([data-slot]),[data-slot="card"] div:not([data-slot])').forEach(greyGlyph);
+            // Loading skeleton bars of the activity and recent lists: empty grey boxes.
+            all(pageScope,'div:empty').forEach(e=>{const bg=paintValue(e,'backgroundColor');if(['rgb(243, 244, 246)','rgb(229, 231, 235)'].includes(bg)&&parseFloat(getComputedStyle(e).height)<=64)paint(e,'c26-sep',[bg]);});
             walk(pageScope);
           } else rejected.add(family);
         }
