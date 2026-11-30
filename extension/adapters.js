@@ -857,7 +857,7 @@
             const bg=paintValue(e,'backgroundColor'),light=[...LIGHT,'rgb(249, 250, 251)'].includes(bg);
             if(badge(e)){}
             // Pale accent tiles that only frame an icon (empty states, avatars, step markers).
-            else if(['rgb(236, 245, 254)','rgb(229, 242, 255)'].includes(bg)&&(e.tagName==='DIV'||e.tagName==='SPAN'&&e.closest('[data-testid="scope-picker-trigger"]'))&&!e.textContent.trim()&&e.querySelector('svg')&&!e.querySelector('img,canvas,video')&&paint(e,'c26-badge',[bg])){}
+            else if(['rgb(236, 245, 254)','rgb(229, 242, 255)'].includes(bg)&&(e.tagName==='DIV'||e.tagName==='SPAN'&&e.closest('[data-testid="scope-picker-trigger"],[data-testid="session-config-voice-studio-button"],[data-testid="voice-studio-overlay"]'))&&!e.textContent.trim()&&e.querySelector('svg')&&!e.querySelector('img,canvas,video')&&paint(e,'c26-badge',[bg])){}
             else if(greyGlyph(e)){}
             // The pale red tile framing the warning icon of a delete confirmation.
             else if(bg==='rgb(253, 234, 234)'&&e.tagName==='DIV'&&!e.textContent.trim()&&e.querySelector('svg')&&!e.querySelector('img,canvas,video')&&paint(e,'c26-tile-err',[bg])){}
@@ -869,6 +869,11 @@
             else if(e.tagName==='DIV'&&bg==='rgb(229, 242, 255)'&&getComputedStyle(e).backgroundImage==='linear-gradient(in oklab, rgb(229, 242, 255) 0%, rgb(210, 231, 254) 100%)'&&safe(e)){slot(e,'c26-nogradient c26-line');planned.add(e);}
             else if(e.matches('[role="columnheader"],th')&&['rgb(243, 244, 246)','rgb(229, 231, 235)'].includes(bg))paint(e,'c26-head',[bg]);
             else if(e.matches('[role="tablist"]')&&bg!==TRANSPARENT&&(light||HOVER.includes(bg)))paint(e,'c26-head',[bg]);
+            // Segmented choice (Voice Studio): a grey radiogroup track whose unselected items are ghost buttons.
+            else if(e.matches('[data-slot="button-group"][role="radiogroup"]')&&bg==='rgb(243, 244, 246)')paint(e,'c26-head',[bg]);
+            else if(e.matches('[data-slot="button-group"][role="radiogroup"] > [data-slot="button-group-item"][data-state="off"]')&&paint(e,'c26-row',HOVER)){}
+            // Radix slider rail: a thin pale accent bar behind the blue range.
+            else if(e.matches('[data-slot="slider-track-bar"]')&&['rgb(236, 245, 254)','rgb(229, 242, 255)','rgb(229, 231, 235)'].includes(bg)&&paint(e,'c26-sep',[bg])){}
             else if(e.matches('[data-slot="input-group"],[data-slot="select-trigger"],[data-slot="popover-trigger"],[role="radiogroup"],textarea,select,input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([data-slot="input-group-control"])')&&light)paint(e,'c26-field',[...LIGHT,'rgb(249, 250, 251)']);
             // Endpoint detail: the grey backdrop behind the live preview pane.
             else if(e.matches('div:has(> aside[role="region"][data-testid="endpoint-preview-pane"])')&&bg==='rgb(243, 244, 246)'&&paint(e,'canvas',[bg])){}
@@ -1048,18 +1053,22 @@
         family='global';
         if(enabled(family)) for(const wrap of doc.querySelectorAll('[data-radix-popper-content-wrapper]')) {
           const pop=wrap.children.length===1?wrap.firstElementChild:null;
-          if(!pop||!pop.matches('[data-slot="popover-content"],[data-slot="dropdown-menu-content"],[data-slot="select-content"]'))continue;
+          if(!pop||!pop.matches('[data-slot="popover-content"],[data-slot="dropdown-menu-content"],[data-slot="select-content"],[data-slot="prompt-template-token-menu"]'))continue;
           boundaries.push([pop,family]);plan(wrap,'data-cg-owner',family);
           if(!paint(pop,'overlay'))rejected.add(family);
           if(LINES.includes(paintValue(pop,'borderTopColor'))&&parseFloat(getComputedStyle(pop).borderTopWidth)>0)slot(pop,'c26-line');
           c26Surfaces(pop);
           all(pop,'button,[role="menuitem"],[role="option"]').forEach(e=>{
             if(paintValue(e,'backgroundColor')==='rgb(210, 231, 254)')paint(e,'c26-selected',['rgb(210, 231, 254)']);
+            // The active option of a combobox list (snippet menu) keeps a pale accent fill.
+            else if(e.matches('[role="option"][aria-selected="true"]')&&paint(e,'c26-selected',['rgb(236, 245, 254)','rgb(229, 242, 255)'])){}
             // A highlighted destructive item (Delete) takes a pale red fill natively; it keeps the dark row.
             else if(e.matches('[data-variant="destructive"]'))paint(e,'c26-row',[...HOVER,'rgb(253, 234, 234)']);
             else paint(e,'c26-row',HOVER);
           });
           all(pop,'[data-slot="separator"],[data-slot="dropdown-menu-separator"],[role="separator"],[role="none"]').forEach(e=>paint(e,'c26-sep',['rgb(229, 231, 235)','rgb(209, 213, 219)']));
+          // Brand persona picker: radio rows, the checked one on a pale accent fill.
+          all(pop,'[data-testid="persona-select-options"] > div:has(> label > input[type="radio"])').forEach(e=>paint(e,e.matches(':has(> label > input:checked)')&&paintValue(e,'backgroundColor')!==TRANSPARENT?'c26-selected':'c26-row',HOVER));
           walk(pop);
           // Disabled menu items keep their native dimming, but their dark ink would vanish on the repainted overlay.
           for(const it of pop.querySelectorAll('[role="menuitem"][aria-disabled="true"][data-slot]')) {
