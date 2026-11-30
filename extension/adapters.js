@@ -871,6 +871,8 @@
             else if(e.matches('[data-slot="settings-panel"]')&&light)paint(e,'panel',[...LIGHT,'rgb(249, 250, 251)']);
             // Pale accent gradient card (the "Advanced mode" setting): the gradient is dropped and the card keeps a dark outline.
             else if(e.tagName==='DIV'&&bg==='rgb(229, 242, 255)'&&getComputedStyle(e).backgroundImage==='linear-gradient(in oklab, rgb(229, 242, 255) 0%, rgb(210, 231, 254) 100%)'&&safe(e)){slot(e,'c26-nogradient c26-line');planned.add(e);}
+            // Pale accent info notice (Add tool "Voice tools"): a bordered box with an icon and a sentence; it takes the dark accent tint.
+            else if(e.tagName==='DIV'&&bg==='rgb(236, 245, 254)'&&parseFloat(getComputedStyle(e).borderTopWidth)>0&&paintValue(e,'borderTopColor')==='rgb(210, 231, 254)'&&e.querySelector(':scope > svg')&&e.querySelector(':scope > p')&&paint(e,'c26-badge',[bg]))slot(e,'c26-line');
             else if(e.matches('[role="columnheader"],th')&&['rgb(243, 244, 246)','rgb(229, 231, 235)'].includes(bg))paint(e,'c26-head',[bg]);
             else if(e.matches('[role="tablist"]')&&bg!==TRANSPARENT&&(light||HOVER.includes(bg)))paint(e,'c26-head',[bg]);
             // Segmented choice (Voice Studio): a grey radiogroup track whose unselected items are ghost buttons.
