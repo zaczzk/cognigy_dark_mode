@@ -160,6 +160,19 @@ document.querySelector('#run').addEventListener('click',async()=>{
     rt.mode('native');await wait();
     await reset('insights');const before=rt.qualification.length;const outside=document.createElement('div');document.body.append(outside);outside.textContent='External';await wait();check('unrelated DOM causes no qualification',rt.qualification.length===before);outside.remove();
     rt.mode('native');await wait();const idle=rt.qualification.length;document.querySelector('main').append(document.createTextNode('changed'));await wait();check('Original ignores mutation work',rt.qualification.length===idle&&!any());
+    {
+      // Admin Center after the 2026 refresh: pale-blue banner, a natively dark rail with ink-mapped list rows, and tinted pills.
+      await reset('admin');
+      const page=document.querySelector('.page');
+      page.insertAdjacentHTML('afterbegin','<div role="banner" id="adBanner" style="background-color:rgb(245, 249, 254)"><p class="MuiTypography-root" style="color:rgb(0, 0, 0)">Banner</p></div>');
+      await wait();
+      check('Admin pale-blue banner is painted instead of staying a native island',document.querySelector('#adBanner').getAttribute('data-cg-slot')==='shell'&&document.querySelector('#adBanner p').getAttribute('data-cg-text')==='text'&&painted(document.querySelector('main')));
+      rt.mode('native');box.innerHTML=admin;document.querySelector('nav').setAttribute('style','background-color:rgb(37, 37, 37)');document.querySelectorAll('nav a').forEach(a=>a.setAttribute('style','color:rgb(255, 255, 255)'));
+      document.querySelector('nav').insertAdjacentHTML('beforeend','<div class="MuiListItem-button" role="button" style="color:rgba(0, 0, 0, 0.87);background-color:rgb(66, 66, 66)"><p class="MuiTypography-root" id="adLabel" style="color:rgb(255, 255, 255)">Assets</p></div>');
+      rt.route('/admincenter/users');rt.mode('dark');await wait();
+      check('Admin natively dark rail keeps its own ink and the page still paints',document.querySelector('#adLabel').getAttribute('data-cg-text')===null&&painted(document.querySelector('main')));
+      rt.mode('native');await wait();check('Original restores the refreshed Admin Center',!any());
+    }
     // Unified layout (new Cognigy UI): constructed from the structure and colours observed on the live app.
     {
       const W='rgb(255, 255, 255)',ink='rgb(17, 24, 39)',ink2='rgb(31, 41, 55)',sub='rgb(75, 85, 99)',line='rgb(229, 231, 235)';

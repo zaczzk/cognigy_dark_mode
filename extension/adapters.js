@@ -155,7 +155,9 @@
         const focusedNode=e.matches('.MuiInputBase-root.Mui-focused')&&unique(e,':scope > :is(input,textarea):not([aria-hidden="true"]).MuiInputBase-input');
         const autocompleteHover=(family==='admin'||family==='inspector'&&(loc.pathname.endsWith('/nlu/slots-filler')||loc.pathname.endsWith('/large-language-models'))&&root.id==='editSidebarWrapper'||family==='utility'&&(loc.pathname.endsWith('/settings/configuration')&&root.id==='flowSettingsTabContent'||loc.pathname.endsWith('/simulator/create')&&root.matches('[data-test="SimulationEditorHeader"]')&&unique(e,'input#selectFieldForGoal'))) &&e.matches('.MuiInputBase-root.MuiAutocomplete-inputRoot.c26-legacy-select-input-row')&&e.closest('[role="combobox"].MuiAutocomplete-root')&&unique(e,'input.MuiAutocomplete-input');
         const wizardField=family==='project-index'&&e.matches('.MuiInputBase-root')&&e.closest('[data-test="AgentCreationWizard"] form[role="form"]')&&unique(e,':scope > input#field-name,:scope > input#selectField-locale');
-        if(surface(e,'field',[...LIGHT,TRANSPARENT,'rgb(245, 245, 246)',...(wizardField||agentEditable||focusedAgent||focusedSlot||focusedNode||focusedHandover||focusedKnowledge||focusedScenario||autocompleteHover||goalStepField||trainerField?['rgb(236, 236, 237)']:[])])) {
+        // Admin Center shows a few fields as pale-blue read-only boxes with an accent edge.
+        const adminReadonly=family==='admin'&&paintValue(e,'backgroundColor')==='rgb(240, 246, 253)'&&getComputedStyle(e).borderLeftWidth==='4px';
+        if(surface(e,'field',[...LIGHT,TRANSPARENT,'rgb(245, 245, 246)',...(adminReadonly?['rgb(240, 246, 253)']:[]),...(wizardField||agentEditable||focusedAgent||focusedSlot||focusedNode||focusedHandover||focusedKnowledge||focusedScenario||autocompleteHover||goalStepField||trainerField?['rgb(236, 236, 237)']:[])])) {
           if(e.matches('.MuiInputBase-root'))text(e);
           all(e,':scope > .MuiOutlinedInput-notchedOutline').forEach(outline=>slot(outline,'field-outline'));
         } else rejected.add(family);
@@ -196,8 +198,8 @@
             if(family==='inspector'&&loc.pathname.endsWith('/lexicons')&&checkbox?.id==='field-generateEntries'&&checkbox.disabled&&base?.classList.contains('Mui-disabled')){partial=true;continue;}
             if(family==='agents'&&/\/ai-agents\/edit\/[^/]+\/(?:persona|jobs(?:\/[^/]+)?)\/?$/.test(loc.pathname)&&checkbox?.id==='field-enableVoiceConfigs'&&checkbox.disabled&&base?.classList.contains('Mui-disabled')){partial=true;continue;}
             if(!base||!thumb||!track||!checkbox||checkbox.checked!==checked||!safe(checkbox)||
-              paintValue(thumb,'backgroundColor')!==(checked?'rgb(11, 54, 148)':'rgb(250, 250, 250)')||
-              paintValue(track,'backgroundColor')!==(checked?'rgb(11, 54, 148)':'rgb(0, 0, 0)')||
+              (checked?!['rgb(11, 54, 148)','rgb(18, 107, 206)'].includes(paintValue(thumb,'backgroundColor')):paintValue(thumb,'backgroundColor')!=='rgb(250, 250, 250)')||
+              (checked?!['rgb(11, 54, 148)','rgb(18, 107, 206)'].includes(paintValue(track,'backgroundColor')):paintValue(track,'backgroundColor')!=='rgb(0, 0, 0)')||
               paintValue(track,'opacity')!==(checked?'0.5':'0.38')) {rejected.add(family);continue;}
             slot(thumb,checked?'switch-on-thumb':'switch-off-thumb');
             slot(track,checked?'switch-on-track':'switch-off-track');
@@ -289,7 +291,7 @@
     const workspaceRoute=adminRoute||insightsRoute||indexRoute;
     function workspaceText(root) {
       componentText(root);
-      const leaves='h1,h2,h3,h4,h5,h6,p,label,.sr-only,.MuiListSubheader-root,.MuiTab-wrapper > div,.MuiToggleButton-label,button:not(.MuiButtonBase-root),div[role="button"],[role="cell"], [role="cell"] > a,div:has(> [data-test-id="AgentBadgeDropdownButton"]) > div,.MuiTypography-root > span,.MuiFormHelperText-root > span,[data-test="EmptyResult"],.MuiListItemText-primary > div > span,.text-transition > div,legend > span,[data-test="InputLabel"] > label,[data-test="InputLabel"] > span,#insightsMainContent > div > div:has(> hr) span:not(svg *)';
+      const leaves='h1,h2,h3,h4,h5,h6,p,label,.sr-only,.MuiListSubheader-root,.MuiTab-wrapper > div,.MuiToggleButton-label,button:not(.MuiButtonBase-root),button:not(.MuiButtonBase-root) span:not(:has(*)),div[role="button"],[role="cell"], [role="cell"] > a,div:has(> [data-test-id="AgentBadgeDropdownButton"]) > div,.MuiTypography-root > span,.MuiFormHelperText-root > span,[data-test="EmptyResult"],.MuiListItemText-primary > div > span,.text-transition > div,legend > span,[data-test="InputLabel"] > label,[data-test="InputLabel"] > span,#insightsMainContent > div > div:has(> hr) span:not(svg *)';
       all(root,leaves).filter(e=>!e.closest('.MuiChip-root')).forEach(e=>text(e));
       all(root,'#insightsMainRegionHeading span,.MuiMenuItem-root,.MuiMenuItem-root > span:not(.MuiTouchRipple-root)').forEach(e=>text(e));
       all(root,'a[href*="#mainContent"],a[href*="#complementaryApplicationMenu"],a[href*="#insightsMainContent"]').forEach(e=>{if(paintValue(e,'color')==='rgb(0, 0, 238)')plan(e,'data-cg-text','accent');else text(e);});
@@ -313,7 +315,7 @@
       });
       all(root,'.MuiButton-root:not(.MuiButton-containedPrimary),button:not(.MuiButtonBase-root),div[role="button"]').forEach(e=>{
         const bg=paintValue(e,'backgroundColor');
-        if([...LIGHT,'rgb(227, 233, 248)','rgb(245, 245, 246)'].includes(bg))surface(e,'secondary-button',[...LIGHT,'rgb(227, 233, 248)','rgb(245, 245, 246)']);
+        if([...LIGHT,'rgb(227, 233, 248)','rgb(245, 245, 246)','rgb(240, 246, 253)'].includes(bg))surface(e,'secondary-button',[...LIGHT,'rgb(227, 233, 248)','rgb(245, 245, 246)','rgb(240, 246, 253)']);
       });
       for(const paper of all(root,'.MuiPaper-root')) {
         if(paper.closest('.MuiAvatar-root'))continue;
@@ -408,7 +410,9 @@
             loader.firstElementChild.matches('.MuiCircularProgress-root[role="progressbar"]'))main=loader;
         }
         if(!heading||!main||!nav?.querySelector('a[href$="/admincenter/dashboard"]')||!selectedSection||(detailHook&&!unique(app,detailHook))){partial=true;return;}
-        boundaries.push([nav,family]);plan(nav,'data-cg-owner',family);if(paintValue(nav,'backgroundColor')==='rgb(37, 37, 37)'&&getComputedStyle(nav).backgroundImage==='none')slot(nav,'native-semantic-surface');else if(!surface(nav,'shell')){rejected.add(family);return;}workspaceComponents(nav);
+        boundaries.push([nav,family]);plan(nav,'data-cg-owner',family);if(paintValue(nav,'backgroundColor')==='rgb(37, 37, 37)'&&getComputedStyle(nav).backgroundImage==='none')slot(nav,'native-semantic-surface');else if(!surface(nav,'shell')){rejected.add(family);return;}
+        // A natively dark rail keeps its own white ink; mapping ink inside it would put mapped text on a native island.
+        if(paintValue(nav,'backgroundColor')!=='rgb(37, 37, 37)')workspaceComponents(nav);
         all(nav,'.MuiListItem-button').forEach(e=>slot(e,'nav-item'));
         all(nav,'.MuiListItemIcon-root > svg:not(.MuiSvgIcon-root)').forEach(mono);
         all(nav,'#sidebarGroupAssetsList').forEach(e=>surface(e,'shell')); 
@@ -462,11 +466,22 @@
       if(!surface(main,'canvas',[...LIGHT,TRANSPARENT])){rejected.add(family);return;}
       // Verified page-frame containers: no descendant-wide background rewrite.
       all(page,':scope > div,[role="banner"],[role="banner"] > div,[data-test="UserHeader"]').forEach(e=>{
-        if([...LIGHT,'rgb(245, 245, 246)'].includes(paintValue(e,'backgroundColor')))surface(e,e.matches('[role="banner"], [role="banner"] > div,[data-test="UserHeader"],[data-test="AgentCreationWizard"] > [role="complementary"]')?'shell':'canvas',[...LIGHT,'rgb(245, 245, 246)']);
+        if([...LIGHT,'rgb(245, 245, 246)','rgb(245, 249, 254)'].includes(paintValue(e,'backgroundColor')))surface(e,e.matches('[role="banner"], [role="banner"] > div,[data-test="UserHeader"],[data-test="AgentCreationWizard"] > [role="complementary"]')?'shell':'canvas',[...LIGHT,'rgb(245, 245, 246)','rgb(245, 249, 254)']);
       });
       if(adminRoute&&loc.pathname.includes('/resources/'))all(page,'div:has(> #dataListHeader),div:has(> div > #dataListHeader),div:has(> #llmEditorId),div:has(> div > #llmEditorId),div:has(> div > div > #llmEditorId)').forEach(e=>{
-        if(LIGHT.includes(paintValue(e,'backgroundColor')))surface(e,'shell');
+        if([...LIGHT,'rgb(245, 249, 254)'].includes(paintValue(e,'backgroundColor')))surface(e,'shell',[...LIGHT,'rgb(245, 249, 254)']);
       });
+      if(adminRoute&&loc.pathname.includes('/resources/')) {
+        // Built-in model cards: a collapsible bordered section whose pills carry a pale accent tint.
+        for(const card of all(page,'section:has(> button[aria-expanded])')) {
+          if(!LIGHT.includes(paintValue(card,'backgroundColor')))continue;
+          if(!surface(card,'panel')){rejected.add(family);continue;}
+          all(card,'div:has(> span:only-child)').forEach(e=>{if(paintValue(e,'backgroundColor')==='rgb(236, 245, 254)')surface(e,'node',['rgb(236, 245, 254)']);});
+          all(card,'span:not(:has(*))').forEach(e=>text(e));
+          // Amber availability notes lose contrast on dark, so they use the neutral secondary ink.
+          all(card,'div:not(:has(*))').forEach(e=>{if(paintValue(e,'color')==='rgb(180, 83, 9)')plan(e,'data-cg-text','secondary');else text(e);});
+        }
+      }
       workspaceComponents(page);
       if(adminRoute)autocomplete(page);
       if(adminRoute&&(loc.pathname.includes('/user/')||loc.pathname.includes('/resources/global-llm/'))) {
