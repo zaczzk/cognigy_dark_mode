@@ -526,6 +526,12 @@ document.querySelector('#run').addEventListener('click',async()=>{
         check('AI Assist toggle: the open state fill is repainted while its gradient label stays native',slotOf('#t12Ai')==='c26-selected'&&!painted(document.querySelector('#t12Ai span')));report();
         openToggle('rgb(220, 230, 255)');await wait();
         check('AI Assist toggle: an unlisted open fill stays native',bare('#t12Ai')&&slotOf('[data-scope="global-toolbar-microfrontend"]')==='shell');report();
+        // Delete confirmations (knowledge store, project): an alert dialog with a pale red icon tile.
+        const alertDlg=tile=>'<div id="t12AHost" data-scope="c26-foundation" style="background-color:'+W+'"><div id="t12Alert" role="alertdialog" data-slot="alert-dialog-content" style="background-color:'+W+';border:1px solid '+line+'"><div data-slot="alert-dialog-header"><div id="t12Icon" data-slot="alert-dialog-icon" aria-hidden="true" style="background-color:'+tile+'">'+svg('rgb(227, 41, 38)')+'</div><h2 style="color:'+ink2+'">Delete project?</h2></div></div></div>';
+        mount(moduleMain,'/project/a/b/knowledge-v2');box.querySelector('#app-container').insertAdjacentHTML('beforeend',alertDlg('rgb(253, 234, 234)'));await wait();
+        check('delete confirmation: the pale red icon tile takes a dark red tint and the icon error ink',has('#t12Alert','overlay')&&slotOf('#t12Icon')==='c26-tile-err'&&tx('#t12Icon svg')==='error');report({icon:slotOf('#t12Icon')});
+        mount(moduleMain,'/project/a/b/knowledge-v2');box.querySelector('#app-container').insertAdjacentHTML('beforeend',alertDlg('rgb(253, 230, 230)'));await wait();
+        check('delete confirmation: an icon tile with an unlisted tint stays native while the dialog paints',has('#t12Alert','overlay')&&bare('#t12Icon'));report();
         // Card "More options" menus: the Radix menu's own light outline is repainted with the overlay.
         mount(moduleMain,'/project/a/b/endpoints-v2');await wait();menuPortal(W);await wait();
         check('Radix menu: the menu outline takes the dark line colour',has('#t5Menu','overlay')&&has('#t5Menu','c26-line'));report();

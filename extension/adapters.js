@@ -851,6 +851,8 @@
             if(badge(e)){}
             // Pale accent tiles that only frame an icon (empty states, avatars, step markers).
             else if(['rgb(236, 245, 254)','rgb(229, 242, 255)'].includes(bg)&&e.tagName==='DIV'&&!e.textContent.trim()&&e.querySelector('svg')&&!e.querySelector('img,canvas,video')&&paint(e,'c26-badge',[bg])){}
+            // The pale red tile framing the warning icon of a delete confirmation.
+            else if(bg==='rgb(253, 234, 234)'&&e.tagName==='DIV'&&!e.textContent.trim()&&e.querySelector('svg')&&!e.querySelector('img,canvas,video')&&paint(e,'c26-tile-err',[bg])){}
             else if(e.matches('[data-slot="card"]')&&light)paint(e,'panel',[...LIGHT,'rgb(249, 250, 251)']);
             else if(e.matches('[role="banner"]')&&light)paint(e,'shell',[...LIGHT,'rgb(249, 250, 251)']);
             else if(e.matches('[role="columnheader"],th')&&['rgb(243, 244, 246)','rgb(229, 231, 235)'].includes(bg))paint(e,'c26-head',[bg]);
