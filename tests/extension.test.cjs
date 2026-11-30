@@ -480,3 +480,14 @@ test('menu and option hover fills are not border tokens and keep text roles at W
     for(const role of ['text','secondary','muted','icon','accent','error'])assert.ok(ratio(more[role],more[token])>=4.5,slot+' more '+role);
   }
 });
+test('switch on state is painted in the accent hue, distinct from the off state in both palettes',()=>{
+  const css=fs.readFileSync(path.join(base,'application.css'),'utf8'),palette=fs.readFileSync(path.join(base,'palette.css'),'utf8');
+  const block=sel=>{const start=palette.indexOf(sel+' {');assert.ok(start>=0,sel);const body=palette.slice(start,palette.indexOf('}',start));return Object.fromEntries([...body.matchAll(/--cg-([\w-]+):\s*(#[0-9A-Fa-f]{6})/g)].map(m=>[m[1],m[2]]));};
+  const baseTokens=block(':root[data-cg-palette="graphite-v3"]'),more={...baseTokens,...block(':root[data-cg-palette="graphite-v3"][data-cg-contrast="more"]')};
+  const token=slot=>{const m=[...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].filter(r=>r[1].includes('[data-cg-slot~="'+slot+'"]')&&!r[1].includes(':hover'));assert.equal(m.length,1,slot);return m[0][2].match(/background-color:var\(--cg-([\w-]+)\)/)[1];};
+  for(const part of ['thumb','track']){
+    const on=token('switch-on-'+part),off=token('switch-off-'+part);
+    assert.equal(on,'accent',part);
+    for(const [name,tokens] of [['default',baseTokens],['more',more]])assert.notEqual(tokens[on].toUpperCase(),tokens[off].toUpperCase(),part+' '+name);
+  }
+});

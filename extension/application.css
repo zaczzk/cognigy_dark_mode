@@ -88,8 +88,8 @@
 :root[data-cg-palette="graphite-v3"] [data-cg-slot~="input-mode"].Mui-selected{background-color:var(--cg-selected)!important}
 :root[data-cg-palette="graphite-v3"] [data-cg-slot~="disabled-send"]:disabled{background-color:var(--cg-border)!important;color:var(--cg-muted)!important}
 :root[data-cg-palette="graphite-v3"] [data-cg-slot~="switch-on-thumb"],
+:root[data-cg-palette="graphite-v3"] [data-cg-slot~="switch-on-track"]{background-color:var(--cg-accent)!important}
 :root[data-cg-palette="graphite-v3"] [data-cg-slot~="switch-off-thumb"]{background-color:var(--cg-on-button)!important}
-:root[data-cg-palette="graphite-v3"] [data-cg-slot~="switch-on-track"]{background-color:var(--cg-focus)!important}
 :root[data-cg-palette="graphite-v3"] [data-cg-slot~="switch-off-track"]{background-color:var(--cg-on-button)!important}
 :root[data-cg-palette="graphite-v3"] [data-cg-slot~="settings-row"]{background-color:var(--cg-panel)!important}
 :root[data-cg-palette="graphite-v3"] [data-cg-slot~="settings-row"]:hover{background-color:var(--cg-node)!important}
