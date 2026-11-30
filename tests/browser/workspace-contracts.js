@@ -724,7 +724,13 @@ document.querySelector('#run').addEventListener('click',async()=>{
          mount(editor(teal('rgb(59, 67, 159)').replace('rgb(230, 251, 248)','rgb(233, 236, 251)')),'/project/a/b/flow/f/chart/c');await wait();
          check('flow chart Activate Profile node: the pale indigo icon tile takes the dark indigo tint',has('#t20Tile','c26-tint-indigo')&&tx13('#t20Tile svg')==='indigo');report({tile:slotOf('#t20Tile')});
          mount(editor(teal('rgb(255, 138, 0)').replace('rgb(230, 251, 248)','rgb(255, 239, 224)')),'/project/a/b/flow/f/chart/c');await wait();
-         check('flow chart Play node: the pale orange icon tile takes the dark orange tint',has('#t20Tile','c26-tint-orange')&&tx13('#t20Tile svg')==='orange');report({tile:slotOf('#t20Tile')});}
+         check('flow chart Play node: the pale orange icon tile takes the dark orange tint',has('#t20Tile','c26-tint-orange')&&tx13('#t20Tile svg')==='orange');report({tile:slotOf('#t20Tile')});
+         // LLM Prompt Edit Node: shadcn sliders draw a light grey rail holding the blue range.
+         const sl=rail=>'<div><span data-slot="slider" data-orientation="horizontal"><span data-slot="slider-track" data-orientation="horizontal"><div id="t20Rail" style="background-color:'+rail+';height:6px"><span data-slot="slider-range" style="background-color:rgb(18, 107, 206)"></span></div></span><span data-slot="slider-thumb" style="background-color:'+W+'"></span></span></div>';
+         mount(editor('',sl('rgb(209, 213, 219)')),'/project/a/b/flow/f/chart/c');await wait();
+         check('Edit Node slider: the light grey rail takes the dark separator',slotOf('#editSidebarWrapper')==='panel'&&has('#t20Rail','c26-sep'));report({rail:slotOf('#t20Rail')});
+         mount(editor('',sl('rgb(200, 200, 200)')),'/project/a/b/flow/f/chart/c');await wait();
+         check('Edit Node slider: a rail on an unlisted grey stays native',slotOf('#t20Rail')==='');report();}
         // Live (flow Settings > Configuration): a sticky white action bar with disabled Cancel / Save, and a disabled Locale Settings tab.
         {const fs=(barBg,cancelInk)=>'<div id="flowSettingsTabContent" role="main" style="background-color:'+W+'"><div id="flowSettingsConfigurationTabContent" role="tabpanel">'
            +'<div role="tablist" data-slot="tabs-list" style="background-color:transparent"><button role="tab" data-slot="tabs-trigger" data-state="active" style="background-color:rgb(18, 107, 206);color:'+W+'">Configuration</button><button id="t18Tab" role="tab" data-slot="tabs-trigger" data-state="inactive" disabled style="background-color:transparent;color:rgba(11, 35, 61, 0.5)">Locale Settings</button></div>'

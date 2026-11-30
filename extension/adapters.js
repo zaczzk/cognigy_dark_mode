@@ -902,6 +902,8 @@
             else if(e.matches('[data-slot="button-group"][role="radiogroup"] > [data-slot="button-group-item"][data-state="off"]')&&paint(e,'c26-row',HOVER)){}
             // Radix slider rail: a thin pale accent bar behind the blue range.
             else if(e.matches('[data-slot="slider-track-bar"]')&&['rgb(236, 245, 254)','rgb(229, 242, 255)','rgb(229, 231, 235)'].includes(bg)&&paint(e,'c26-sep',[bg])){}
+            // The flow editor's sliders (LLM Prompt Maximal Tokens, flow Settings thresholds) draw a light grey rail holding the range.
+            else if(e.matches('[data-slot="slider-track"] > div')&&e.childElementCount<=1&&['rgb(209, 213, 219)','rgb(229, 231, 235)'].includes(bg)&&paint(e,'c26-sep',[bg])){}
             else if(e.matches('[data-slot="input-group"],[data-slot="select-trigger"],[data-slot="popover-trigger"],[role="radiogroup"],textarea,select,input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([data-slot="input-group-control"])')&&light)paint(e,'c26-field',[...LIGHT,'rgb(249, 250, 251)']);
             // An older Material outlined field (Flow agents search): the box holds its input and the fieldset that draws the outline.
             else if(!strict&&e.tagName==='DIV'&&light&&e.querySelector(':scope > input[type="text"]')&&e.querySelector(':scope > fieldset')&&paint(e,'c26-field',[bg])) {
