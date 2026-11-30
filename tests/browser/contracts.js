@@ -24,17 +24,18 @@ document.querySelector('#run').addEventListener('click',async()=>{
      check('startup dark paints the white layout holder inside the app wrapper',bg('#shellHolder')!=='rgb(255, 255, 255)');
      root.setAttribute('data-cg-native-read','');check('native read drops the startup holder paint',bg('#shellHolder')==='rgb(255, 255, 255)');root.removeAttribute('data-cg-native-read');
      document.querySelector('#shellHolder').remove();
-     {const spin='<svg><circle r="4"></circle></svg>',add=h=>w.insertAdjacentHTML('beforeend',h),all=['ldHolder','ldBusy','ldLayout','ldScope','ldText','ldFloat','ldToast','ldMixed'];
+     {const spin='<svg><circle r="4"></circle></svg>',add=h=>w.insertAdjacentHTML('beforeend',h),all=['ldHolder','ldBusy','ldLayout','ldScope','ldText','ldFloat','ldToast','ldMixed','ldBusyText'];
       add('<div id="ldHolder" style="background:white"><div role="status">'+spin+'</div></div><div id="ldBusy" style="background:white"><div aria-busy="true">'+spin+'</div></div>'
        +'<div id="ldLayout" style="background:white"><div role="status">'+spin+'</div><section><div data-unified-layout-root="true"></div></section></div>'
        +'<div id="ldScope" style="background:white"><div role="status">'+spin+'</div><div data-scope="x"></div></div>'
        +'<div id="ldText" style="background:white"><div role="status"><span>Loading data</span></div></div>'
        +'<div id="ldFloat" style="background:white"><div data-floating-chat="x">Chat</div></div>'
        +'<div id="ldToast" style="background:white"><div role="status"><span>Saved</span></div></div>'
-       +'<div id="ldMixed" style="background:white"><div role="status">'+spin+'</div><p>Text</p></div>');
+       +'<div id="ldMixed" style="background:white"><div role="status">'+spin+'</div><p>Text</p></div>'
+       +'<div id="ldBusyText" style="background:white"><div aria-busy="true"><span>Loading</span></div></div>');
       const W='rgb(255, 255, 255)',D='rgb(21, 25, 31)';
       check('startup dark paints the wrapper loading holder (spinner only)',bg('#ldHolder')===D&&bg('#ldBusy')===D);
-      check('startup loading holder skips layout roots, scopes, text, floating roots and mixed children',['ldLayout','ldScope','ldText','ldFloat','ldToast','ldMixed'].every(i=>bg('#'+i)===W));
+      check('startup loading holder skips layout roots, scopes, text, floating roots and mixed children',['ldLayout','ldScope','ldText','ldFloat','ldToast','ldMixed','ldBusyText'].every(i=>bg('#'+i)===W));
       root.setAttribute('data-cg-native-read','');check('native read drops the loading holder paint',bg('#ldHolder')===W&&bg('#ldBusy')===W);root.removeAttribute('data-cg-native-read');
       root.removeAttribute('data-cg-startup');check('no startup attribute leaves the loading holder native',bg('#ldHolder')===W);root.setAttribute('data-cg-startup','dark');
       all.forEach(i=>document.querySelector('#'+i).remove());}
