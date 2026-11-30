@@ -44,15 +44,15 @@ Source, privacy policy and issues: https://github.com/zaczzk/cognigy_dark_mode
 **Graphics:**
 - **Store icon (128x128):** `extension/icons/icon-128.png`.
 - **Small promo tile (440x280, required):** run `node scripts/store-assets.cjs`. It writes `store-assets/promo-small-440x280.jpg` (and a popup screenshot) from the real UI. `store-assets/` stays out of git.
-- **Screenshots** (1 required, up to 5; 1280x800 or 640x400, JPEG or 24-bit PNG): use the five unified-layout captures below. They are 1568x744, so place each one on a 1280x800 dark canvas (scaled to 1280 wide, about 608 high, centred) before uploading, because the store rejects other sizes. They already have names, emails and project titles replaced with placeholders. The popup image (`docs/images/popup-paper.png`, `popup-ink.png`) can be a sixth source if you drop one of these.
+- **Screenshots** (1 required, up to 5; 1280x800 or 640x400, JPEG or 24-bit PNG): use the five unified-layout captures below. Store-ready 1280x800 PNG versions (scaled to 1280 wide, centred on a dark canvas) are in `docs/images/store/`; upload those, because the store rejects other sizes. They already have names, emails and project titles replaced with placeholders. The popup image (`docs/images/popup-paper.png`, `popup-ink.png`) can be a sixth source if you drop one of these.
 
 | # | File | Caption |
 |---|---|---|
-| 1 | `docs/images/ui-projects-home.jpg` | Projects home in Dark mode, with the sidebar and top bar recoloured. |
-| 2 | `docs/images/ui-flows.jpg` | The Flows list: tables, tabs and badges stay readable, layout unchanged. |
-| 3 | `docs/images/ui-flow-editor.jpg` | The flow editor stage and its node categories on a dark canvas. |
-| 4 | `docs/images/ui-edit-node.jpg` | The Edit Node panel with dark inputs and menus. |
-| 5 | `docs/images/ui-admin-center.jpg` | The Admin Center dashboard in Dark mode. |
+| 1 | `docs/images/store/store-projects-home.png` | Projects home in Dark mode, with the sidebar and top bar recoloured. |
+| 2 | `docs/images/store/store-flows.png` | The Flows list: tables, tabs and badges stay readable, layout unchanged. |
+| 3 | `docs/images/store/store-flow-editor.png` | The flow editor stage and its node categories on a dark canvas. |
+| 4 | `docs/images/store/store-edit-node.png` | The Edit Node panel with dark inputs and menus. |
+| 5 | `docs/images/store/store-admin-center.png` | The Admin Center dashboard in Dark mode. |
 
 ## Privacy practices tab
 
