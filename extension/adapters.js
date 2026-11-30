@@ -2187,6 +2187,7 @@
         const ids=(trigger.getAttribute('aria-controls')||trigger.getAttribute('aria-owns')||'').split(/\s+/).filter(Boolean);
         for(const id of ids) {
           const target=unique(doc,'#'+CSS.escape(id));
+          if(target?.matches('[role="region"]')&&trigger.tagName==='BUTTON'&&!trigger.hasAttribute('aria-haspopup'))continue; // an expanded accordion section, not a popup
           if(!target?.matches('[role="listbox"]')){rejected.add(family);continue;}
           const paper=target.closest('.MuiAutocomplete-paper');
           const portal=paper?.closest('.MuiAutocomplete-popper');
