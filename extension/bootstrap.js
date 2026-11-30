@@ -6,7 +6,8 @@
   const sites=CogGraphiteSites;
   try{if(sites.address(location.origin,'').origin!==location.origin)return;}catch{return;}
   let entry=null,token=0,pending=null,disposed=false,readGeneration=0,syncRead=null;
-  const stop=keepCanvas=>{token++;pending=null;globalThis.CogGraphiteController?.destroy();if(!keepCanvas)document.documentElement?.removeAttribute('data-cg-startup');delete globalThis.CogGraphiteSession;};
+  // destroy() always drops data-cg-startup, so a kept canvas is read first and put back.
+  const stop=keepCanvas=>{token++;pending=null;const root=document.documentElement,canvas=keepCanvas?root?.getAttribute('data-cg-startup'):null;globalThis.CogGraphiteController?.destroy();if(!keepCanvas)root?.removeAttribute('data-cg-startup');else if(canvas)root.setAttribute('data-cg-startup',canvas);delete globalThis.CogGraphiteSession;};
   const eligible=()=>!disposed&&entry?.enabled&&sites.logicalPath(location,entry)!==null;
   function start() {
     // An enabled site on an entry route (/, /login) keeps its startup canvas so

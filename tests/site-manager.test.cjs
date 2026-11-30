@@ -89,7 +89,7 @@ test('one-click enable rejects a page that navigated to a different origin',asyn
 });
 test('bootstrap leaves non-app routes idle and prevents late activation after exit or remove',async()=>{
   const record=entry(),events={},requests=[];let storageListener,resolveRequest,destroys=0;
-  const environment={document:{documentElement:{removeAttribute(){}}},URL,CogGraphiteSites:sites,location:{origin:record.origin,pathname:'/products'},addEventListener(name,fn){events[name]=fn;},navigation:{addEventListener(name,fn){events[name]=fn;}},chrome:{runtime:{id:'extension',onMessage:{addListener(){}},sendMessage(message){requests.push(message);return new Promise(r=>resolveRequest=r);}},storage:{local:{async get(){return {[sites.key]:[record]};}},onChanged:{addListener(fn){storageListener=fn;}}}}};
+  const environment={document:{documentElement:{getAttribute(){return null;},removeAttribute(){}}},URL,CogGraphiteSites:sites,location:{origin:record.origin,pathname:'/products'},addEventListener(name,fn){events[name]=fn;},navigation:{addEventListener(name,fn){events[name]=fn;}},chrome:{runtime:{id:'extension',onMessage:{addListener(){}},sendMessage(message){requests.push(message);return new Promise(r=>resolveRequest=r);}},storage:{local:{async get(){return {[sites.key]:[record]};}},onChanged:{addListener(fn){storageListener=fn;}}}}};
   environment.window=environment;environment.top=environment;vm.runInNewContext(fs.readFileSync(path.join(base,'bootstrap.js'),'utf8'),environment);await flush();assert.equal(requests.length,0);
   environment.location.pathname='/projects';events.currententrychange();assert.equal(requests.length,1);
   const token=requests[0].token;environment.location.pathname='/products';events.currententrychange();assert.equal(environment.CogGraphiteGate.prepare(record,token),false);resolveRequest({ok:true});await flush();assert.equal(environment.CogGraphiteSession,undefined);
@@ -145,13 +145,30 @@ test('entry routes paint only the canvas, never claim a preloaded bundle, and fo
 test('an enabled site keeps its startup canvas on an entry route; a disabled one drops it',async()=>{
   for(const enabled of [true,false]) {
     const record=entry();record.enabled=enabled;const removed=[];
-    const environment={document:{documentElement:{removeAttribute(name){removed.push(name);}}},URL,CogGraphiteSites:sites,
+    const environment={document:{documentElement:{getAttribute(){return null;},removeAttribute(name){removed.push(name);}}},URL,CogGraphiteSites:sites,
       location:{origin:record.origin,pathname:'/login'},addEventListener(){},navigation:{addEventListener(){}},
       chrome:{runtime:{id:'extension',onMessage:{addListener(){}},async sendMessage(){return {ok:false};}},
         storage:{local:{async get(){return {[sites.key]:[record]};}},onChanged:{addListener(){}}}}};
     environment.window=environment;environment.top=environment;
     vm.runInNewContext(fs.readFileSync(path.join(base,'bootstrap.js'),'utf8'),environment);await flush();
     assert.equal(removed.includes('data-cg-startup'),!enabled);
+  }
+});
+
+test('an SPA move to an entry route keeps the startup canvas even though destroy() drops it',async()=>{
+  for(const enabled of [true,false]) {
+    const record=entry();record.enabled=enabled;const attributes=new Map([['data-cg-startup','dark']]);let destroyed=0;
+    const root={getAttribute(name){return attributes.has(name)?attributes.get(name):null;},setAttribute(name,value){attributes.set(name,String(value));},removeAttribute(name){attributes.delete(name);}};
+    const environment={document:{documentElement:root},URL,CogGraphiteSites:sites,
+      // A live controller, as on /projects; its destroy() removes the canvas like content.js does.
+      CogGraphiteController:{destroy(){destroyed++;root.removeAttribute('data-cg-startup');},route(){}},
+      location:{origin:record.origin,pathname:'/login'},addEventListener(){},navigation:{addEventListener(){}},
+      chrome:{runtime:{id:'extension',onMessage:{addListener(){}},async sendMessage(){return {ok:false};}},
+        storage:{local:{async get(){return {[sites.key]:[record]};}},onChanged:{addListener(){}}}}};
+    environment.window=environment;environment.top=environment;
+    vm.runInNewContext(fs.readFileSync(path.join(base,'bootstrap.js'),'utf8'),environment);await flush();
+    assert.ok(destroyed>0);
+    assert.equal(attributes.get('data-cg-startup'),enabled?'dark':undefined);
   }
 });
 
@@ -174,7 +191,7 @@ test('preloaded bundle starts locally only after current registry and route vali
   for(const scenario of ['approved','paused','removed','public']) {
     const record=entry(),events={},requests=[];let started=0,storageListener;
     if(scenario==='paused')record.enabled=false;
-    const environment={CogGraphitePreloaded:true,document:{documentElement:{removeAttribute(){}}},URL,CogGraphiteSites:sites,
+    const environment={CogGraphitePreloaded:true,document:{documentElement:{getAttribute(){return null;},removeAttribute(){}}},URL,CogGraphiteSites:sites,
       location:{origin:record.origin,pathname:scenario==='public'?'/products':'/projects'},
       addEventListener(name,fn){events[name]=fn;},navigation:{addEventListener(name,fn){events[name]=fn;}},
       chrome:{runtime:{id:'extension',onMessage:{addListener(){}},async sendMessage(message){requests.push(message);return {ok:false};}},
@@ -197,7 +214,7 @@ test('preloaded bundle starts locally only after current registry and route vali
 
 test('registered scripts share storage reads and supersede an in-flight worker activation',async()=>{
   const record=entry(),events={},requests=[];let reads=0,resolveRead,started=0;
-  const environment={document:{documentElement:{removeAttribute(){}}},URL,CogGraphiteSites:sites,
+  const environment={document:{documentElement:{getAttribute(){return null;},removeAttribute(){}}},URL,CogGraphiteSites:sites,
     location:{origin:record.origin,pathname:'/projects'},addEventListener(name,fn){events[name]=fn;},navigation:{addEventListener(name,fn){events[name]=fn;}},
     chrome:{runtime:{id:'extension',onMessage:{addListener(){}},sendMessage(message){requests.push(message);return new Promise(()=>{});}},storage:{local:{get(){reads++;return new Promise(r=>resolveRead=r);}},onChanged:{addListener(){}}}}};
   environment.window=environment;environment.top=environment;
