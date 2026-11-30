@@ -823,7 +823,7 @@
             else if(e.matches('input,textarea')||Array.from(e.childNodes).some(n=>n.nodeType===3&&n.length))ink(e);
           }
           // Disabled shadcn buttons stay native, but one with no surface of its own would keep dark ink on the dark page.
-          for(const b of root.querySelectorAll('button[aria-disabled="true"][data-slot]')) {
+          for(const b of root.querySelectorAll('button[aria-disabled="true"][data-slot],button[disabled][data-slot]')) {
             if(b.closest(PROTECTED)||paintValue(b,'backgroundColor')!==TRANSPARENT||getComputedStyle(b).backgroundImage!=='none')continue;
             for(const e of [b,...b.querySelectorAll('*')]) {
               if(e.tagName.toLowerCase()==='svg')ink(e,'icon');
@@ -847,6 +847,8 @@
             else if(e.matches('[role="columnheader"],th')&&['rgb(243, 244, 246)','rgb(229, 231, 235)'].includes(bg))paint(e,'c26-head',[bg]);
             else if(e.matches('[role="tablist"]')&&bg!==TRANSPARENT&&(light||HOVER.includes(bg)))paint(e,'c26-head',[bg]);
             else if(e.matches('[data-slot="input-group"],[data-slot="select-trigger"],[data-slot="popover-trigger"],[role="radiogroup"],textarea,select,input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([data-slot="input-group-control"])')&&light)paint(e,'c26-field',[...LIGHT,'rgb(249, 250, 251)']);
+            // Read-only value boxes: a bordered grey div standing in for a disabled field.
+            else if(e.tagName==='DIV'&&bg==='rgb(243, 244, 246)'&&parseFloat(getComputedStyle(e).borderTopWidth)>0&&paintValue(e,'borderTopColor')==='rgb(209, 213, 219)'&&paint(e,'c26-field',[bg])){}
             else if(e.matches('button,a')&&bg==='rgb(18, 107, 206)'&&paint(e,'primary',[bg])) {
               if(ownText(e))plan(e,'data-cg-text','on-button');
             }
@@ -865,10 +867,21 @@
             else if(e.matches('td[data-slot="table-cell"],th[data-slot="table-head"]')&&bg===TRANSPARENT){if(surface(e,'c26-clear',[TRANSPARENT]))cleared.add(e);}
             else if(strict){}
             else if(e.matches('main,[data-scope$="-microfrontend"]')&&light)paint(e,'canvas',[...LIGHT,'rgb(249, 250, 251)']);
+            // Skeleton bars and progress tracks: empty grey boxes.
+            else if(e.tagName==='DIV'&&bg==='rgb(243, 244, 246)'&&!e.childElementCount&&!e.textContent.trim()&&parseFloat(getComputedStyle(e).height)<=40&&paint(e,'c26-sep',[bg])){}
             else if(lightTint(bg)&&e.matches('div,section,aside,header,li,ul'))paint(e,'c26-head',[bg]);
             else if(light&&e.matches('div,section,header,nav,ul,li,table,thead,tbody,tfoot,tr,td,h1,h2,h3,h4,h5,h6,form,fieldset,aside,article,footer,dl,dt,dd'))if(surface(e,'c26-clear',[...LIGHT,'rgb(249, 250, 251)']))cleared.add(e);
             const st=getComputedStyle(e);
             if(!strict&&!e.matches('[data-slot="card"],[role="banner"]')&&['Top','Right','Bottom','Left'].some(side=>parseFloat(st['border'+side+'Width'])>0&&LINES.includes(paintValue(e,'border'+side+'Color'))))slot(e,'c26-line');
+          }
+          // Disabled shadcn fields stay interactive-native, but a bright white box on the dark page is paint-only fixable.
+          if(!strict) for(const e of region.querySelectorAll('[data-slot="select-trigger"][disabled],[data-slot="input"][disabled],[data-slot="textarea"][disabled]')) {
+            if(e.closest(PROTECTED)||!LIGHT.includes(paintValue(e,'backgroundColor'))||getComputedStyle(e).backgroundImage!=='none')continue;
+            plan(e,'data-cg-slot','c26-field');planned.add(e);
+            for(const t of [e,...e.querySelectorAll('*')]) {
+              if(t.tagName.toLowerCase()==='svg')ink(t,'icon');
+              else if(!t.closest('svg')&&(t.matches('input,textarea')||Array.from(t.childNodes).some(n=>n.nodeType===3&&n.length)))ink(t);
+            }
           }
         };
         c26Run=r=>c26Surfaces(r,true);
