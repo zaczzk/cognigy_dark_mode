@@ -261,3 +261,22 @@ test('regional cognigy-* tenants share one nicecxone grant; other hosts keep the
   for(const origin of ['https://tenant.example.com','https://app.nicecxone.com','https://cognigy-au1.nicecxone.com.evil.test','https://cognigy-.nicecxone.com'])assert.equal(sites.grant(origin),origin+'/*',origin);
   assert.equal(sites.pattern('https://cognigy-au1.nicecxone.com'),'https://cognigy-au1.nicecxone.com/*','scripts register per origin, never on the wildcard');
 });
+test('popup regional suggestion enrols the origin only, never the open path',async()=>{
+  for(const pathname of ['/login','/reset-password/abcDEF123token']) {
+    const make=()=>{const e={textContent:'',hidden:false,disabled:false,dataset:{},children:[],listeners:{},
+      append(...c){e.children.push(...c);},prepend(c){e.children.unshift(c);c.parent=e;},remove(){if(e.parent)e.parent.children=e.parent.children.filter(x=>x!==e);},
+      replaceChildren(){e.children=[];},setAttribute(){},addEventListener(t,f){e.listeners[t]=f;},querySelectorAll:()=>[],focus(){}};return e;};
+    const nodes={},list=make();nodes['#saved-list']=list;let ready;
+    const document={activeElement:null,createElement:make,addEventListener(t,f){if(t==='DOMContentLoaded')ready=f;},
+      querySelector(s){if(s==='#suggest-card')return list.children.find(c=>c.id==='suggest-card')||null;if(!s.startsWith('#'))return null;return nodes[s]||(nodes[s]=make());}};
+    const sent=[],chrome={runtime:{async sendMessage(m){sent.push(m);return m.type==='SITES_LIST'?{ok:true,sites:[]}:{ok:true};}},
+      storage:{local:{async get(){return {};}},onChanged:{addListener(){}}},permissions:{async request(){return true;}},
+      tabs:{async query(){return [{id:1}];},async sendMessage(){return {ok:true};}},
+      scripting:{async executeScript(){return [{documentId:'doc',result:{origin:'https://cognigy-au1.nicecxone.com',path:pathname,recognized:false}}];}}};
+    vm.runInNewContext(fs.readFileSync(path.join(base,'site-ui.js'),'utf8'),{CogGraphiteSites:sites,CogGraphiteCore:{modeOf:()=>'system'},CogGraphiteBuild:{version:'0'},document,chrome,URL,matchMedia:()=>({matches:false,addEventListener(){}})});
+    ready();await flush();await flush();
+    const card=list.children.find(c=>c.id==='suggest-card');assert.ok(card,'regional suggestion is offered');
+    card.children[1].children[0].listeners.click();await flush();await flush();
+    const enable=sent.find(m=>m.type==='SITE_ENABLE');assert.equal(enable.origin,'https://cognigy-au1.nicecxone.com');assert.equal(enable.basePath,'',pathname+' must not be stored');
+  }
+});

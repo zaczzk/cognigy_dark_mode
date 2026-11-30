@@ -21,7 +21,8 @@
     const title=document.createElement('h2');title.textContent=new URL(current.origin).hostname;identity.append(title);
     const controls=document.createElement('div');controls.className='saved-controls';
     const add=document.createElement('button');add.textContent='Enable';add.disabled=busy;add.setAttribute('aria-label','Enable '+title.textContent);
-    add.addEventListener('click',()=>enable(current));controls.append(add);
+    // Regional tenants serve the app at the root. Enrol the origin only: the open path (/login, a token) is neither an application prefix nor storable.
+    add.addEventListener('click',()=>enable({origin:current.origin,basePath:''}));controls.append(add);
     top.append(identity,badge('Not added','paused'));card.append(top,controls);$('#saved-list').prepend(card);$('#empty-sites').hidden=true;
   }
   function renderCurrent() {
