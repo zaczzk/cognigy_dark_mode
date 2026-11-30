@@ -281,7 +281,7 @@
             const providerOption=family==='admin'&&input.id==='selectFielProvider'&&label?.matches('div')&&label.childElementCount===1&&
               label.firstElementChild.matches('.MuiListItemIcon-root')&&label.firstElementChild.childElementCount===1&&
               label.firstElementChild.firstElementChild.matches('div')&&label.firstElementChild.firstElementChild.childElementCount===1&&
-              label.firstElementChild.firstElementChild.firstElementChild.matches('img:not(:has(*))');
+              label.firstElementChild.firstElementChild.firstElementChild.matches('img:not(:has(*)),svg');
             // Admin New LLM Model choices: a text label with one trailing span, empty or holding a small Deprecated chip.
             const tail=family==='admin'&&input.id==='selectFieldModel'&&label?.matches('div')&&label.childElementCount===1&&label.firstElementChild.matches('span')?label.firstElementChild:null;
             const modelChip=tail?.childElementCount===1&&tail.firstElementChild.matches('span')&&tail.firstElementChild.childElementCount===1?unique(tail.firstElementChild,':scope > .MuiChip-root.MuiChip-sizeSmall'):null;
