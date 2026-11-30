@@ -861,7 +861,7 @@
             const bg=paintValue(e,'backgroundColor'),light=[...LIGHT,'rgb(249, 250, 251)'].includes(bg);
             if(badge(e)){}
             // Pale accent tiles that only frame an icon (empty states, avatars, step markers).
-            else if(['rgb(236, 245, 254)','rgb(229, 242, 255)'].includes(bg)&&(e.tagName==='DIV'||e.tagName==='SPAN'&&e.closest('[data-testid="scope-picker-trigger"],[data-testid="session-config-voice-studio-button"],[data-testid="voice-studio-overlay"]'))&&!e.textContent.trim()&&e.querySelector('svg')&&!e.querySelector('img,canvas,video')&&paint(e,'c26-badge',[bg])){}
+            else if(['rgb(236, 245, 254)','rgb(229, 242, 255)'].includes(bg)&&(e.tagName==='DIV'||e.tagName==='SPAN'&&e.closest('[data-slot="avatar-fallback"],[data-testid="scope-picker-trigger"],[data-testid="session-config-voice-studio-button"],[data-testid="voice-studio-overlay"]'))&&!e.textContent.trim()&&e.querySelector('svg')&&!e.querySelector('img,canvas,video')&&paint(e,'c26-badge',[bg])){}
             else if(greyGlyph(e)){}
             // The pale red tile framing the warning icon of a delete confirmation.
             else if(bg==='rgb(253, 234, 234)'&&e.tagName==='DIV'&&!e.textContent.trim()&&e.querySelector('svg')&&!e.querySelector('img,canvas,video')&&paint(e,'c26-tile-err',[bg])){}

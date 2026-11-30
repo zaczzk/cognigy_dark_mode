@@ -552,6 +552,12 @@ document.querySelector('#run').addEventListener('click',async()=>{
          check('agent knowledge: a grey avatar fallback takes the dark badge tint with mapped ink',pageOk()&&has('#t13Av','c26-badge')&&tx13('#t13Av')==='text');report({av:slotOf('#t13Av')});
          mount(av('rgb(200, 200, 200)'),'/project/a/b/ai-agents-v2/x/knowledge');await wait();
          check('agent knowledge: an avatar fallback on an unlisted grey stays a native chip while the page paints',pageOk()&&bare('#t13Av'));report();}
+        // Live (agent Tools "Add tool" dialog): each tool row leads with a pale accent avatar fallback holding only an icon.
+        {const at=img=>'<div id="t13AtHost" data-scope="ai-agents-v2-microfrontend"><div id="t13At" role="dialog" data-slot="dialog-content" style="background-color:'+W+'"><h2 style="color:'+ink2+'">Add tool</h2><div data-slot="tabs-content" role="tabpanel"><ul><li style="border:1px solid '+line+'"><span data-slot="avatar" style="border-radius:9999px"><span id="t13AtAv" data-slot="avatar-fallback" style="background-color:rgb(229, 242, 255);color:'+ink2+'">'+svg(ink2)+img+'</span></span><button style="background-color:transparent;color:'+ink2+'">Send Email</button></li></ul></div></div></div>';
+         mount(moduleMain,'/project/a/b/ai-agents-v2/x/tools');box.querySelector('#app-container').insertAdjacentHTML('beforeend',at(''));await wait();
+         check('agent add tool: an icon-only pale avatar fallback takes the dark badge tint with mapped icon ink',has('#t13At','overlay')&&has('#t13AtAv','c26-badge')&&tx13('#t13AtAv svg')==='icon');report({av:slotOf('#t13AtAv')});
+         mount(moduleMain,'/project/a/b/ai-agents-v2/x/tools');box.querySelector('#app-container').insertAdjacentHTML('beforeend',at('<img alt="" width="4" height="4">'));await wait();
+         check('agent add tool: an avatar fallback framing an image stays native while the dialog paints',has('#t13At','overlay')&&bare('#t13AtAv'));report();}
         // Live (agent Advanced): "Open Flow" is a disabled secondary button on a pale accent fill at reduced opacity.
         {const of=bg=>mod('<button id="t13Of" type="button" data-slot="button" data-variant="secondary" disabled style="background-color:'+bg+';color:rgb(11, 35, 61);opacity:0.4">'+svg('rgb(11, 35, 61)')+'Open Flow</button>');
          mount(of('rgb(229, 242, 255)'),'/project/a/b/ai-agents-v2/x/advanced');await wait();
