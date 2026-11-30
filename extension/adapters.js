@@ -648,6 +648,13 @@
           plan(button,'data-cg-text','secondary');plan(label,'data-cg-text','secondary');
         }
       }
+      // Insights Conversations: unsortable column headings (Endpoint, User ID, Analysis) are disabled navy text buttons.
+      if(insightsRoute&&/\/transcript-explorer\/?$/.test(loc.pathname))for(const button of main.querySelectorAll('[role="columnheader"] > button.MuiButton-textPrimary.Mui-disabled:disabled[data-test^="TranscriptColumnHeader-"]')) {
+        const label=unique(button,':scope > span.MuiButton-label');
+        if(!label||label.childElementCount||button.closest(PROTECTED)||
+          [button,label].some(e=>e.style.getPropertyPriority('color')||getComputedStyle(e).backgroundImage!=='none'||paintValue(e,'backgroundColor')!==TRANSPARENT||paintValue(e,'color')!=='rgb(11, 54, 148)'))continue;
+        plan(button,'data-cg-text','secondary');plan(label,'data-cg-text','secondary');
+      }
       if(adminRoute&&loc.pathname.includes('/auditevents')) {
         for(const portal of all(doc,'.MuiTooltip-popper[role="tooltip"]')) {
           const triggers=[...main.querySelectorAll('[role="row"] a[role="link"] > div[aria-describedby]')].filter(e=>portal.id&&(e.getAttribute('aria-describedby')||'').split(/\s+/).includes(portal.id));
