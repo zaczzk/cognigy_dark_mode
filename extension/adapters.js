@@ -366,7 +366,10 @@
           e.matches('button[type="button"]:not(.MuiToggleButtonGroup-grouped)[aria-pressed]')&&
           unique(e,':scope > .MuiToggleButton-label > span:only-of-type')&&
           unique(e.parentElement,':scope > .MuiPaper-root > ul[role="menu"]');
-        if(surface(e,'workspace-toggle',[...LIGHT,TRANSPARENT,'rgb(180, 203, 251)','rgba(0, 0, 0, 0.05)','rgba(0, 0, 0, 0.12)',...(topicPicker?['rgb(227, 233, 248)']:[])]))workspaceText(e);
+        // Insights filter toggles (Snapshot, Endpoint): the open one is pale blue; the others fade to grey over 150ms.
+        const filterToggle=family==='insights'&&!!e.parentElement?.matches('[data-test$="root"]')&&!!e.parentElement.parentElement?.matches('[data-test="InputLabel"]');
+        if(filterToggle&&nativeAnimations(e).some(a=>a.transitionProperty==='background-color'&&a.effect?.target===e&&a.effect.getComputedTiming().duration<=200)){rejected.add(family);retryFamilies.add(family);return;}
+        if(surface(e,'workspace-toggle',[...LIGHT,TRANSPARENT,'rgb(180, 203, 251)','rgba(0, 0, 0, 0.05)','rgba(0, 0, 0, 0.12)',...(topicPicker||filterToggle?['rgb(227, 233, 248)']:[])]))workspaceText(e);
       });
       all(root,'.MuiTab-root').forEach(e=>{const bg=paintValue(e,'backgroundColor');if(bg==='rgb(234, 234, 234)')surface(e,'secondary-button',['rgb(234, 234, 234)']);else if(bg==='rgb(37, 37, 37)')slot(e,'workspace-selected');});
       all(root,'.MuiCheckbox-root,.MuiRadio-root').forEach(e=>{text(e,'icon');});
@@ -558,7 +561,8 @@
         });
       }
       all(page,'div:has(> [data-test-id="AgentBadgeDropdownButton"])').forEach(e=>surface(e,'panel'));
-      all(page,'#FiltersPanelFilterToggleButton').forEach(e=>{if(paintValue(e,'backgroundColor')==='rgb(255, 255, 255)')surface(e,'secondary-button');});
+      // With the filter panel hidden the toggle shows a pale-blue "active" fill under its white glyph.
+      all(page,'#FiltersPanelFilterToggleButton').forEach(e=>{const bg=paintValue(e,'backgroundColor');if(bg==='rgb(255, 255, 255)')surface(e,'secondary-button');else if(bg==='rgb(227, 233, 248)')surface(e,'workspace-selected',[bg]);});
       if(adminRoute&&/^\/admincenter\/opscenter\/overview\/metrics\/?$/.test(loc.pathname)) {
         // Neutral backing behind the native two-chevron card connectors.
         all(page,'#Routable-Tab-Panel-metrics div > svg.MuiSvgIcon-root[viewBox="0 0 32 32"][aria-hidden="true"]').forEach(svg=>{
@@ -604,6 +608,21 @@
           if(!e.childElementCount&&paintValue(e,'color')==='rgb(58, 57, 74)'&&paintValue(e,'backgroundColor')===TRANSPARENT&&getComputedStyle(e).backgroundImage==='none')plan(e,'data-cg-text','text');
         });
         if(loc.pathname.endsWith('/conversation-analyzer/configuration'))all(main,':scope > div > div:has(> button[type="button"]):has(> button:not([type]))').forEach(e=>surface(e,'panel'));
+        // Custom Criteria: each added criterion is a white card headed by a numbered pale chip and its Remove button.
+        // Its Widget Type picker keeps an inline (hidden until opened) menu whose chosen item has a pale blue fill.
+        if(loc.pathname.endsWith('/conversation-analyzer/configuration'))for(const card of all(main,'div:has(> div > button.MuiIconButton-root[aria-label^="Remove custom criterion"])')) {
+          if(!surface(card,'panel')){rejected.add(family);continue;}
+          for(const chip of all(card,':scope > div > div > .MuiChip-root.MuiChip-sizeSmall')) {
+            const label=unique(chip,':scope > .MuiChip-label');
+            if(!label||label.childElementCount||chip.childElementCount!==1||paintValue(label,'color')!=='rgb(11, 54, 148)'||label.style.getPropertyPriority('color')||!surface(chip,'node',['rgb(227, 233, 248)'])){rejected.add(family);continue;}
+            plan(label,'data-cg-text','accent');
+          }
+          all(card,'label > span:not(:has(*))').forEach(e=>{if(paintValue(e,'color')==='rgb(204, 0, 0)'&&!e.style.getPropertyPriority('color'))plan(e,'data-cg-text','error');});
+          for(const item of all(card,'.MuiPaper-root > ul[role="menu"] > li[role="menuitem"]')) {
+            slot(item,'menu-item');
+            if(paintValue(item,'backgroundColor')==='rgb(180, 203, 251)')surface(item,'workspace-selected',['rgb(180, 203, 251)']);
+          }
+        }
         all(page,'[data-test="InputLabel"],[data-test="GlobalFilter-timeframe-root"] > button,[data-test="GlobalFilter-timeframe-panel"],main > div > div:has(> hr),main > div > div:has(> div > [role="table"])').forEach(e=>{
           if([...LIGHT,TRANSPARENT,'rgb(245, 245, 246)'].includes(paintValue(e,'backgroundColor')))surface(e,e.matches('button')?'field':'panel',[...LIGHT,TRANSPARENT,'rgb(245, 245, 246)']);
         });
@@ -758,6 +777,18 @@
           if(paintValue(label,'color')==='rgb(94, 169, 253)'&&!label.style.getPropertyPriority('color'))plan(label,'data-cg-text','text');
           if(li.getAttribute('aria-selected')==='true'&&paintValue(li,'backgroundColor')==='rgb(236, 245, 254)')slot(li,'workspace-selected');
         }
+        // Insights header "Data expiration" button opens an unlinked popover whose transparent paper holds one white info card.
+        const ttlInfo=insightsRoute&&!menu&&paper.childElementCount===1&&paper.firstElementChild.matches('.MuiPaper-root[data-test-id="TTLInfoPaper"]')&&
+          !!unique(page,'#TTLInfoButton[aria-haspopup="true"]')&&doc.querySelectorAll('.MuiPopover-paper').length===1?paper.firstElementChild:null;
+        if(ttlInfo) {
+          const portal=paper.closest('.MuiPopover-root');
+          if(!portal||paintValue(paper,'backgroundColor')!==TRANSPARENT||getComputedStyle(paper).backgroundImage!=='none'){rejected.add(family);continue;}
+          boundaries.push([paper,family]);plan(portal,'data-cg-owner',family);
+          if(!surface(ttlInfo,'overlay')){rejected.add(family);continue;}
+          // Its title strip is a faint brand-blue tint; it takes the dark tile fill.
+          all(ttlInfo,':scope > div > p.MuiTypography-root').forEach(e=>{if(paintValue(e,'backgroundColor')==='rgba(61, 159, 255, 0.15)')surface(e,'node',['rgba(61, 159, 255, 0.15)']);});
+          workspaceComponents(ttlInfo);continue;
+        }
         if(!linked&&!calendar&&!moreFilters&&!assignPicker&&!auditFilter)continue;
         const portal=paper.closest('.MuiPopover-root');
         if(!portal){rejected.add(family);continue;}
@@ -766,6 +797,12 @@
         workspaceComponents(paper);
         // A hovered or keyboard-active item (e.g. LLM editor Copy ID) takes the light-blue ink.
         if(linked)all(menu,':scope > li.MuiMenuItem-root[role="menuitem"]').forEach(e=>{if(safe(e)&&paintValue(e,'color')==='rgb(94, 169, 253)'&&!e.style.getPropertyPriority('color'))plan(e,'data-cg-text','accent');});
+        // The user menu (Insights header) ends with Logout, whose label wraps a version line, as in the global user menu.
+        if(linked&&menu.id==='menuForButton-globalmenu_user') {
+          const logout=unique(menu,'[data-test="LogoutButton"] > .MuiListItemText-root > .MuiTypography-root > div');
+          const version=logout&&unique(logout,':scope > p[aria-label]');
+          if(logout?.childElementCount===1&&version&&!version.childElementCount){text(logout);text(version,'secondary');}
+        }
         if(assignPicker)all(assignList,':scope > li > .MuiListItemText-root > span.MuiListItemText-primary').forEach(e=>{if(paintValue(e,'color')==='rgb(94, 169, 253)'&&!e.style.getPropertyPriority('color'))plan(e,'data-cg-text','accent');else text(e);});
         if(moreFilters)for(const key of ['locales','rating']) {
           const toggle=unique(paper,'[data-test="GlobalFilter-'+key+'-root"] > button.MuiToggleButton-root:is([aria-pressed="true"],[aria-pressed="false"])[data-test="GlobalFilter-'+key+'-toggle"]');
@@ -1125,6 +1162,8 @@
             all(pageScope,'[data-slot="card"] span:not([data-slot]),[data-slot="card"] div:not([data-slot])').forEach(greyGlyph);
             // Loading skeleton bars of the activity and recent lists: empty grey boxes.
             all(pageScope,'div:empty').forEach(e=>{const bg=paintValue(e,'backgroundColor');if(['rgb(243, 244, 246)','rgb(229, 231, 235)'].includes(bg)&&parseFloat(getComputedStyle(e).height)<=64)paint(e,'c26-sep',[bg]);});
+            // Product Updates carousel: the grey well around a letterboxed slide image. Only the well is painted; the image stays native.
+            all(pageScope,'[data-slot="card"] [aria-roledescription="slide"] > div').forEach(e=>{if(e.childElementCount===1&&e.firstElementChild.tagName==='IMG'&&!Array.from(e.childNodes).some(n=>n.nodeType===3&&n.textContent.trim()))paint(e,'canvas',['rgb(243, 244, 246)']);});
             walk(pageScope);
           } else rejected.add(family);
         }
