@@ -884,7 +884,7 @@
               slot(e,'c26-nogradient');planned.add(e);
             }
             else if(e.matches('button,[role="tab"],[role="radio"],a[role="link"],[role="row"] a,tr,[role="row"]')&&(light||HOVER.includes(bg))) {
-              const chosen=bg!==TRANSPARENT&&(!light&&e.matches('[role="tab"],[role="radio"],button[data-state="on"],button[data-active="true"],[aria-selected="true"],[aria-current="true"]')||e.matches('[role="tab"][data-state="active"]')&&!!e.parentElement?.matches('[role="tablist"][data-variant="contained"]'));
+              const chosen=bg!==TRANSPARENT&&(!light&&e.matches('[role="tab"],[role="radio"],button[data-state="on"],button[data-active="true"],button[aria-pressed="true"],[aria-selected="true"],[aria-current="true"]')||e.matches('[role="tab"][data-state="active"]')&&!!e.parentElement?.matches('[role="tablist"][data-variant="contained"]'));
               paint(e,chosen?'c26-selected':'c26-row',[...HOVER,...LIGHT]);
             }
             else if(strict&&e.matches('[data-scope="c26-foundation"]')&&light){if(surface(e,'c26-clear',[...LIGHT,'rgb(249, 250, 251)']))cleared.add(e);}
@@ -1018,6 +1018,18 @@
             // Tool-call payloads are highlight.js blocks in its GitHub light token colours; an unlisted token colour refuses.
             for(const code of all(sc,'pre > code.hljs'))for(const e of [code,...all(code,'span[class^="hljs-"]')]){const role=HLJS[paintValue(e,'color')];if(role)plan(e,'data-cg-text',role);}
             walk(sc);
+          }
+          // The interaction panel's scope picker opens in its own floating root portalled to <body>.
+          const floatRoot=unique(doc,'body > [data-scope="interaction-panel-microfrontend"][data-testid="interaction-panel-floating-root"]');
+          const picker=floatRoot&&unique(floatRoot,':scope > [data-testid="scope-picker-popover"]');
+          if(picker&&unique(picker,'ul[role="listbox"]')) {
+            boundaries.push([picker,family]);
+            if(!paint(picker,'overlay'))rejected.add(family);
+            if(LINES.includes(paintValue(picker,'borderTopColor'))&&parseFloat(getComputedStyle(picker).borderTopWidth)>0)slot(picker,'c26-line');
+            c26Surfaces(picker);
+            all(picker,'[data-testid="scope-row-icon"]').forEach(e=>paint(e,'c26-badge',['rgb(229, 242, 255)','rgb(236, 245, 254)']));
+            all(picker,'ul[role="listbox"] > li[role="option"]').forEach(e=>paint(e,e.matches('[aria-selected="true"]')&&paintValue(e,'backgroundColor')!==TRANSPARENT?'c26-selected':'c26-row',HOVER));
+            walk(picker);
           }
           // Full-screen onboarding of the AI Assist (a modal dialog portal outside the aside).
           const onboarding=unique(doc,'[data-scope="platform-agent-microfrontend"][role="dialog"][aria-modal="true"]:has([data-testid="onboarding-stepper"])');
