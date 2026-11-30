@@ -1349,7 +1349,11 @@
           all(card,'div:has(> p.MuiTypography-root)').forEach(e=>{
             if(paintValue(e,'backgroundColor')==='rgba(11, 54, 148, 0.1)')surface(e,'panel',['rgba(11, 54, 148, 0.1)']);
           });
-          all(card,'.MuiTypography-root').forEach(e=>{if(paintValue(e,'color')==='rgba(11, 54, 148, 0.8)')plan(e,'data-cg-text','accent');});
+          all(card,'.MuiTypography-root').forEach(e=>{
+            const c=paintValue(e,'color');
+            if(['rgba(11, 54, 148, 0.8)','rgba(18, 107, 206, 0.8)'].includes(c))plan(e,'data-cg-text','accent');
+            else if(c==='rgb(58, 57, 74)'&&!e.childElementCount&&!e.style.getPropertyPriority('color'))plan(e,'data-cg-text','secondary');
+          });
           if(!surface(card,'panel',[...LIGHT,TRANSPARENT]))rejected.add(family);
           all(card,'span[id^="installedExtensionCardVersionNumberId-"],span[id^="marketPlaceExtensionCardVersionNumberId-"]').forEach(e=>{text(e);if(paintValue(e,'color')==='rgb(0, 0, 238)')plan(e,'data-cg-text','accent');});
         });
@@ -2242,7 +2246,9 @@
         if(ancestry.has(node))return ancestry.get(node);
         const parent=node!==root&&node.parentElement?contextFor(node.parentElement):{ink:false,island:false,opaque:true};
         const native=getComputedStyle(node),background=paintValue(node,'backgroundColor');
-        const nativeSurface=node!==root&&!hasPaint(node)&&(background!==TRANSPARENT||native.backgroundImage!=='none');
+        // A barely visible tint (alpha up to .15) does not turn its text into a native-surface island.
+        const faint=/\/ (0?\.\d+)\)$/.test(background)&&+/\/ (0?\.\d+)\)$/.exec(background)[1]<=0.15;
+        const nativeSurface=node!==root&&!hasPaint(node)&&(background!==TRANSPARENT&&!faint||native.backgroundImage!=='none');
         const mat=combined.get(node)?.get('data-cg-slot')?.value.split(' ').includes('native-media-mat');
         const result={ink:parent.ink||!!combined.get(node)?.has('data-cg-text'),island:parent.island||!!mat||nativeSurface,
           opaque:parent.opaque&&(!nativeSurface||/^rgb\(\d+, \d+, \d+\)$/.test(background))};
