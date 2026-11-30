@@ -572,7 +572,10 @@ document.querySelector('#run').addEventListener('click',async()=>{
          mount(of('rgb(229, 242, 255)'),'/project/a/b/ai-agents-v2/x/advanced');await wait();
          check('agent advanced: a disabled pale secondary button takes the selected fill with readable ink',pageOk()&&has('#t13Of','c26-selected')&&tx13('#t13Of')==='text'&&tx13('#t13Of svg')==='icon');report({of:slotOf('#t13Of')});
          mount(of('rgb(200, 200, 200)'),'/project/a/b/ai-agents-v2/x/advanced');await wait();
-         check('agent advanced: a disabled secondary button on an unlisted fill stays native',pageOk()&&bare('#t13Of'));report();}
+         check('agent advanced: a disabled secondary button on an unlisted fill stays native',pageOk()&&bare('#t13Of'));report();
+         // Live (skill editor): "Optimize" is a disabled white outline icon button at reduced opacity.
+         mount(mod('<span data-slot="tooltip-trigger"><button id="t13Opt" type="button" aria-label="Optimize" data-slot="button" data-variant="outline" disabled style="background-color:'+W+';color:rgb(22, 68, 121);border:1px solid '+line+';opacity:0.4">'+svg('rgb(22, 68, 121)')+'</button></span>'),'/project/a/b/ai-agents-v2/x/skill/new');await wait();
+         check('agent skill editor: a disabled white outline button is cleared with a dark edge and accent icon',pageOk()&&has('#t13Opt','c26-clear')&&has('#t13Opt','c26-line')&&tx13('#t13Opt svg')==='accent');report({opt:slotOf('#t13Opt')});}
         // Live (agent Configuration): the brand persona picker lists radio rows; the checked one sits on a pale accent fill.
         {const per=bg=>box.insertAdjacentHTML('beforeend','<div data-radix-popper-content-wrapper=""><div id="t13Per" role="dialog" data-slot="popover-content" style="background-color:'+W+';border:1px solid '+line+'"><div data-testid="persona-select-options"><div id="t13PerA" style="background-color:'+bg+'"><label><input type="radio" name="p" checked><div><span id="t13PerAT" style="color:'+ink2+'">NiCE</span><span style="color:rgb(107, 114, 128)">You represent the given brand.</span></div></label></div><div id="t13PerB" style="background-color:transparent"><label><input type="radio" name="p"><div><span style="color:'+ink2+'">Other</span></div></label></div></div></div></div>');
          mount(home,'/projects');await wait();per('rgb(229, 242, 255)');await wait();
