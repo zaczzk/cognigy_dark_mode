@@ -777,8 +777,8 @@
       if(layout&&(enabled(uFamily)||enabled('global')||enabled('c26-page')||enabled('chat'))) {
         family=uFamily;
         const owns=enabled(uFamily);
-        const INK=['rgb(5, 39, 96)','rgb(17, 24, 39)','rgb(31, 41, 55)','rgb(55, 65, 81)','rgb(11, 35, 61)','rgb(23, 23, 23)','rgb(0, 0, 0)','rgba(0, 0, 0, 0.87)','oklab(0.210081 -0.00294439 -0.0316202 / 0.9)'];
-        const SUB=['rgba(0, 0, 0, 0.54)','rgb(105, 105, 105)','rgb(75, 85, 99)','rgb(107, 114, 128)','rgb(156, 163, 175)','rgba(11, 35, 61, 0.5)','color(srgb 0.121569 0.160784 0.215686 / 0.8)'];
+        const INK=['rgb(5, 39, 96)','rgb(28, 28, 28)','rgb(17, 24, 39)','rgb(31, 41, 55)','rgb(55, 65, 81)','rgb(11, 35, 61)','rgb(23, 23, 23)','rgb(0, 0, 0)','rgba(0, 0, 0, 0.87)','oklab(0.210081 -0.00294439 -0.0316202 / 0.9)'];
+        const SUB=['rgba(0, 0, 0, 0.54)','rgb(102, 102, 102)','rgb(105, 105, 105)','rgb(75, 85, 99)','rgb(107, 114, 128)','rgb(156, 163, 175)','rgba(11, 35, 61, 0.5)','color(srgb 0.121569 0.160784 0.215686 / 0.8)'];
         // Validation messages and invalid-field glyphs: Cognigy red plus the Tailwind destructive shades.
         const ERR=['rgb(227, 41, 38)','rgb(220, 38, 38)','rgb(185, 28, 28)','rgb(199, 29, 26)'];
         const HOVER=[TRANSPARENT,'rgb(236, 245, 254)','rgb(229, 242, 255)','rgb(210, 231, 254)','rgb(243, 244, 246)','rgb(249, 250, 251)'];
