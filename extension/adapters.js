@@ -777,6 +777,8 @@
         const owns=enabled(uFamily);
         const INK=['rgb(17, 24, 39)','rgb(31, 41, 55)','rgb(55, 65, 81)','rgb(11, 35, 61)','rgb(23, 23, 23)','rgb(0, 0, 0)','rgba(0, 0, 0, 0.87)'];
         const SUB=['rgba(0, 0, 0, 0.54)','rgb(105, 105, 105)','rgb(75, 85, 99)','rgb(107, 114, 128)','rgb(156, 163, 175)','rgba(11, 35, 61, 0.5)','color(srgb 0.121569 0.160784 0.215686 / 0.8)'];
+        // Validation messages and invalid-field glyphs: Cognigy red plus the Tailwind destructive shades.
+        const ERR=['rgb(227, 41, 38)','rgb(220, 38, 38)','rgb(185, 28, 28)'];
         const HOVER=[TRANSPARENT,'rgb(236, 245, 254)','rgb(229, 242, 255)','rgb(210, 231, 254)','rgb(243, 244, 246)','rgb(249, 250, 251)'];
         const planned=new Set(),cleared=new Set();
         const paint=(el,kind,allowed=LIGHT)=>{if(surface(el,kind,allowed)){planned.add(el);return true;}return false;};
@@ -813,7 +815,7 @@
           if(INK.includes(c))plan(el,'data-cg-text',role);
           else if(SUB.includes(c))plan(el,'data-cg-text','secondary');
           else if(c==='rgb(18, 107, 206)'||c==='rgb(23, 86, 155)')plan(el,'data-cg-text','accent');
-          else if(c==='rgb(227, 41, 38)')plan(el,'data-cg-text','error');
+          else if(ERR.includes(c))plan(el,'data-cg-text','error');
           else if(c==='rgb(24, 99, 41)')plan(el,'data-cg-text','success');
         };
         const walk=root=>{
@@ -879,7 +881,7 @@
             if(e.closest(PROTECTED)||!LIGHT.includes(paintValue(e,'backgroundColor'))||getComputedStyle(e).backgroundImage!=='none')continue;
             const leaves=[e,...e.querySelectorAll('*')].filter(t=>t.tagName.toLowerCase()==='svg'||!t.closest('svg')&&(t.matches('input,textarea')||ownText(t)));
             // The text guard skips disabled subtrees, so a leaf with unmapped ink would sit unreadable on the repainted box.
-            if(leaves.some(t=>![...INK,...SUB,'rgb(18, 107, 206)','rgb(23, 86, 155)','rgb(227, 41, 38)','rgb(24, 99, 41)'].includes(paintValue(t,'color'))))continue;
+            if(leaves.some(t=>![...INK,...SUB,'rgb(18, 107, 206)','rgb(23, 86, 155)',...ERR,'rgb(24, 99, 41)'].includes(paintValue(t,'color'))))continue;
             plan(e,'data-cg-slot','c26-field');planned.add(e);
             for(const t of leaves)ink(t,t.tagName.toLowerCase()==='svg'?'icon':'text');
           }

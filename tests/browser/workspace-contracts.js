@@ -323,6 +323,25 @@ document.querySelector('#run').addEventListener('click',async()=>{
       mount(members,'/project/a/b/members');await wait();
       check('sidebar project trigger takes the hover-aware nav slot',slotOf('[data-slot="popover-trigger"][data-sidebar="menu-button"]')==='c26-nav');
       check('transparent table cells are cleared so row hover shows through',slotOf('#uCell')==='c26-clear'&&slotOf('tr[data-slot="table-row"]').includes('c26-row'));
+      // T11 interaction states: hover/active colour, focus-ring colour, validation error and empty states.
+      {
+        const cssRules=[];const walkRules=list=>{for(const r of list){if(r.cssRules&&!r.selectorText)walkRules(r.cssRules);else if(r.selectorText)cssRules.push(r);}};
+        for(const sheet of document.styleSheets){try{walkRules(sheet.cssRules);}catch(e){}}
+        const ruleFor=(slot,pseudo,prop)=>cssRules.some(r=>r.selectorText.includes('[data-cg-slot~="'+slot+'"]')&&r.selectorText.includes(pseudo)&&(!prop||r.style.getPropertyValue(prop)));
+        const gaps=['c26-nav','c26-row','c26-plus','c26-badge-err','primary'].filter(s=>!ruleFor(s,':hover','background-color')).concat(['c26-nav','c26-row','c26-plus','c26-badge-err'].filter(s=>!ruleFor(s,':active','background-color')),['c26-selected'].filter(s=>!ruleFor(s,':hover','background-color')));
+        check('every hover-capable new-UI slot has a hover and active colour rule',!gaps.length);if(gaps.length)results[results.length-1].details=gaps;
+        check('new-UI focus ring changes colour only',['c26-nav','c26-row','c26-field','c26-plus','primary','c26-badge-err'].every(s=>ruleFor(s,':focus-visible','outline-color'))&&!cssRules.some(r=>r.selectorText.includes(':focus-visible')&&/c26/.test(r.selectorText)&&(r.style.getPropertyValue('outline-width')||r.style.getPropertyValue('outline-offset')||r.style.getPropertyValue('box-shadow'))));
+        const form='<div data-scope="x-microfrontend" style="background-color:'+W+'"><div data-slot="input-group" id="vGroup" role="group" style="background-color:'+W+';border:1px solid rgb(209, 213, 219)"><input id="vInput" aria-invalid="true" aria-label="Name" style="color:'+ink2+'"></div><p id="vMsg" data-slot="form-message" style="color:rgb(220, 38, 38)">Name is required</p><span id="vIcon" style="color:rgb(185, 28, 28)">Required</span></div>';
+        mount(form,'/project/a/b/locales');await wait();
+        check('validation message ink takes the error role and the page stays painted',document.querySelector('#vMsg').getAttribute('data-cg-text')==='error'&&document.querySelector('#vIcon').getAttribute('data-cg-text')==='error'&&slotOf('#vGroup').includes('c26-field')&&slotOf('[data-slot="sidebar-inner"]')==='shell');
+        check('invalid field border takes the error colour in dark',getComputedStyle(document.querySelector('#vGroup')).borderLeftColor===getComputedStyle(document.documentElement).getPropertyValue('--cg-error').trim().replace(/^#(..)(..)(..)$/,(_,r,g,b)=>'rgb('+parseInt(r,16)+', '+parseInt(g,16)+', '+parseInt(b,16)+')'));
+        const empty='<div data-scope="x-microfrontend" style="background-color:'+W+'"><div id="eState" style="background-color:rgb(249, 250, 251);border:1px dashed rgb(209, 213, 219)"><div id="eTile" style="background-color:rgb(236, 245, 254)">'+svg('rgb(18, 107, 206)')+'</div><h3 id="eTitle" style="color:'+ink+'">No flows yet</h3><p id="eText" style="color:rgb(107, 114, 128)">Create one to get started</p></div></div>';
+        mount(empty,'/project/a/b/flows');await wait();
+        check('empty state paints surface, icon tile and ink',slotOf('#eState').includes('c26-clear')&&slotOf('#eState').includes('c26-line')&&slotOf('#eTile')==='c26-badge'&&document.querySelector('#eTitle').getAttribute('data-cg-text')==='text'&&document.querySelector('#eText').getAttribute('data-cg-text')==='secondary');
+        mount(empty.replace('rgb(107, 114, 128)','rgb(1, 2, 3)'),'/project/a/b/flows');await wait();
+        check('empty state with unknown ink refuses the module page only',!painted(document.querySelector('#eState'))&&slotOf('[data-slot="sidebar-inner"]')==='shell');
+        rt.mode('native');await wait();check('Original restores the interaction-state surfaces',!any());rt.mode('dark');
+      }
       // Positive and intended-failure-mode contracts for each adapter block this branch added.
       // A failure mode is either a family refusal (data-cg-refused names the family, with a text: site
       // for unknown ink) or a natively skipped element carrying no marker at all (no partial paint).
