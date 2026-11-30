@@ -345,6 +345,7 @@ document.querySelector('#run').addEventListener('click',async()=>{
       // | disabled fields             | // Disabled shadcn fields stay interactive-native        | disabled select, skeleton bar and disabled-attribute button ...        | disabled fields: a disabled select with an unknown surface is skipped ...
       // | disabled buttons            | // Disabled shadcn buttons stay native                  | a disabled shadcn button with no surface gets readable ink             | disabled buttons: unknown ink on a surfaceless disabled button refuses ...
       // | skeleton bars               | // Skeleton bars and progress tracks                    | disabled select, skeleton bar and disabled-attribute button ...        | skeletons: a grey box taller than a skeleton bar is skipped ...
+      // | chat history rows / quota   | // Chat history rows                                    | chat history: the open row is selected ...                             | chat history: a row with an unexpected fill and a track ...
       {
         const refusedAt=(f,site='')=>new RegExp('(^| )'+f+'@'+site).test(document.documentElement.getAttribute('data-cg-refused')||'');
         const bare=s=>{const e=document.querySelector(s);return !!e&&!painted(e)&&!e.hasAttribute('data-cg-owner')&&!e.querySelector('[data-cg-owner]');};
@@ -402,6 +403,14 @@ document.querySelector('#run').addEventListener('click',async()=>{
         check('chat panels: unknown chat ink refuses the chat family at a text: site',bare('aside[data-platform-agent-root]')&&pageOk()&&refusedAt('chat','text:'));report();
         chatMount('<div id="t5Ob" data-scope="platform-agent-microfrontend" role="dialog" aria-modal="true" style="background-color:'+W+'"><div data-testid="other-stepper"><div aria-hidden="true" style="background-color:rgb(243, 244, 246);border-radius:9999px">1</div></div><h1 style="color:'+ink2+'">Hi</h1></div>');await wait();
         check('chat panels: an onboarding dialog without its stepper is skipped with no partial paint',bare('#t5Ob')&&pageOk()&&!refusedAt('chat'));report();
+        // AI Assist chat history (live): the open row keeps a pale accent fill, usage quota tracks are grey bars.
+        const histRow=(id,bg,cur)=>'<div id="'+id+'" role="button" tabindex="0"'+(cur?' aria-current="true"':'')+' style="background-color:'+bg+'"><div><span style="color:'+ink+'">Testing</span><div style="color:rgb(107, 114, 128)">17d ago</div></div><button data-slot="dropdown-menu-trigger" style="background-color:transparent;color:rgb(107, 114, 128)">'+svg('rgb(107, 114, 128)')+'</button></div>';
+        const quota=fill=>'<section style="border-top:1px solid '+line+'"><h2 style="color:rgb(107, 114, 128)">Usage</h2><div id="t10Bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="background-color:rgb(243, 244, 246);height:6px"><div style="background-color:'+fill+';height:6px;width:0%"></div></div></section>';
+        const histAside=(rows,fill='rgb(18, 107, 206)')=>'<aside data-platform-agent-root="" data-platform-agent-view="open" style="background-color:'+W+'"><div id="t10Chat" data-scope="platform-agent-microfrontend" style="background-color:'+W+'"><div>'+rows+'</div>'+quota(fill)+'</div></aside>';
+        chatMount(histAside(histRow('t10Cur','rgb(243, 244, 246)',true)+histRow('t10Other','transparent',false)));await wait();
+        check('chat history: the open row is selected, other rows hover-aware and quota tracks are bars, with mapped ink',has('#t10Cur','c26-selected')&&has('#t10Other','c26-row')&&document.querySelector('#t10Cur span').getAttribute('data-cg-text')==='text'&&slotOf('#t10Bar')==='c26-sep'&&slotOf('#t10Chat')==='panel');report({cur:slotOf('#t10Cur'),bar:slotOf('#t10Bar')});
+        chatMount(histAside(histRow('t10Cur','rgb(200, 200, 200)',true),'rgb(1, 2, 3)'));await wait();
+        check('chat history: a row with an unexpected fill and a track with an unknown fill are skipped (no slot, no ink on the row)',slotOf('#t10Cur')===''&&!document.querySelector('#t10Cur span').hasAttribute('data-cg-text')&&bare('#t10Bar'));report();
         // Flow editor stage, selectors and the accordion-owner exclusion
         mount(editor(),'/project/a/b/flow/f/chart/c');document.querySelector('#chartEditor').id='t5Stage';await wait();
         check('flow editor stage: without the #chartEditor hook the stage is skipped while the chart still paints',slotOf('#t5Stage')===''&&slotOf('#chartContent')==='canvas'&&slotOf('#chart')==='canvas');report();

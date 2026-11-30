@@ -962,6 +962,10 @@
             boundaries.push([sc,family]);
             if(!paint(sc,'panel',[...LIGHT,TRANSPARENT]))rejected.add(family);
             c26Surfaces(sc);
+            // Chat history rows (each carries its own options trigger): the open one keeps a pale accent fill.
+            all(sc,'div[role="button"][tabindex="0"]:has(> [data-slot="dropdown-menu-trigger"])').forEach(e=>paint(e,e.matches('[aria-current="true"]')&&paintValue(e,'backgroundColor')!==TRANSPARENT?'c26-selected':'c26-row',HOVER));
+            // Usage quota tracks: a grey bar that holds only its blue fill.
+            all(sc,'[role="progressbar"][aria-valuemax]').forEach(e=>{if(e.childElementCount===1&&!e.textContent.trim()&&paintValue(e.firstElementChild,'backgroundColor')==='rgb(18, 107, 206)')paint(e,'c26-sep',['rgb(243, 244, 246)','rgb(229, 231, 235)']);});
             walk(sc);
           }
           // Full-screen onboarding of the AI Assist (a modal dialog portal outside the aside).
