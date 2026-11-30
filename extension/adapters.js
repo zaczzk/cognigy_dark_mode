@@ -995,6 +995,12 @@
           });
           all(pop,'[data-slot="separator"],[data-slot="dropdown-menu-separator"],[role="separator"],[role="none"]').forEach(e=>paint(e,'c26-sep',['rgb(229, 231, 235)','rgb(209, 213, 219)']));
           walk(pop);
+          // Disabled menu items keep their native dimming, but their dark ink would vanish on the repainted overlay.
+          for(const it of pop.querySelectorAll('[role="menuitem"][aria-disabled="true"][data-slot]')) {
+            const leaves=[it,...it.querySelectorAll('*')].filter(t=>t.tagName.toLowerCase()==='svg'||!t.closest('svg')&&ownText(t));
+            if(it.closest(PROTECTED)||paintValue(it,'backgroundColor')!==TRANSPARENT||getComputedStyle(it).backgroundImage!=='none'||leaves.some(t=>![...INK,...SUB].includes(paintValue(t,'color')))){rejected.add(family);continue;}
+            for(const t of leaves)ink(t,t.tagName.toLowerCase()==='svg'?'icon':'text');
+          }
         }
         // Radix dialogs (confirmations, wizards). The overlay stays native; only the dialog surface is repainted.
         if(enabled(family)) for(const dlg of all(doc,'[role="dialog"][data-slot$="dialog-content"],[role="alertdialog"][data-slot$="dialog-content"]')) {

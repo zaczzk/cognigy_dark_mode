@@ -347,6 +347,7 @@ document.querySelector('#run').addEventListener('click',async()=>{
       // | skeleton bars               | // Skeleton bars and progress tracks                    | disabled select, skeleton bar and disabled-attribute button ...        | skeletons: a grey box taller than a skeleton bar is skipped ...
       // | chat history rows / quota   | // Chat history rows                                    | chat history: the open row is selected ...                             | chat history: a row with an unexpected fill and a track ...
       // | chat code blocks            | const HLJS=                                             | chat code blocks: highlight.js tokens map to ...                       | chat code blocks: an unlisted token colour refuses ...
+      // | disabled menu items         | // Disabled menu items keep their native dimming        | Radix menu: a disabled item gets readable ink ...                      | Radix menu: unknown ink on a disabled item refuses global ...
       {
         const refusedAt=(f,site='')=>new RegExp('(^| )'+f+'@'+site).test(document.documentElement.getAttribute('data-cg-refused')||'');
         const bare=s=>{const e=document.querySelector(s);return !!e&&!painted(e)&&!e.hasAttribute('data-cg-owner')&&!e.querySelector('[data-cg-owner]');};
@@ -418,6 +419,12 @@ document.querySelector('#run').addEventListener('click',async()=>{
         check('chat code blocks: highlight.js tokens map to text, accent, success and error roles',slotOf('#t10Chat')==='panel'&&document.querySelector('#t10Code').getAttribute('data-cg-text')==='text'&&document.querySelector('#t10Code .hljs-punctuation').getAttribute('data-cg-text')==='text'&&document.querySelector('#t10Attr').getAttribute('data-cg-text')==='accent'&&document.querySelector('#t10Str').getAttribute('data-cg-text')==='success'&&document.querySelector('#t10Kw').getAttribute('data-cg-text')==='error'&&!refusedAt('chat'));report();
         chatMount(hljs('rgb(227, 98, 9)'));await wait();
         check('chat code blocks: an unlisted token colour refuses the chat family at a text: site',bare('aside[data-platform-agent-root]')&&pageOk()&&refusedAt('chat','text:'));report();
+        // Disabled Radix menu items (interaction panel options) keep native dimming but need readable ink.
+        const disMenu=c=>box.insertAdjacentHTML('beforeend','<div data-radix-popper-content-wrapper=""><div id="t10Menu" data-slot="dropdown-menu-content" role="menu" style="background-color:'+W+';border:1px solid '+line+'"><div id="t10Dis" data-slot="dropdown-menu-item" role="menuitem" aria-disabled="true" data-disabled="" style="background-color:transparent;color:'+c+';opacity:0.5">'+svg(c)+'Reset</div><div data-slot="dropdown-menu-item" role="menuitem" style="background-color:transparent;color:'+ink2+'">Disable markdown</div></div></div>');
+        mount(home,'/projects');await wait();disMenu(ink2);await wait();
+        check('Radix menu: a disabled item gets readable ink and icon on the overlay',has('#t10Menu','overlay')&&document.querySelector('#t10Dis').getAttribute('data-cg-text')==='text'&&document.querySelector('#t10Dis svg').getAttribute('data-cg-text')==='icon');report();
+        mount(home,'/projects');await wait();disMenu('rgb(1, 2, 3)');await wait();
+        check('Radix menu: unknown ink on a disabled item refuses global with no partial paint',bare('[data-radix-popper-content-wrapper]')&&sideOk()&&refusedAt('global'));report();
         // Flow editor stage, selectors and the accordion-owner exclusion
         mount(editor(),'/project/a/b/flow/f/chart/c');document.querySelector('#chartEditor').id='t5Stage';await wait();
         check('flow editor stage: without the #chartEditor hook the stage is skipped while the chart still paints',slotOf('#t5Stage')===''&&slotOf('#chartContent')==='canvas'&&slotOf('#chart')==='canvas');report();
