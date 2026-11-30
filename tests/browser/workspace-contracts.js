@@ -689,7 +689,15 @@ document.querySelector('#run').addEventListener('click',async()=>{
          mount(editor('',del('rgb(245, 245, 246)')),'/project/a/b/flow/f/chart/c');await wait();
          check('Say node channel tab: Delete Channel takes the secondary button with error ink',slotOf('#editSidebarWrapper')==='panel'&&has('#t16Del','secondary-button')&&tx13('#t16Del')==='error'&&!refusedAt('inspector'));report({del:slotOf('#t16Del')});
          mount(editor('',del('rgb(200, 200, 200)')),'/project/a/b/flow/f/chart/c');await wait();
-         check('Say node channel tab: Delete Channel on an unexpected fill refuses the inspector',bare('#editSidebarWrapper')&&refusedAt('inspector'));report();}
+         check('Say node channel tab: Delete Channel on an unexpected fill refuses the inspector',bare('#editSidebarWrapper')&&refusedAt('inspector'));report();
+         // The channel tab's Output Type is a Material autocomplete; its open list highlights the active option in a pale accent.
+         const ac='<div class="MuiAutocomplete-root Mui-focused" role="combobox" aria-owns="t16Ac" aria-expanded="true"><div class="MuiInputBase-root MuiAutocomplete-inputRoot" style="background-color:'+W+'"><input class="MuiInputBase-input MuiAutocomplete-input" style="color:'+ink2+'"></div></div>';
+         const acList=hl=>box.insertAdjacentHTML('beforeend','<div class="MuiAutocomplete-popper"><div id="t16AcPaper" class="MuiPaper-root MuiAutocomplete-paper" style="background-color:'+W+'"><ul id="t16Ac" role="listbox"><li id="t16AcA" role="option" aria-selected="true" data-focus="true" style="background-color:'+hl+';color:'+ink2+'">Quick Replies</li><li role="option" aria-selected="false" style="background-color:transparent;color:'+ink2+'">Gallery</li></ul></div></div>');
+         mount(editor('',ac),'/project/a/b/flow/f/chart/c');acList('rgb(210, 231, 254)');await wait();
+         check('Say node channel autocomplete: a pale accent highlighted option keeps the panel and the list painted',slotOf('#editSidebarWrapper')==='panel'&&has('#t16AcPaper','overlay')&&has('#t16AcA','option')&&!refusedAt('inspector'));report({a:slotOf('#t16AcA')});
+         mount(editor('',ac),'/project/a/b/flow/f/chart/c');acList('rgb(200, 200, 200)');await wait();
+         check('Say node channel autocomplete: an option on an unexpected fill still refuses the inspector',bare('#editSidebarWrapper')&&refusedAt('inspector'));report();
+         document.querySelectorAll('.MuiAutocomplete-popper').forEach(e=>e.remove());}
         // Module page blocks: translucent heads, icon tiles, read-only boxes, disabled controls, skeletons
         mount(mod('<table><thead style="background-color:oklab(0.5 0 0 / 0.8)"><tr><th style="color:'+ink+'">Head</th></tr></thead></table>'),'/project/a/b/locales');await wait();
         check('translucent table heads: a dark translucent head is not painted and refuses the page at a text: site',!painted(document.querySelector('main'))&&sideOk()&&refusedAt('c26-page','text:'));report();

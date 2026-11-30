@@ -2388,7 +2388,8 @@
           const options=Array.from(target.children).filter(e=>!separators.includes(e));
           if(!options.length||options.some(e=>!e.matches('[role="option"]')||!safe(e)))rejected.add(family);
           options.forEach(e=>{
-            if(!surface(e,'overlay',[...LIGHT,TRANSPARENT,'rgb(245, 245, 246)','rgba(0, 0, 0, 0.04)']))rejected.add(family);
+            // The highlighted option of the unified design takes a pale accent fill.
+            if(!surface(e,'overlay',[...LIGHT,TRANSPARENT,'rgb(245, 245, 246)','rgba(0, 0, 0, 0.04)','rgb(210, 231, 254)','rgb(236, 245, 254)']))rejected.add(family);
             slot(e,'option');text(e);componentText(e);
             const label=unique(e,':scope > div');
             const providerIcon=newLlmInspector&&(trigger.id==='selectFielProvider'||trigger.querySelector('#selectFielProvider'))&&label?.childElementCount===1&&
