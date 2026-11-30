@@ -921,6 +921,8 @@
           for(const b of all(toolScope,'button[aria-label][data-slot],a[aria-label][data-slot="button"]')) {
             boundaries.push([b,family]);paint(b,'c26-nav',HOVER);walk(b);
           }
+          // "Toggle search bar" opens a white input group in the toolbar; it is painted as a field with mapped ink.
+          for(const g of all(toolScope,'[data-slot="input-group"]'))if(paint(g,'c26-field',[...LIGHT,'rgb(249, 250, 251)'])){boundaries.push([g,family]);walk(g);}
           // While the AI Assist panel is open its toggle sits on a pale accent fill; only that fill is repainted.
           // The toggle is usually still hovered when it opens, so its fill is then the hover tint.
           for(const b of all(toolScope,'button[data-slot="button"][aria-expanded="true"]:not([aria-label])'))if(['rgb(229, 242, 255)','rgb(236, 245, 254)'].includes(paintValue(b,'backgroundColor')))paint(b,'c26-selected',['rgb(229, 242, 255)','rgb(236, 245, 254)']);
