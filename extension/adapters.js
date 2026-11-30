@@ -1051,7 +1051,9 @@
         }
         // Radix popover / dropdown portals of the unified layout.
         family='global';
-        if(enabled(family)) for(const wrap of doc.querySelectorAll('[data-radix-popper-content-wrapper]')) {
+        // An item-aligned Radix select has no popper wrapper: its listbox sits in a plain fixed div in the portal host.
+        const aligned=[...doc.querySelectorAll('body > [data-scope] > div:not([data-radix-popper-content-wrapper]) > [data-slot="select-content"][role="listbox"]')].map(e=>e.parentElement).filter(w=>getComputedStyle(w).position==='fixed');
+        if(enabled(family)) for(const wrap of [...doc.querySelectorAll('[data-radix-popper-content-wrapper]'),...aligned]) {
           const pop=wrap.children.length===1?wrap.firstElementChild:null;
           if(!pop||!pop.matches('[data-slot="popover-content"],[data-slot="dropdown-menu-content"],[data-slot="select-content"],[data-slot="prompt-template-token-menu"]'))continue;
           boundaries.push([pop,family]);plan(wrap,'data-cg-owner',family);
