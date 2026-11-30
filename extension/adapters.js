@@ -2090,6 +2090,8 @@
           all(chartPanel,':scope > div:has(> button[aria-label="Zoom Out"]), :scope > div:has(> button[aria-label="Search Nodes"])').forEach(toolbar=>{
             if(surface(toolbar,'toolbar',['rgba(248, 248, 248, 0.85)'])) {
               all(toolbar,':scope > button, :scope > p, button > .MuiSvgIcon-root').forEach(e=>text(e,'icon'));
+              // Hovering a toolbar button paints a light grey square natively; it takes the dark hover instead.
+              all(toolbar,':scope > button:not([aria-pressed="true"])').forEach(e=>surface(e,'c26-row',[TRANSPARENT,'rgb(243, 244, 246)']));
             }
           });
           if(doc.querySelector('[data-unified-layout-root]')) {
