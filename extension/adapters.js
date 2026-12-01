@@ -169,8 +169,12 @@
         // editable single-input fields of its side drawer (Create new User) on the same tint.
         // A Say node item editor popper draws its text rows on a pale blue.
         const itemRow=family==='inspector'&&e.matches('.c26-legacy-cognigy-text-input-row')&&!!e.closest('body > div[role="dialog"][x-placement] > form');
+        // An opened NLU intent annotates a sentence with two pale-blue slot pickers (type and slot) below the sentence.
+        const annotationField=family==='utility'&&/\/nlu\/intent\/[^/]+\/?$/.test(loc.pathname)&&e.matches('.MuiInputBase-root.MuiAutocomplete-inputRoot.c26-legacy-select-input-row')&&!!e.closest('[data-test^="IntentEditorExampleSentenceWrapper"] [data-test="SelectInputTextField"]')&&!!unique(e,'input.MuiAutocomplete-input')||
+          // Its Default Reply text row sits on the same pale blue.
+          family==='utility'&&/\/nlu\/intent\/[^/]+\/?$/.test(loc.pathname)&&e.matches('.c26-legacy-cognigy-text-input-row')&&!!unique(e,':scope > [data-test="CognigyTextEditableField"][contenteditable="true"][role="textbox"]');
         const adminReadonly=family==='admin'&&paintValue(e,'backgroundColor')==='rgb(240, 246, 253)'&&(getComputedStyle(e).borderLeftWidth==='4px'||root.id==='editSidebarWrapper'&&e.matches('.MuiInputBase-root.MuiInput-root')&&!!unique(e,':scope > input.MuiInputBase-input'));
-        if(surface(e,'field',[...LIGHT,TRANSPARENT,'rgb(245, 245, 246)',...(adminReadonly||itemRow?['rgb(240, 246, 253)']:[]),...(wizardField||agentEditable||focusedAgent||focusedSlot||focusedNode||focusedHandover||focusedKnowledge||focusedScenario||autocompleteHover||goalStepField||trainerField?['rgb(236, 236, 237)']:[])])) {
+        if(surface(e,'field',[...LIGHT,TRANSPARENT,'rgb(245, 245, 246)',...(adminReadonly||itemRow||annotationField?['rgb(240, 246, 253)']:[]),...(wizardField||agentEditable||focusedAgent||focusedSlot||focusedNode||focusedHandover||focusedKnowledge||focusedScenario||autocompleteHover||goalStepField||trainerField?['rgb(236, 236, 237)']:[])])) {
           if(e.matches('.MuiInputBase-root')&&!e.querySelector(':scope > input:-webkit-autofill'))text(e);
           all(e,':scope > .MuiOutlinedInput-notchedOutline').forEach(outline=>slot(outline,'field-outline'));
         } else rejected.add(family);
@@ -1467,6 +1471,30 @@
         boundaries.push([utilityPage,family]);plan(utilityPage,'data-cg-owner',family);
         if(!surface(utilityPage,'canvas',[...LIGHT,TRANSPARENT]))rejected.add(family);
         workspaceComponents(utilityPage);autocomplete(utilityPage);
+        // NLU intent list rows: the opened intent keeps a faint grey selected fill, a hovered row a fainter one.
+        if(flowRoute==='nlu')all(utilityPage,'[data-test="IntentListItem"] a.MuiListItem-button[role="link"]').forEach(e=>{
+          if(surface(e,'workspace-row',[TRANSPARENT,'rgba(0, 0, 0, 0.04)','rgba(0, 0, 0, 0.08)'])&&e.matches('.Mui-selected[aria-current="page"]'))slot(e,'workspace-selected');
+        });
+        // Opened intent: each example sentence is a Slate textbox in two boxes. The outer box is grey and the
+        // textbox turns a darker grey while focused; sentences added since the last save carry a faint blue on all
+        // three (stronger on hover). Any other fill refuses.
+        if(flowRoute==='nlu')for(const box of all(utilityPage,'div[role="textbox"][contenteditable="true"][data-test^="IntentEditorExampleSentence"]')) {
+          if(!/^IntentEditorExampleSentence\d+$/.test(box.getAttribute('data-test'))){rejected.add(family);continue;}
+          const inner=box.parentElement,outer=inner?.parentElement,TINT=['rgba(144, 202, 249, 0.1)','rgba(144, 202, 249, 0.3)'];
+          const bgs=[box,inner,outer].map(e=>e?paintValue(e,'backgroundColor'):null);
+          const FOCUS=[TRANSPARENT,'rgb(236, 236, 237)',...TINT];
+          if(!FOCUS.includes(bgs[0])||!FOCUS.includes(bgs[1])||!['rgb(245, 245, 246)',...TINT].includes(bgs[2])){rejected.add(family);continue;}
+          surface(outer,TINT.includes(bgs[2])?'c26-badge':'c26-field',['rgb(245, 245, 246)',...TINT]);
+          surface(inner,'c26-clear',FOCUS);surface(box,'c26-clear',FOCUS);
+          all(box,'span[data-slate-string],span[data-slate-zero-width]').forEach(e=>{if(paintValue(e,'color')==='rgb(17, 24, 39)')plan(e,'data-cg-text','text');});
+        }
+        if(flowRoute==='nlu')all(utilityPage,'[data-test^="IntentEditorExampleSentenceWrapper"] .sr-only').forEach(e=>{if(paintValue(e,'color')==='rgb(17, 24, 39)')plan(e,'data-cg-text','text');});
+        // The Default Reply Reset button is a shadcn outline button, disabled (half opacity) until the reply changes.
+        if(flowRoute==='nlu')Array.from(utilityPage.querySelectorAll('button[data-test="IntentEditorDefaultReplyResetButton"]:disabled')).filter(b=>!b.closest(PROTECTED)).forEach(b=>{if(!b.childElementCount&&paintValue(b,'color')==='rgb(11, 35, 61)'&&!b.style.getPropertyPriority('color'))plan(b,'data-cg-text','text');});
+        // Add Slot stays disabled until text is selected; its grey glyph is mapped to muted ink.
+        if(flowRoute==='nlu')Array.from(utilityPage.querySelectorAll('[data-test^="IntentEditorExampleSentenceWrapper"] button.MuiIconButton-root.Mui-disabled[aria-label="Add Slot"]:disabled')).filter(b=>!b.closest(PROTECTED)).forEach(b=>{
+          if(paintValue(b,'color')==='rgba(0, 0, 0, 0.26)'){plan(b,'data-cg-text','muted');Array.from(b.querySelectorAll('svg')).forEach(s=>plan(s,'data-cg-text','muted'));}
+        });
         if(resource==='extensions') {
           // Data-handling notice: a bordered white box with an icon, a sentence and a "Show More" link-button.
           const notice=unique(utilityPage,'div:has(> div > svg.MuiSvgIcon-root + div > p.MuiTypography-root + button.MuiButton-text)');
