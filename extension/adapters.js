@@ -1124,6 +1124,20 @@
             plan(e,'data-cg-slot','c26-field');planned.add(e);
             for(const t of leaves)ink(t,t.tagName.toLowerCase()==='svg'?'icon':'text');
           }
+          // A disabled fieldset (AI Agent Knowledge tab "Select an existing knowledge store" before a search mode is chosen)
+          // dims its rows to half opacity; safe() skips the subtree, so its inks and grey avatar fallbacks are mapped here.
+          if(!strict) for(const fs of region.querySelectorAll('fieldset:disabled')) {
+            if(fs.closest(PROTECTED))continue;
+            const nodes=[...fs.querySelectorAll('*')].filter(t=>!t.closest(PROTECTED));
+            const fills=nodes.filter(t=>paintValue(t,'backgroundColor')!==TRANSPARENT||getComputedStyle(t).backgroundImage!=='none');
+            if(fills.some(t=>!t.matches('span[data-slot="avatar-fallback"]')||!['rgb(229, 231, 235)','rgb(243, 244, 246)'].includes(paintValue(t,'backgroundColor'))||getComputedStyle(t).backgroundImage!=='none'))continue;
+            const leaves=nodes.filter(t=>t.tagName.toLowerCase()==='svg'||!t.closest('svg')&&ownText(t));
+            // Gray-300 radio glyphs already read on the dark page and stay native.
+            const mapped=leaves.filter(t=>paintValue(t,'color')!=='rgb(196, 205, 218)');
+            if(mapped.some(t=>![...INK,...SUB,'rgb(18, 107, 206)','rgb(23, 86, 155)'].includes(paintValue(t,'color'))))continue;
+            fills.forEach(t=>{plan(t,'data-cg-slot','c26-badge');planned.add(t);});
+            for(const t of mapped)ink(t,t.tagName.toLowerCase()==='svg'?'icon':'text');
+          }
         };
         c26Run=r=>c26Surfaces(r,true);
         const sideScope=unique(layout,'[data-scope="sidebar-microfrontend"]');
