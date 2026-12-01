@@ -169,8 +169,12 @@
         // editable single-input fields of its side drawer (Create new User) on the same tint.
         // A Say node item editor popper draws its text rows on a pale blue.
         const itemRow=family==='inspector'&&e.matches('.c26-legacy-cognigy-text-input-row')&&!!e.closest('body > div[role="dialog"][x-placement] > form');
+        // An opened NLU intent annotates a sentence with two pale-blue slot pickers (type and slot) below the sentence.
+        const annotationField=family==='utility'&&/\/nlu\/intent\/[^/]+\/?$/.test(loc.pathname)&&e.matches('.MuiInputBase-root.MuiAutocomplete-inputRoot.c26-legacy-select-input-row')&&!!e.closest('[data-test^="IntentEditorExampleSentenceWrapper"] [data-test="SelectInputTextField"]')&&!!unique(e,'input.MuiAutocomplete-input')||
+          // Its Default Reply text row sits on the same pale blue.
+          family==='utility'&&/\/nlu\/intent\/[^/]+\/?$/.test(loc.pathname)&&e.matches('.c26-legacy-cognigy-text-input-row')&&!!unique(e,':scope > [data-test="CognigyTextEditableField"][contenteditable="true"][role="textbox"]');
         const adminReadonly=family==='admin'&&paintValue(e,'backgroundColor')==='rgb(240, 246, 253)'&&(getComputedStyle(e).borderLeftWidth==='4px'||root.id==='editSidebarWrapper'&&e.matches('.MuiInputBase-root.MuiInput-root')&&!!unique(e,':scope > input.MuiInputBase-input'));
-        if(surface(e,'field',[...LIGHT,TRANSPARENT,'rgb(245, 245, 246)',...(adminReadonly||itemRow?['rgb(240, 246, 253)']:[]),...(wizardField||agentEditable||focusedAgent||focusedSlot||focusedNode||focusedHandover||focusedKnowledge||focusedScenario||autocompleteHover||goalStepField||trainerField?['rgb(236, 236, 237)']:[])])) {
+        if(surface(e,'field',[...LIGHT,TRANSPARENT,'rgb(245, 245, 246)',...(adminReadonly||itemRow||annotationField?['rgb(240, 246, 253)']:[]),...(wizardField||agentEditable||focusedAgent||focusedSlot||focusedNode||focusedHandover||focusedKnowledge||focusedScenario||autocompleteHover||goalStepField||trainerField?['rgb(236, 236, 237)']:[])])) {
           if(e.matches('.MuiInputBase-root')&&!e.querySelector(':scope > input:-webkit-autofill'))text(e);
           all(e,':scope > .MuiOutlinedInput-notchedOutline').forEach(outline=>slot(outline,'field-outline'));
         } else rejected.add(family);
@@ -846,7 +850,7 @@
     if(loc.origin==='https://trial.cognigy.ai') {
       const app=unique(doc,'#app-container');
       if(!app) return {applied:false,partial:true};
-      const route=/^\/project\/[^/]+\/[^/]+(?:\/(flow\/[^/]+\/(chart|nlu|settings)(?:\/intent\/[^/]+|\/[^/]+)?|flows|ai-agents(?:\/edit\/[^/]+\/(?:jobs(?:\/[^/]+)?|persona)|\/[^/]+(?:\/[^/]+)?)?|knowledge(?:\/[^/]+(?:\/[^/]+)?)?|endpoints|endpoint\/[^/]+|snapshots|large-language-models|playbooks|settings|lexicons|goals|goal\/new|connections|nlu-connectors|functions|handover-providers|locales|tokens|members|contacts|simulator(?:\/(?:overview|scenarios|runner|create))?|logs|trainer|extensions|packaging|ai-agents-v2(?:\/new\/manual\/config)?|knowledge-v2|simulator-v2|goals-v2|logs-v2|endpoints-v2|handover-providers-v2|connections-v2|functions-v2|playbooks-v2|nlu-settings|snapshot-2|copilot|ai-voice-providers|directory|contact-profiles))?\/?$/.test(loc.pathname);
+      const route=/^\/project\/[^/]+\/[^/]+(?:\/(flow\/[^/]+(?:\/(chart|nlu|settings)(?:\/intent\/[^/]+|\/[^/]+)?)?|flows|ai-agents(?:\/edit\/[^/]+\/(?:jobs(?:\/[^/]+)?|persona)|\/[^/]+(?:\/[^/]+)?)?|knowledge(?:\/[^/]+(?:\/[^/]+)?)?|endpoints|endpoint\/[^/]+|snapshots|large-language-models|playbooks|settings|lexicons|goals|goal\/new|connections|nlu-connectors|functions|handover-providers|locales|tokens|members|contacts|simulator(?:\/(?:overview|scenarios|runner|create))?|logs|trainer|extensions|packaging|ai-agents-v2(?:\/new\/manual\/config)?|knowledge-v2|simulator-v2|goals-v2|logs-v2|endpoints-v2|handover-providers-v2|connections-v2|functions-v2|playbooks-v2|nlu-settings|snapshot-2|copilot|ai-voice-providers|directory|contact-profiles))?\/?$/.test(loc.pathname);
       // Project pages built from the shared shadcn components (see the c26-page family below).
       const c26Page=/^\/project\/[^/]+\/[^/]+\/(?:ai-agents-v2|flows|knowledge-v2|simulator-v2|goals-v2|logs-v2|endpoints-v2|handover-providers-v2|connections-v2|functions-v2|playbooks-v2|snapshot-2|packaging|locales|tokens|members|settings|ai-voice-providers|directory|contact-profiles|nlu-connectors|lexicons|trainer|copilot|extensions)(?:\/[^/]+)*\/?$/.test(loc.pathname)||/^\/project\/[^/]+\/[^/]+\/ai-agents\/?$/.test(loc.pathname)&&!!unique(app,'[data-unified-layout-root="true"] main > [data-test="aiAgentRoot"]');
       if(!route&&!workspaceRoute&&!c26Page&&!voiceAdminRoute) return {applied:false,partial:true};
@@ -978,7 +982,8 @@
           const c=paintValue(el,'color');
           if(INK.includes(c))plan(el,'data-cg-text',role);
           else if(SUB.includes(c))plan(el,'data-cg-text','secondary');
-          else if(c==='rgb(18, 107, 206)'||c==='rgb(23, 86, 155)'||c==='rgb(22, 68, 121)'||c==='oklch(0.488 0.243 264.376)'||c==='oklab(0.536287 -0.0422337 -0.166585)')plan(el,'data-cg-text','accent');
+          // oklch(0.424 0.199 265.638) is Tailwind v4 blue-800 (the "Node" span badge label in the advanced-mode trace).
+          else if(c==='rgb(18, 107, 206)'||c==='rgb(23, 86, 155)'||c==='rgb(22, 68, 121)'||c==='oklch(0.488 0.243 264.376)'||c==='oklch(0.424 0.199 265.638)'||c==='oklab(0.536287 -0.0422337 -0.166585)')plan(el,'data-cg-text','accent');
           else if(ERR.includes(c))plan(el,'data-cg-text','error');
           else if(c==='rgb(24, 99, 41)'||c==='oklch(0.527 0.154 150.069)'||c==='rgb(32, 131, 55)')plan(el,'data-cg-text','success');
           // Teal "Flow" kind ink (endpoint Target picker group label and badges).
@@ -1118,6 +1123,20 @@
             if(leaves.some(t=>![...INK,...SUB,'rgb(18, 107, 206)','rgb(23, 86, 155)',...ERR,'rgb(24, 99, 41)'].includes(paintValue(t,'color'))))continue;
             plan(e,'data-cg-slot','c26-field');planned.add(e);
             for(const t of leaves)ink(t,t.tagName.toLowerCase()==='svg'?'icon':'text');
+          }
+          // A disabled fieldset (AI Agent Knowledge tab "Select an existing knowledge store" before a search mode is chosen)
+          // dims its rows to half opacity; safe() skips the subtree, so its inks and grey avatar fallbacks are mapped here.
+          if(!strict) for(const fs of region.querySelectorAll('fieldset:disabled')) {
+            if(fs.closest(PROTECTED))continue;
+            const nodes=[...fs.querySelectorAll('*')].filter(t=>!t.closest(PROTECTED));
+            const fills=nodes.filter(t=>paintValue(t,'backgroundColor')!==TRANSPARENT||getComputedStyle(t).backgroundImage!=='none');
+            if(fills.some(t=>!t.matches('span[data-slot="avatar-fallback"]')||!['rgb(229, 231, 235)','rgb(243, 244, 246)'].includes(paintValue(t,'backgroundColor'))||getComputedStyle(t).backgroundImage!=='none'))continue;
+            const leaves=nodes.filter(t=>t.tagName.toLowerCase()==='svg'||!t.closest('svg')&&ownText(t));
+            // Gray-300 radio glyphs already read on the dark page and stay native.
+            const mapped=leaves.filter(t=>paintValue(t,'color')!=='rgb(196, 205, 218)');
+            if(mapped.some(t=>![...INK,...SUB,'rgb(18, 107, 206)','rgb(23, 86, 155)'].includes(paintValue(t,'color'))))continue;
+            fills.forEach(t=>{plan(t,'data-cg-slot','c26-badge');planned.add(t);});
+            for(const t of mapped)ink(t,t.tagName.toLowerCase()==='svg'?'icon':'text');
           }
         };
         c26Run=r=>c26Surfaces(r,true);
@@ -1467,6 +1486,30 @@
         boundaries.push([utilityPage,family]);plan(utilityPage,'data-cg-owner',family);
         if(!surface(utilityPage,'canvas',[...LIGHT,TRANSPARENT]))rejected.add(family);
         workspaceComponents(utilityPage);autocomplete(utilityPage);
+        // NLU intent list rows: the opened intent keeps a faint grey selected fill, a hovered row a fainter one.
+        if(flowRoute==='nlu')all(utilityPage,'[data-test="IntentListItem"] a.MuiListItem-button[role="link"]').forEach(e=>{
+          if(surface(e,'workspace-row',[TRANSPARENT,'rgba(0, 0, 0, 0.04)','rgba(0, 0, 0, 0.08)'])&&e.matches('.Mui-selected[aria-current="page"]'))slot(e,'workspace-selected');
+        });
+        // Opened intent: each example sentence is a Slate textbox in two boxes. The outer box is grey and the
+        // textbox turns a darker grey while focused; sentences added since the last save carry a faint blue on all
+        // three (stronger on hover). Any other fill refuses.
+        if(flowRoute==='nlu')for(const box of all(utilityPage,'div[role="textbox"][contenteditable="true"][data-test^="IntentEditorExampleSentence"]')) {
+          if(!/^IntentEditorExampleSentence\d+$/.test(box.getAttribute('data-test'))){rejected.add(family);continue;}
+          const inner=box.parentElement,outer=inner?.parentElement,TINT=['rgba(144, 202, 249, 0.1)','rgba(144, 202, 249, 0.3)'];
+          const bgs=[box,inner,outer].map(e=>e?paintValue(e,'backgroundColor'):null);
+          const FOCUS=[TRANSPARENT,'rgb(236, 236, 237)',...TINT];
+          if(!FOCUS.includes(bgs[0])||!FOCUS.includes(bgs[1])||!['rgb(245, 245, 246)',...TINT].includes(bgs[2])){rejected.add(family);continue;}
+          surface(outer,TINT.includes(bgs[2])?'c26-badge':'c26-field',['rgb(245, 245, 246)',...TINT]);
+          surface(inner,'c26-clear',FOCUS);surface(box,'c26-clear',FOCUS);
+          all(box,'span[data-slate-string],span[data-slate-zero-width]').forEach(e=>{if(paintValue(e,'color')==='rgb(17, 24, 39)')plan(e,'data-cg-text','text');});
+        }
+        if(flowRoute==='nlu')all(utilityPage,'[data-test^="IntentEditorExampleSentenceWrapper"] .sr-only').forEach(e=>{if(paintValue(e,'color')==='rgb(17, 24, 39)')plan(e,'data-cg-text','text');});
+        // The Default Reply Reset button is a shadcn outline button, disabled (half opacity) until the reply changes.
+        if(flowRoute==='nlu')Array.from(utilityPage.querySelectorAll('button[data-test="IntentEditorDefaultReplyResetButton"]:disabled')).filter(b=>!b.closest(PROTECTED)).forEach(b=>{if(!b.childElementCount&&paintValue(b,'color')==='rgb(11, 35, 61)'&&!b.style.getPropertyPriority('color'))plan(b,'data-cg-text','text');});
+        // Add Slot stays disabled until text is selected; its grey glyph is mapped to muted ink.
+        if(flowRoute==='nlu')Array.from(utilityPage.querySelectorAll('[data-test^="IntentEditorExampleSentenceWrapper"] button.MuiIconButton-root.Mui-disabled[aria-label="Add Slot"]:disabled')).filter(b=>!b.closest(PROTECTED)).forEach(b=>{
+          if(paintValue(b,'color')==='rgba(0, 0, 0, 0.26)'){plan(b,'data-cg-text','muted');Array.from(b.querySelectorAll('svg')).forEach(s=>plan(s,'data-cg-text','muted'));}
+        });
         if(resource==='extensions') {
           // Data-handling notice: a bordered white box with an icon, a sentence and a "Show More" link-button.
           const notice=unique(utilityPage,'div:has(> div > svg.MuiSvgIcon-root + div > p.MuiTypography-root + button.MuiButton-text)');
@@ -2219,7 +2262,9 @@
       family='chart';
       if(enabled(family)&&flowRoute==='chart'&&chart && chart.closest('#flowChartEditorTabContent')) {
         const paths=all(chart,':scope > svg > path');
-        const connectorsSafe=paths.length>0&&paths.every(e=>{const g=getComputedStyle(e);return g.fill==='none'&&['rgb(234, 234, 234)','rgb(156, 163, 175)'].includes(g.stroke);});
+        // After a test message runs the flow, the executed path is drawn in green with a highlighted class; that green stays native.
+        const executed=e=>e.classList.contains('highlighted')&&getComputedStyle(e).fill==='none'&&getComputedStyle(e).stroke==='rgb(97, 209, 136)';
+        const connectorsSafe=paths.length>0&&paths.every(e=>{const g=getComputedStyle(e);return executed(e)||g.fill==='none'&&['rgb(234, 234, 234)','rgb(156, 163, 175)'].includes(g.stroke);});
         if(connectorsSafe && surface(chart,'canvas',['rgb(249, 249, 254)','rgb(249, 250, 251)'])) {
           boundaries.push([chart,family]);
           applied++;
@@ -2228,7 +2273,7 @@
           const stage=chart.parentElement;if(stage&&stage.id==='chartEditor')surface(stage,'canvas',['rgb(249, 250, 251)']);
           all(chart,':scope > svg > path').forEach(e=>{
             const g=getComputedStyle(e);
-            if(g.fill==='none'&&['rgb(234, 234, 234)','rgb(156, 163, 175)'].includes(g.stroke))slot(e,'connector');else partial=true;
+            if(g.fill==='none'&&['rgb(234, 234, 234)','rgb(156, 163, 175)'].includes(g.stroke))slot(e,'connector');else if(!executed(e))partial=true;
           });
           // Category tints (icon tiles, tinted mini nodes) take a dark tint of the same hue when every glyph and text leaf has the hue's native ink.
           const TINTS={'rgb(242, 240, 250)':['c26-tint-violet','violet','rgb(110, 86, 207)'],'rgb(230, 251, 248)':['c26-tint-teal','teal','rgb(0, 128, 112)'],'rgb(251, 230, 242)':['c26-tint-pink','pink','rgb(183, 51, 122)'],'rgb(233, 236, 251)':['c26-tint-indigo','indigo','rgb(59, 67, 159)'],'rgb(255, 239, 224)':['c26-tint-orange','orange','rgb(255, 138, 0)'],'rgb(236, 245, 254)':['c26-badge','accent','rgb(18, 107, 206)'],'rgb(255, 248, 230)':['c26-badge-warn','warning','rgb(122, 88, 0)'],'rgb(239, 251, 241)':['c26-badge-ok','success','rgb(24, 99, 41)'],'rgb(243, 244, 246)':['mini','secondary','rgb(75, 85, 99)']};
@@ -2309,6 +2354,10 @@
             }
           }
         }
+      } else if(enabled(family)&&flowRoute==='chart'&&!chart) {
+        // Opening a flow in the unified layout: the chart page holds only the flow banner and a spinner on its pale canvas.
+        const page=unique(app,'[data-unified-layout-root="true"] main > .chart'),kids=page?Array.from(page.children):[];
+        if(kids.length===2&&kids[0].childElementCount===1&&kids[0].firstElementChild.matches('[role="banner"]')&&kids[1].childElementCount===1&&kids[1].firstElementChild.matches('.MuiCircularProgress-root[role="progressbar"]')&&!kids[1].textContent.trim())surface(page,'canvas',['rgb(245, 249, 254)']);
       }
       const inspector=unique(app,'#editSidebarWrapper');
       family='inspector';
@@ -2353,13 +2402,26 @@
       // Unified NLU Create Intent panel: name, description and the Example Sentence Generation accordion.
       const newIntentInspector=flowRoute==='nlu'&&loc.pathname.endsWith('/nlu/intents')&&
         inspector?.matches('[role="region"][data-test="EditSidebar"][aria-labelledby="editSidebarTitle"]')&&
-        unique(inspector,'input#flow-editor-text-field-newName[type="text"]')&&unique(inspector,'textarea#flow-editor-text-field-description')&&
+        unique(inspector,'input#flow-editor-text-field-newName:is([type="text"],:not([type]))')&&unique(inspector,'textarea#flow-editor-text-field-description')&&
         unique(inspector,'button#flow-editor-toggle-field-shouldGenerateSentences[role="switch"]')&&
         unique(inspector,'[role="group"] > button[type="submit"]')&&unique(inspector,'[role="group"] > button[type="button"]');
       const inspectorEligible=(flowRoute==='chart'||newIntentInspector||slotFillerInspector||newFlowInspector||newLlmInspector||newLexiconInspector||newNluInspector||newSingleNameInspector||newHandoverInspector||newSnapshotInspector)&&inspector?.matches('[role="region"]')&&inspector.querySelector('#editSidebarTitle');
       if(enabled(family)&&inspectorEligible && surface(inspector,'panel')) {
         boundaries.push([inspector,family]);
         if(slotFillerInspector||newIntentInspector||newFlowInspector||newLlmInspector||newLexiconInspector||newNluInspector||newSingleNameInspector||newHandoverInspector||newSnapshotInspector)workspaceComponents(inspector);else controls(inspector);
+        // A disabled contained Material button with a text-only label (Case node "Select" filter): grey 0.12 fill, 0.26 ink.
+        for(const button of Array.from(inspector.querySelectorAll('button.MuiButton-contained.Mui-disabled:disabled')).filter(b=>!b.closest(PROTECTED))) {
+          const label=button.querySelector(':scope > span.MuiButton-label');
+          if(button.childElementCount!==1||!label||label.childElementCount||paintValue(button,'backgroundColor')!=='rgba(0, 0, 0, 0.12)'||paintValue(button,'color')!=='rgba(0, 0, 0, 0.26)'||
+            paintValue(label,'color')!=='rgba(0, 0, 0, 0.26)'||getComputedStyle(button).backgroundImage!=='none'||button.style.getPropertyPriority('color')||label.style.getPropertyPriority('color'))continue;
+          plan(button,'data-cg-slot','disabled-action');plan(label,'data-cg-slot','disabled-action-label');
+        }
+        // A CognigyScript field shows a token as a teal pill (own data-slot) led by a solid teal glyph disc.
+        for(const pill of all(inspector,'[data-test="CognigyTextEditableField"] span[data-slot="c26-token-pill"]')) {
+          const disc=pill.firstElementChild,m=disc&&/^rgb\((\d+), (\d+), (\d+)\)$/.exec(paintValue(disc,'backgroundColor'));
+          if(paintValue(pill,'backgroundColor')!=='rgb(230, 251, 248)'||paintValue(pill,'color')!=='rgb(12, 114, 98)'||pill.childElementCount!==1||!m||Math.max(+m[1],+m[2],+m[3])>200||paintValue(disc,'color')!=='rgb(255, 255, 255)'||!surface(pill,'c26-tint-teal c26-tint-line',['rgb(230, 251, 248)'])){rejected.add(family);continue;}
+          plan(pill,'data-cg-text','teal');slot(disc,'native-semantic-surface');plan(disc,'data-cg-text','on-button');all(disc,'svg').forEach(s=>plan(s,'data-cg-text','on-button'));
+        }
         if(newNluInspector||newHandoverInspector) {
           // Native provider artwork and yellow deprecation chips remain unchanged.
           for(const radio of all(inspector,'[role="radiogroup"] .MuiRadio-root')) {
@@ -2600,7 +2662,9 @@
             const modelLabel=modelSuffix&&(!modelSuffix.childElementCount||modelSuffix.childElementCount===1&&modelWarning&&modelWarning.childElementCount===2&&
               unique(modelWarning,':scope > svg.MuiSvgIcon-root[data-test="WarningIcon"]')&&unique(modelWarning,':scope > span.sr-only'));
             if(modelLabel&&modelWarning)text(unique(modelWarning,':scope > span.sr-only'));
-            if(e.childElementCount===1&&label&&(!label.childElementCount||providerIcon||modelLabel)&&label.style.color==='inherit'&&
+            // Flow Agent node: each agent choice is its name led by the agent's avatar image (the image stays native).
+            const avatarIcon=flowRoute==='chart'&&label?.childElementCount===1&&unique(label,':scope > .MuiListItemIcon-root:only-child > img:only-child:not(:has(*))');
+            if(e.childElementCount===1&&label&&(!label.childElementCount||providerIcon||modelLabel||avatarIcon)&&label.style.color==='inherit'&&
               label.style.display==='flex'&&label.style.alignItems==='center'&&label.style.width==='100%'&&
               paintValue(label,'backgroundColor')===TRANSPARENT&&getComputedStyle(label).backgroundImage==='none')text(label);
           });

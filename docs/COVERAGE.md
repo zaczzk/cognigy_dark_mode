@@ -2,7 +2,7 @@
 
 This page lists the screens checked against a local capture of a real Cognigy page. Captures stay private, so this list is how contributors know what has been checked.
 
-The sections below are dated by when each was checked. The source is now at 0.14.103. The older capture survey was last run on 2026-10-27, against 0.14.100. In that capture survey, each listed screen was put in Dark and sampled for remaining light surface; results were between 0% and 4%, with no refused component family. This is a historical capture result, not evidence for source changes committed on 2026-10-28 or a live startup/transition acceptance. See the [current source checkpoint](STATUS-2026-10-29.md).
+The sections below are dated by when each was checked. The source is now at 0.15.0. The older capture survey was last run on 2026-10-27, against 0.14.100. In that capture survey, each listed screen was put in Dark and sampled for remaining light surface; results were between 0% and 4%, with no refused component family. This is a historical capture result, not evidence for source changes committed on 2026-10-28 or a live startup/transition acceptance. See the [current source checkpoint](STATUS-2026-10-29.md).
 
 ## Authoring
 
@@ -61,6 +61,18 @@ Project cards on `/projects` carry a 3 px yellow colour stripe. That stripe is c
 - **Dashboard startup repair verified, 2026-10-29:** a native reload filmstrip on `7185752a` revealed a 3.8-second white main-area interval. Pending-picker, empty-analytics and zero-dot chart phases were repaired in `e0ca18ad`. Its exported reload trace has 312 visually reviewed frames across eight sheets, all application surfaces dark through startup/loading and settlement; automated light-area checks flagged zero frames. Original restoration passed. This verifies the recorded dashboard journey; other routes and general hosted performance remain outside this result. See the [source checkpoint](STATUS-2026-10-29.md).
 - **Resource-link focus repair verified live, 2026-10-29:** Tab focus on a Get Started link made old `e0ca18ad` reject the dashboard and turn white. Fixed `8b274cb5` retained dark canvas/card ownership through focus, focus movement, DevTools cleanup and popup use. Original restored native paint and removed markers; System was restored and focus checked again. This supplies a reliable reproduction and repair for the cleanup-time symptom. See the [source checkpoint](STATUS-2026-10-29.md).
 - **Intent Trainer filter-preset menu repair verified live on 2026-10-29:** candidate `7185752a` retained dark styling through trigger hover, opening, keyboard focus and Escape. Original restored native colours and cleared paint markers; the prior System preference was restored. This closes the recorded settled-menu mismatch. See the [current source checkpoint](STATUS-2026-10-29.md) for evidence and remaining startup/performance limits.
+- **Live sweep, 2026-12-01:** every project, Admin Center, Ops Center and Insights route was swept in a real Chrome with test items created and deleted. Fixes are in `main` with contracts. The sweep was stopped after these gap targets, so they are **not yet checked live**:
+  - Node states on the chart: selected, multi-select box, disabled.
+  - AI Agent saved and populated states beyond the knowledge store list.
+  - Knowledge source detail: chunk list, chunk editor, source status.
+  - Legacy `/endpoint/<id>` editors (Voice Copilot, Live Agent Assist).
+  - Contact profiles detail and create, and the saved Agent Copilot config list.
+  - Toasts across modules, global top-bar search with results.
+  - Project dashboard widgets, Admin Center organisation settings and admin project list.
+  - Insights transcript detail pane and Live Agent widgets.
+  - Original mode, pause and light-OS System on the live app (covered by contracts only).
+  - Hover and focus-visible states on table rows, buttons and tabs.
+  - First navigation from a blank tab (possible browser-level white first paint).
 - Screens missing from this list have not been captured. They may stay partly or fully light. A capture of a missing screen is a useful first contribution; [CONTRIBUTING.md](../CONTRIBUTING.md#screen-captures-adapter-work) explains how to make one.
 - To find a refused family in a development build, read the `data-cg-refused` attribute on `<html>` (family and `adapters.js` line). Release builds never write it.
 - The popup shows **Dark · some areas kept original** on every project or workspace route. On its own, that label does not mean anything on the page is light.
