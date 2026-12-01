@@ -2395,6 +2395,13 @@
       if(enabled(family)&&inspectorEligible && surface(inspector,'panel')) {
         boundaries.push([inspector,family]);
         if(slotFillerInspector||newIntentInspector||newFlowInspector||newLlmInspector||newLexiconInspector||newNluInspector||newSingleNameInspector||newHandoverInspector||newSnapshotInspector)workspaceComponents(inspector);else controls(inspector);
+        // A disabled contained Material button with a text-only label (Case node "Select" filter): grey 0.12 fill, 0.26 ink.
+        for(const button of Array.from(inspector.querySelectorAll('button.MuiButton-contained.Mui-disabled:disabled')).filter(b=>!b.closest(PROTECTED))) {
+          const label=button.querySelector(':scope > span.MuiButton-label');
+          if(button.childElementCount!==1||!label||label.childElementCount||paintValue(button,'backgroundColor')!=='rgba(0, 0, 0, 0.12)'||paintValue(button,'color')!=='rgba(0, 0, 0, 0.26)'||
+            paintValue(label,'color')!=='rgba(0, 0, 0, 0.26)'||getComputedStyle(button).backgroundImage!=='none'||button.style.getPropertyPriority('color')||label.style.getPropertyPriority('color'))continue;
+          plan(button,'data-cg-slot','disabled-action');plan(label,'data-cg-slot','disabled-action-label');
+        }
         // A CognigyScript field shows a token as a teal pill (own data-slot) led by a solid teal glyph disc.
         for(const pill of all(inspector,'[data-test="CognigyTextEditableField"] span[data-slot="c26-token-pill"]')) {
           const disc=pill.firstElementChild,m=disc&&/^rgb\((\d+), (\d+), (\d+)\)$/.exec(paintValue(disc,'backgroundColor'));
