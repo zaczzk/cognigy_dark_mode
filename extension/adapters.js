@@ -2357,7 +2357,7 @@
       // Unified NLU Create Intent panel: name, description and the Example Sentence Generation accordion.
       const newIntentInspector=flowRoute==='nlu'&&loc.pathname.endsWith('/nlu/intents')&&
         inspector?.matches('[role="region"][data-test="EditSidebar"][aria-labelledby="editSidebarTitle"]')&&
-        unique(inspector,'input#flow-editor-text-field-newName[type="text"]')&&unique(inspector,'textarea#flow-editor-text-field-description')&&
+        unique(inspector,'input#flow-editor-text-field-newName:is([type="text"],:not([type]))')&&unique(inspector,'textarea#flow-editor-text-field-description')&&
         unique(inspector,'button#flow-editor-toggle-field-shouldGenerateSentences[role="switch"]')&&
         unique(inspector,'[role="group"] > button[type="submit"]')&&unique(inspector,'[role="group"] > button[type="button"]');
       const inspectorEligible=(flowRoute==='chart'||newIntentInspector||slotFillerInspector||newFlowInspector||newLlmInspector||newLexiconInspector||newNluInspector||newSingleNameInspector||newHandoverInspector||newSnapshotInspector)&&inspector?.matches('[role="region"]')&&inspector.querySelector('#editSidebarTitle');
