@@ -2635,7 +2635,9 @@
             const modelLabel=modelSuffix&&(!modelSuffix.childElementCount||modelSuffix.childElementCount===1&&modelWarning&&modelWarning.childElementCount===2&&
               unique(modelWarning,':scope > svg.MuiSvgIcon-root[data-test="WarningIcon"]')&&unique(modelWarning,':scope > span.sr-only'));
             if(modelLabel&&modelWarning)text(unique(modelWarning,':scope > span.sr-only'));
-            if(e.childElementCount===1&&label&&(!label.childElementCount||providerIcon||modelLabel)&&label.style.color==='inherit'&&
+            // Flow Agent node: each agent choice is its name led by the agent's avatar image (the image stays native).
+            const avatarIcon=flowRoute==='chart'&&label?.childElementCount===1&&unique(label,':scope > .MuiListItemIcon-root:only-child > img:only-child:not(:has(*))');
+            if(e.childElementCount===1&&label&&(!label.childElementCount||providerIcon||modelLabel||avatarIcon)&&label.style.color==='inherit'&&
               label.style.display==='flex'&&label.style.alignItems==='center'&&label.style.width==='100%'&&
               paintValue(label,'backgroundColor')===TRANSPARENT&&getComputedStyle(label).backgroundImage==='none')text(label);
           });
