@@ -436,6 +436,13 @@ document.querySelector('#run').addEventListener('click',async()=>{
       check('a tinted mini node with unknown ink keeps its native surface and ink',!painted(document.querySelector('#uOddMini'))&&!document.querySelector('#uOddMini p').hasAttribute('data-cg-text'));
       check('Edit Node panel maps subtitle, required mark and shadcn controls',slotOf('#editSidebarWrapper')==='panel'&&document.querySelector('#editSidebarSubtitle').getAttribute('data-cg-text')==='secondary'&&document.querySelector('#uStar').getAttribute('data-cg-text')==='error'&&slotOf('#uSel')==='c26-field'&&slotOf('#uIn')==='c26-field');
       rt.mode('native');await wait();check('Original restores the flow editor',!any());
+      // Live: opening a flow from the list shows the chart page with only the banner and a spinner on its pale canvas for several seconds.
+      {const loading=extra=>'<div id="uLoadChart" class="chart" style="background-color:rgb(245, 249, 254)"><div><div role="banner" style="background-color:'+W+'"><a id="flowChartEditorTabItem" href="#" style="color:rgb(11, 35, 61)">Chart</a></div></div><div><div class="MuiCircularProgress-root" role="progressbar" style="color:rgb(18, 107, 206)"></div>'+extra+'</div></div>';
+       mount(loading(''),'/project/a/b/flow/f/chart');await wait();
+       check('flow editor: the loading chart page behind the spinner takes the dark canvas',slotOf('#uLoadChart')==='canvas');
+       rt.mode('native');await wait();check('Original restores the loading chart page',!any());
+       mount(loading('<span style="color:rgb(1,2,3)">x</span>'),'/project/a/b/flow/f/chart');await wait();
+       check('flow editor: a loading chart page with unexpected content stays native',!slotOf('#uLoadChart'));}
       mount(editor('','<span style="color:rgb(1,2,3)">Unknown</span>'),'/project/a/b/flow/f/chart/c');await wait();
       check('unknown Edit Node ink refuses only the panel',!painted(document.querySelector('#editSidebarWrapper'))&&slotOf('#chartContent')==='canvas'&&slotOf('[data-slot="sidebar-inner"]')==='shell');
       mount(home,'/projects');rt.mode('dark');

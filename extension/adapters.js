@@ -2309,6 +2309,10 @@
             }
           }
         }
+      } else if(enabled(family)&&flowRoute==='chart'&&!chart) {
+        // Opening a flow in the unified layout: the chart page holds only the flow banner and a spinner on its pale canvas.
+        const page=unique(app,'[data-unified-layout-root="true"] main > .chart'),kids=page?Array.from(page.children):[];
+        if(kids.length===2&&kids[0].childElementCount===1&&kids[0].firstElementChild.matches('[role="banner"]')&&kids[1].childElementCount===1&&kids[1].firstElementChild.matches('.MuiCircularProgress-root[role="progressbar"]')&&!kids[1].textContent.trim())surface(page,'canvas',['rgb(245, 249, 254)']);
       }
       const inspector=unique(app,'#editSidebarWrapper');
       family='inspector';
