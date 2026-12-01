@@ -447,7 +447,10 @@ document.querySelector('#run').addEventListener('click',async()=>{
        mount(loading('').replace(/<div class="MuiCircularProgress-root"[^>]*><\/div>/,''),'/project/a/b/flow/f/chart');await wait();
        check('flow editor: a chart page holding only the banner stays native',!slotOf('#uLoadChart'));
        document.querySelector('#uLoadChart').lastElementChild.insertAdjacentHTML('beforeend','<div class="MuiCircularProgress-root" role="progressbar" style="color:rgb(18, 107, 206)"></div>');await wait();
-       check('flow editor: the spinner mounting into the chart page requalifies it to the dark canvas',slotOf('#uLoadChart')==='canvas');}
+       check('flow editor: the spinner mounting into the chart page requalifies it to the dark canvas',slotOf('#uLoadChart')==='canvas');
+       // Live: opening a flow passes through flow/<id> (no tab) for about 100 ms before redirecting to flow/<id>/chart.
+       mount('<div></div>','/project/a/b/flow/f');await wait();
+       check('flow editor: the transient flow/<id> route keeps the dark shell instead of dropping the theme',document.documentElement.getAttribute('data-cg-palette')==='graphite-v3'&&slotOf('[data-slot="sidebar-inner"]')==='shell');}
       mount(editor('','<span style="color:rgb(1,2,3)">Unknown</span>'),'/project/a/b/flow/f/chart/c');await wait();
       check('unknown Edit Node ink refuses only the panel',!painted(document.querySelector('#editSidebarWrapper'))&&slotOf('#chartContent')==='canvas'&&slotOf('[data-slot="sidebar-inner"]')==='shell');
       mount(home,'/projects');rt.mode('dark');
