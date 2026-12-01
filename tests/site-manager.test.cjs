@@ -6,8 +6,8 @@ test('addresses discard account route/query data and enforce HTTPS, public exclu
   assert.deepEqual(sites.address('https://tenant.example.com/cognigy/project/private/account/flow/secret/chart?token=secret'),{origin:'https://tenant.example.com',basePath:'/cognigy'});
   for(const input of ['http://tenant.example.com','https://tenant.example.com:8443','https://user:pass@tenant.example.com','https://*.example.com','https://cognigy.com/projects','https://www.cognigy.com','javascript:alert(1)','https://tenant.example.com./projects'])assert.throws(()=>sites.address(input));
   const record=entry(undefined,'/cognigy');
-  for(const path of ['/cognigy/projects','/cognigy/project/a/b','/cognigy/admincenter/auditevents','/cognigy/insights/a'])assert.ok(sites.logicalPath(new URL(record.origin+path),record));
-  for(const path of ['/','/products','/cognigyevil/projects','/cognigy/projects-news','/cognigy/login'])assert.equal(sites.logicalPath(new URL(record.origin+path),record),null);
+  for(const path of ['/cognigy/projects','/cognigy/project/a/b','/cognigy/admincenter/auditevents','/cognigy/insights/a','/cognigy/me','/cognigy/me/'])assert.ok(sites.logicalPath(new URL(record.origin+path),record));
+  for(const path of ['/','/products','/cognigyevil/projects','/cognigy/projects-news','/cognigy/login','/cognigy/meeting','/cognigy/me/settings'])assert.equal(sites.logicalPath(new URL(record.origin+path),record),null);
   assert.equal(sites.logicalPath(new URL('https://other.example.com/cognigy/projects'),record),null);
 });
 function workerHarness(initial,manifest=JSON.parse(fs.readFileSync(path.join(base,'manifest.json'),'utf8'))) {

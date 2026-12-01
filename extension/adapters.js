@@ -123,7 +123,8 @@
     };
     // Only these registered text-bearing component slots may receive foreground.
     function componentText(root) {
-      all(root,'.MuiTypography-root, .MuiFormLabel-root, .MuiFormLabel-root > span, .MuiInputBase-input, .MuiButton-label, .MuiTab-wrapper, .MuiTableCell-root, .MuiTableSortLabel-root, .MuiFormHelperText-root, .c26-legacy-cognigy-text-editable').forEach(e=>text(e));
+      // A field Chrome has autofilled keeps the browser's own light-blue fill and dark ink: a native island, so its ink is not mapped.
+      all(root,'.MuiTypography-root, .MuiFormLabel-root, .MuiFormLabel-root > span, .MuiInputBase-input, .MuiButton-label, .MuiTab-wrapper, .MuiTableCell-root, .MuiTableSortLabel-root, .MuiFormHelperText-root, .c26-legacy-cognigy-text-editable').forEach(e=>{if(!e.matches('input:-webkit-autofill'))text(e);});
       all(root,'.MuiIconButton-label > .MuiSvgIcon-root, .MuiListItemIcon-root > .MuiSvgIcon-root, .MuiListItemSecondaryAction-root > .MuiSvgIcon-root, .MuiAccordionSummary-expandIcon .MuiSvgIcon-root').forEach(e=>text(e,'icon'));
       all(root,'.MuiFormLabel-asterisk').forEach(e=>{if(paintValue(e,'color')==='rgb(227, 41, 38)')plan(e,'data-cg-text','error');});
       all(root,'.c26-legacy-cognigy-text-editable [data-slate-leaf="true"]').forEach(e=>text(e));
@@ -170,7 +171,7 @@
         const itemRow=family==='inspector'&&e.matches('.c26-legacy-cognigy-text-input-row')&&!!e.closest('body > div[role="dialog"][x-placement] > form');
         const adminReadonly=family==='admin'&&paintValue(e,'backgroundColor')==='rgb(240, 246, 253)'&&(getComputedStyle(e).borderLeftWidth==='4px'||root.id==='editSidebarWrapper'&&e.matches('.MuiInputBase-root.MuiInput-root')&&!!unique(e,':scope > input.MuiInputBase-input'));
         if(surface(e,'field',[...LIGHT,TRANSPARENT,'rgb(245, 245, 246)',...(adminReadonly||itemRow?['rgb(240, 246, 253)']:[]),...(wizardField||agentEditable||focusedAgent||focusedSlot||focusedNode||focusedHandover||focusedKnowledge||focusedScenario||autocompleteHover||goalStepField||trainerField?['rgb(236, 236, 237)']:[])])) {
-          if(e.matches('.MuiInputBase-root'))text(e);
+          if(e.matches('.MuiInputBase-root')&&!e.querySelector(':scope > input:-webkit-autofill'))text(e);
           all(e,':scope > .MuiOutlinedInput-notchedOutline').forEach(outline=>slot(outline,'field-outline'));
         } else rejected.add(family);
       });
@@ -280,11 +281,14 @@
             const providerOption=family==='admin'&&input.id==='selectFielProvider'&&label?.matches('div')&&label.childElementCount===1&&
               label.firstElementChild.matches('.MuiListItemIcon-root')&&label.firstElementChild.childElementCount===1&&
               label.firstElementChild.firstElementChild.matches('div')&&label.firstElementChild.firstElementChild.childElementCount===1&&
-              label.firstElementChild.firstElementChild.firstElementChild.matches('img:not(:has(*))');
+              label.firstElementChild.firstElementChild.firstElementChild.matches('img:not(:has(*)),svg');
             // Admin New LLM Model choices: a text label with one trailing span, empty or holding a small Deprecated chip.
             const tail=family==='admin'&&input.id==='selectFieldModel'&&label?.matches('div')&&label.childElementCount===1&&label.firstElementChild.matches('span')?label.firstElementChild:null;
             const modelChip=tail?.childElementCount===1&&tail.firstElementChild.matches('span')&&tail.firstElementChild.childElementCount===1?unique(tail.firstElementChild,':scope > .MuiChip-root.MuiChip-sizeSmall'):null;
-            const modelTail=!!tail&&(!tail.childNodes.length||!!modelChip);
+            // Or a capability glyph with its screen-reader label.
+            const tailIcon=tail?.childElementCount===1&&tail.firstElementChild.matches('div')&&tail.firstElementChild.childElementCount===2&&
+              tail.firstElementChild.firstElementChild.matches('svg')&&tail.firstElementChild.lastElementChild.matches('span.sr-only:not(:has(*))')?tail.firstElementChild:null;
+            const modelTail=!!tail&&(!tail.childNodes.length||!!modelChip||!!tailIcon);
             if(!option.matches('li.MuiAutocomplete-option[role="option"]')||!safe(option)||
               !['true','false'].includes(option.getAttribute('aria-selected'))||
               ![null,'true','false'].includes(option.getAttribute('data-focus'))||
@@ -294,6 +298,7 @@
               !TEXT.includes(paintValue(option,'color'))||
               !surface(option,'agent-option',['rgb(245, 245, 246)','rgba(0, 0, 0, 0.04)'])) {rejected.add(family);continue;}
             text(option);slot(label,'agent-option-label');
+            if(tailIcon){text(tailIcon.firstElementChild,'icon');text(tailIcon.lastElementChild);}
             if(modelChip) {
               const chipLabel=unique(modelChip,':scope > .MuiChip-label.MuiChip-labelSmall');
               if(modelChip.childElementCount===1&&chipLabel&&!chipLabel.childElementCount&&paintValue(modelChip,'backgroundColor')==='rgb(255, 215, 90)'&&getComputedStyle(modelChip).backgroundImage==='none'&&paintValue(chipLabel,'color')==='rgba(0, 0, 0, 0.87)'){slot(modelChip,'native-semantic-surface');plan(chipLabel,'data-cg-text','native-dark');}
@@ -313,9 +318,11 @@
     const adminRoute=/^\/admincenter\/(?:dashboard|users|user\/[^/]+|auditevents(?:\/[^/]+)?|resources\/global-(?:llms|connections|llm\/[^/]+|connection\/[^/]+)|opscenter\/(?:overview|voice|endpoints|flows|handover-provider)\/(?:metrics|alerts|errors)(?:\/[^/]+)?)\/?$/.test(loc.pathname);
     const insightsRoute=/^\/insights\/[^/]+\/(?:dashboard\/(?:overview|business|engagement|liveAgent|goals|nlu)|transcript-explorer(?:\/[^/]+)?|conversation-analyzer\/(?:configuration|analysis\/(?:intent-discovery|basic-analysis|custom-evaluation)))\/?$/.test(loc.pathname);
     const indexRoute=/^\/projects\/?$/.test(loc.pathname);
-    // The voice list pages plus their create (/new) and edit (/<id>) forms.
-    const voiceAdminRoute=/^\/admincenter\/resources\/voice\/(?:speech|telephony(?:\/(?:outbound-call-routing|recordings))?)(?:\/(?:new|[0-9a-f]{24}))?\/?$/.test(loc.pathname);
-    const workspaceRoute=adminRoute||insightsRoute||indexRoute;
+    // The voice list pages plus their create (/new) and edit (/<id>, /<id>/edit) forms.
+    const voiceAdminRoute=/^\/admincenter\/resources\/voice\/(?:speech|telephony(?:\/(?:outbound-call-routing|recordings))?)(?:\/(?:new|[0-9a-f]{24}(?:\/edit)?))?\/?$/.test(loc.pathname);
+    // My Profile (/me) is an Admin-style page (banner and main) without the Admin navigation rail.
+    const profileRoute=/^\/me\/?$/.test(loc.pathname);
+    const workspaceRoute=adminRoute||insightsRoute||indexRoute||profileRoute;
     function workspaceText(root) {
       componentText(root);
       const leaves='h1,h2,h3,h4,h5,h6,p,label,.sr-only,.MuiListSubheader-root,.MuiTab-wrapper > div,.MuiToggleButton-label,button:not(.MuiButtonBase-root),button:not(.MuiButtonBase-root) span:not(:has(*)),div[role="button"],[role="cell"], [role="cell"] > a,div:has(> [data-test-id="AgentBadgeDropdownButton"]) > div,.MuiTypography-root > span,.MuiFormHelperText-root > span,[data-test="EmptyResult"],.MuiListItemText-primary > div > span,.text-transition > div,legend > span,[data-test="InputLabel"] > label,[data-test="InputLabel"] > span,#insightsMainContent > div > div:has(> hr) span:not(svg *)';
@@ -405,7 +412,7 @@
       });
     }
     function workspacePage(app) {
-      family=adminRoute?'admin':insightsRoute?'insights':'project-index';
+      family=adminRoute||profileRoute?'admin':insightsRoute?'insights':'project-index';
       if(!enabled(family))return;
       let heading,main,page;
       // The new-project wizard replaces the index body on the same route.
@@ -427,6 +434,11 @@
         page=heading.parentElement;while(page&&page!==app&&!page.contains(main))page=page.parentElement;
         if(page?.parentElement!==app&&unique(page?.parentElement||app,':scope > [role="banner"]'))page=page.parentElement;
         if(!page||page===app){partial=true;return;}
+      } else if(profileRoute) {
+        const banner=unique(app,'[data-test="OwnProfileHeader"][role="banner"]');
+        heading=banner&&unique(banner,'h1.MuiTypography-root');main=unique(app,'#mainContent[role="main"]');
+        if(!heading||!main||banner.parentElement!==main.parentElement){partial=true;return;}
+        page=banner.parentElement;
       } else if(adminRoute) {
         const path=loc.pathname;
         const hook=path.includes('/opscenter/')?'#opsCenterHeader':path.includes('/user/')?'[data-test="UserHeader"] h1':path.includes('/auditevents/')?'[role="banner"] h1':'#adminCenterHeader';
@@ -522,16 +534,17 @@
         }
       }
       workspaceComponents(page);
-      if(adminRoute)autocomplete(page);
+      if(adminRoute||profileRoute)autocomplete(page);
       // Dashboard chart tooltips: a white card with a date line and a count line in blue ink.
       if(adminRoute&&/\/dashboard\/?$/.test(loc.pathname))for(const tip of all(page,'.recharts-wrapper > .recharts-tooltip-wrapper > div')) {
         const lines=[...tip.children];
         if(lines.length!==2||!lines.every(e=>e.matches('p.MuiTypography-root:not(:has(*))'))||!surface(tip,'overlay',['rgb(255, 255, 255)'])){rejected.add(family);continue;}
         lines.forEach(e=>{if(safe(e)&&paintValue(e,'color')==='rgb(94, 169, 253)')plan(e,'data-cg-text','accent');else text(e);});
       }
-      if(adminRoute&&(loc.pathname.includes('/user/')||loc.pathname.includes('/resources/global-llm/'))) {
+      if(profileRoute||adminRoute&&(loc.pathname.includes('/user/')||loc.pathname.includes('/resources/global-llm/'))) {
         for(const badge of all(main,'div[role="button"].disabled')) {
-          if(!badge.childElementCount&&unique(badge.parentElement,'button[aria-label="Assign new role"]')&&
+          // My Profile lists the same read-only role badges beside an aria-live region instead of an Assign button.
+          if(!badge.childElementCount&&(unique(badge.parentElement,'button[aria-label="Assign new role"]')||profileRoute&&unique(badge.parentElement,':scope > .sr-only[aria-live]'))&&
             paintValue(badge,'backgroundColor')==='rgb(245, 245, 246)'&&paintValue(badge,'color')==='rgba(0, 0, 0, 0.58)'&&
             !badge.style.getPropertyPriority('color'))plan(badge,'data-cg-text','secondary');
         }
@@ -694,15 +707,22 @@
           if(triggers.length===1)pendingAuditTooltipLinks.push([portal,{main,path:loc.pathname,paper,trigger:triggers[0]}]);
         }
       }
-      // Insights Conversations: the disabled Run Analysis button explains itself in a plain white tooltip (navy text, no arrow).
-      if(insightsRoute&&/\/transcript-explorer\/?$/.test(loc.pathname))for(const portal of all(doc,'.MuiTooltip-popper[role="tooltip"]')) {
-        const triggers=[...page.querySelectorAll('span[aria-describedby]')].filter(e=>portal.id&&e.getAttribute('aria-describedby')===portal.id&&!!unique(e,':scope > button:disabled'));
+      // Insights tooltips: the disabled Run Analysis button (Conversations) explains itself in a plain white tooltip with navy
+      // text; a card title's info icon opens a transparent tooltip holding one white card with one brand-navy line.
+      if(insightsRoute)for(const portal of all(doc,'.MuiTooltip-popper[role="tooltip"]')) {
+        const triggers=[...page.querySelectorAll('[aria-describedby]')].filter(e=>portal.id&&e.getAttribute('aria-describedby')===portal.id&&(e.matches('span')&&!!unique(e,':scope > button:disabled')||e.matches('svg.MuiSvgIcon-root')));
         const paper=unique(portal,':scope > .MuiTooltip-tooltip:not(.MuiTooltip-tooltipArrow)');
         const previous=auditTooltipLinks.get(portal);
         const exiting=triggers.length===0&&previous?.family==='insights'&&previous.main===main&&previous.path===loc.pathname&&previous.paper===paper&&main.ownerDocument.contains(previous.trigger);
-        if((triggers.length!==1&&!exiting)||!paper||portal.childElementCount!==1||paper.childElementCount||![...paper.childNodes].some(n=>n.nodeType===3&&n.length)||paper.style.getPropertyPriority('color')||paper.style.getPropertyPriority('background-color')||
-          paintValue(paper,'color')!=='rgb(6, 28, 76)'||paintValue(paper,'backgroundColor')!=='rgb(255, 255, 255)'||getComputedStyle(paper).backgroundImage!=='none')continue;
-        plan(portal,'data-cg-owner',family);surface(paper,'overlay');plan(paper,'data-cg-text','text');
+        if((triggers.length!==1&&!exiting)||!paper||portal.childElementCount!==1||paper.style.getPropertyPriority('color')||paper.style.getPropertyPriority('background-color')||getComputedStyle(paper).backgroundImage!=='none')continue;
+        const card=paper.childElementCount===1&&paper.firstElementChild.matches('div')&&paper.firstElementChild.childElementCount===1?paper.firstElementChild:null;
+        const line=card&&unique(card,':scope > p.MuiTypography-root:not(:has(*))');
+        if(!paper.childElementCount&&[...paper.childNodes].some(n=>n.nodeType===3&&n.length)&&paintValue(paper,'color')==='rgb(6, 28, 76)'&&paintValue(paper,'backgroundColor')==='rgb(255, 255, 255)') {
+          plan(portal,'data-cg-owner',family);surface(paper,'overlay');plan(paper,'data-cg-text','text');
+        } else if(line&&paintValue(paper,'backgroundColor')===TRANSPARENT&&paintValue(card,'backgroundColor')==='rgb(255, 255, 255)'&&getComputedStyle(card).backgroundImage==='none'&&
+          paintValue(line,'color')==='rgb(11, 54, 148)'&&!line.style.getPropertyPriority('color')) {
+          plan(portal,'data-cg-owner',family);surface(card,'overlay');plan(line,'data-cg-text','accent');
+        } else continue;
         if(triggers.length===1)pendingAuditTooltipLinks.push([portal,{family:'insights',main,path:loc.pathname,paper,trigger:triggers[0]}]);
       }
       if(adminRoute&&loc.pathname.includes('/auditevents/'))all(page,'main > div > div:has(#AuditEventViewerDropdownBtn)').forEach(viewer=>{
@@ -778,8 +798,10 @@
           if(li.getAttribute('aria-selected')==='true'&&paintValue(li,'backgroundColor')==='rgb(236, 245, 254)')slot(li,'workspace-selected');
         }
         // Insights header "Data expiration" button opens an unlinked popover whose transparent paper holds one white info card.
-        const ttlInfo=insightsRoute&&!menu&&paper.childElementCount===1&&paper.firstElementChild.matches('.MuiPaper-root[data-test-id="TTLInfoPaper"]')&&
-          !!unique(page,'#TTLInfoButton[aria-haspopup="true"]')&&doc.querySelectorAll('.MuiPopover-paper').length===1?paper.firstElementChild:null;
+        // The project switcher beside the report title opens the same shape: a transparent paper holding the AgentSwitcherPaper card.
+        const ttlInfo=insightsRoute&&!menu&&paper.childElementCount===1&&doc.querySelectorAll('.MuiPopover-paper').length===1&&
+          (paper.firstElementChild.matches('.MuiPaper-root[data-test-id="TTLInfoPaper"]')&&!!unique(page,'#TTLInfoButton[aria-haspopup="true"]')||
+            paper.firstElementChild.matches('.MuiPaper-root[data-test-id="AgentSwitcherPaper"]')&&!!unique(page,'[data-test-id="AgentBadgeDropdownButton"]'))?paper.firstElementChild:null;
         if(ttlInfo) {
           const portal=paper.closest('.MuiPopover-root');
           if(!portal||paintValue(paper,'backgroundColor')!==TRANSPARENT||getComputedStyle(paper).backgroundImage!=='none'){rejected.add(family);continue;}
@@ -787,7 +809,7 @@
           if(!surface(ttlInfo,'overlay')){rejected.add(family);continue;}
           // Its title strip is a faint brand-blue tint; it takes the dark tile fill.
           all(ttlInfo,':scope > div > p.MuiTypography-root').forEach(e=>{if(paintValue(e,'backgroundColor')==='rgba(61, 159, 255, 0.15)')surface(e,'node',['rgba(61, 159, 255, 0.15)']);});
-          workspaceComponents(ttlInfo);continue;
+          workspaceComponents(ttlInfo);all(ttlInfo,'li.MuiMenuItem-root[role="menuitem"]').forEach(e=>slot(e,'menu-item'));continue;
         }
         if(!linked&&!calendar&&!moreFilters&&!assignPicker&&!auditFilter)continue;
         const portal=paper.closest('.MuiPopover-root');
@@ -933,7 +955,7 @@
           // A grey avatar fallback (knowledge store initial) is clipped round by its avatar, not by its own radius.
           // A bordered text-only tooltip-trigger span is a chip too (MCP endpoint "Exposed tools" parameter chips).
           // So is a text-only span in a table cell (Simulator > Simulations "Type" and success-rate chips).
-          const pill=e.matches('[data-slot$="badge"],span[data-testid$="-badge"]')||e.matches('span[data-slot="tooltip-trigger"]')&&!e.childElementCount&&ownText(e)&&parseFloat(getComputedStyle(e).borderTopWidth)>0||e.matches('[data-slot="table-cell"] span')&&!e.childElementCount&&ownText(e)||e.matches('span[data-slot="avatar-fallback"]')&&['rgb(229, 231, 235)','rgb(243, 244, 246)'].includes(paintValue(e,'backgroundColor'))&&ownText(e)||(e.tagName==='SPAN'||e.matches('[data-testid="onboarding-stepper"] div[aria-hidden="true"]'))&&parseFloat(getComputedStyle(e).borderTopLeftRadius)>=999&&ownText(e);
+          const pill=e.matches('[data-slot$="badge"],span[data-testid$="-badge"]')||e.matches('span[data-slot="tooltip-trigger"]')&&!e.childElementCount&&ownText(e)&&parseFloat(getComputedStyle(e).borderTopWidth)>0||e.matches('[data-slot="table-cell"] span')&&!e.childElementCount&&ownText(e)||e.matches('span[data-slot="avatar-fallback"]')&&['rgb(229, 231, 235)','rgb(243, 244, 246)','rgb(229, 242, 255)'].includes(paintValue(e,'backgroundColor'))&&ownText(e)||(e.tagName==='SPAN'||e.matches('[data-testid="onboarding-stepper"] div[aria-hidden="true"]'))&&parseFloat(getComputedStyle(e).borderTopLeftRadius)>=999&&ownText(e);
           const bg=paintValue(e,'backgroundColor'),kind=pill&&BADGES[bg];
           if(!kind||!paint(e,kind[0],[bg]))return false;
           // A white outline badge keeps its own ink role (mapped by the walk, unknown ink refuses).
@@ -1043,6 +1065,8 @@
             // The flow editor's sliders (LLM Prompt Maximal Tokens, flow Settings thresholds) draw a light grey rail holding the range.
             else if(e.matches('[data-slot="slider-track"] > div')&&e.childElementCount<=1&&['rgb(209, 213, 219)','rgb(229, 231, 235)'].includes(bg)&&paint(e,'c26-sep',[bg])){}
             else if(e.matches('[data-slot="input-group"],[data-slot="select-trigger"],[data-slot="popover-trigger"],[role="radiogroup"],textarea,select,input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([data-slot="input-group-control"])')&&light)paint(e,'c26-field',[...LIGHT,'rgb(249, 250, 251)']);
+            // A read-only shadcn input (New Connection "Connection type") is filled grey-200; it takes the field fill.
+            else if(e.matches('input[data-slot="input"][readonly]:not([disabled])')&&bg==='rgb(229, 231, 235)'&&paint(e,'c26-field',[bg])){}
             // An older Material outlined field (Flow agents search): the box holds its input and the fieldset that draws the outline.
             else if(!strict&&e.tagName==='DIV'&&light&&e.querySelector(':scope > input[type="text"]')&&e.querySelector(':scope > fieldset')&&paint(e,'c26-field',[bg])) {
               all(e,':scope > fieldset').forEach(o=>slot(o,'field-outline'));
@@ -1103,7 +1127,8 @@
           boundaries.push([sideScope,family]);
           if(!paint(sideScope,'shell')||!paint(side,'shell'))rejected.add(family);
           if(getComputedStyle(side.parentElement).borderRightColor==='rgb(229, 231, 235)')slot(side.parentElement,'rail-boundary');
-          all(side,'[data-slot="sidebar-menu-button"],[data-slot="sidebar-menu-sub-button"],[data-slot="button"],[data-slot="popover-trigger"],[data-slot="dropdown-menu-trigger"]').forEach(e=>paint(e,'c26-nav',HOVER));
+          // A pinned sidebar keeps its header Pin button on the pale sub-accent fill; it takes the selected fill instead.
+          all(side,'[data-slot="sidebar-menu-button"],[data-slot="sidebar-menu-sub-button"],[data-slot="button"],[data-slot="popover-trigger"],[data-slot="dropdown-menu-trigger"]').forEach(e=>paint(e,e.matches('[data-slot="sidebar-header"] button[data-slot="button"].bg-sidebar-sub-accent')?'c26-selected':'c26-nav',HOVER));
           // Group headers wrap their menu button in a collapsible trigger that takes the same pale hover fill.
           all(side,'button[data-slot="collapsible-trigger"]').forEach(e=>paint(e,'c26-row',HOVER));
           all(side,'[data-slot$="badge"]').forEach(badge);
@@ -1118,7 +1143,8 @@
           for(const b of all(toolScope,'button[aria-label][data-slot],a[aria-label][data-slot="button"]')) {
             // A pressed toggle (the open interaction panel) keeps a pale accent fill; it takes the selected fill instead.
             const on=b.matches('[aria-pressed="true"],[aria-expanded="true"]')&&['rgb(229, 242, 255)','rgb(236, 245, 254)'].includes(paintValue(b,'backgroundColor'));
-            boundaries.push([b,family]);paint(b,on?'c26-selected':'c26-nav',HOVER);walk(b);
+            // The Projects home user menu trigger shows the initials on a pale primary-50 avatar fallback.
+            boundaries.push([b,family]);paint(b,on?'c26-selected':'c26-nav',HOVER);all(b,'span[data-slot="avatar-fallback"]').forEach(badge);walk(b);
           }
           // "Toggle search bar" opens a white input group in the toolbar; it is painted as a field with mapped ink.
           for(const g of all(toolScope,'[data-slot="input-group"]'))if(paint(g,'c26-field',[...LIGHT,'rgb(249, 250, 251)'])){boundaries.push([g,family]);walk(g);}
