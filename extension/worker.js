@@ -134,7 +134,37 @@ const reconcileEvent=()=>serial(async()=>reconcile(await registry())).catch(()=>
 chrome.storage.onChanged.addListener((changes,area)=>{
   if(area==='local'&&Object.keys(changes).some(key=>key.startsWith('cogDepth.v1.')))reconcileEvent();
 });
-chrome.runtime.onInstalled.addListener(reconcileEvent);
+// Runs in the page's isolated world before a re-join. A comment node added and removed
+// is a childList mutation, so an orphan's observer wakes, sees it is orphaned and
+// restores native before the new gate paints. If Chrome reused the world, the old
+// controller is destroyed directly and its globals cleared so the new gate starts clean.
+const retire=()=>{
+  const root=document.documentElement;if(root){const ping=document.createComment('');root.appendChild(ping);ping.remove();}
+  try{globalThis.CogGraphiteController?.destroy();}catch{}
+  for(const name of ['CogGraphiteGate','CogGraphiteController','CogGraphiteSession','CogGraphitePreloaded','CogGraphiteStart'])delete globalThis[name];
+};
+// Chrome adds content scripts only to pages loaded after an install, update or
+// reload, and orphans the copies in tabs that are already open. Re-join those
+// tabs once so they do not stay native until the user refreshes. Event-driven:
+// one query per enabled site, only for origins this extension already holds.
+async function rejoin(entries) {
+  for(const entry of entries) {
+    if(!entry.enabled||!await allowed(entry.origin))continue;
+    let tabs=[];try{tabs=await chrome.tabs.query({url:sites.pattern(entry.origin)});}catch{continue;}
+    for(const tab of tabs) {
+      if(!Number.isInteger(tab.id)||tab.discarded)continue;
+      const target={tabId:tab.id,frameIds:[0]};
+      try {
+        await chrome.scripting.executeScript({target,injectImmediately:true,func:retire});
+        await chrome.scripting.executeScript({target,injectImmediately:true,files:['sites.js','bootstrap.js']});
+      } catch {}
+    }
+  }
+}
+chrome.runtime.onInstalled.addListener(details=>{
+  reconcileEvent();
+  if(details?.reason==='install'||details?.reason==='update')serial(async()=>rejoin(await registry())).catch(()=>{});
+});
 chrome.runtime.onStartup.addListener(reconcileEvent);
 chrome.permissions.onRemoved.addListener(()=>serial(async()=>{
   const entries=await registry();let changed=false;

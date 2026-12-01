@@ -14,14 +14,15 @@ function workerHarness(initial,manifest=JSON.parse(fs.readFileSync(path.join(bas
   // Content-script matches are not the scripting API's explicit host grants.
   // Derive installation grants from the shipped manifest, never seed trial.
   const data=initial===undefined?{}:{[sites.key]:initial},grants=new Set(manifest.host_permissions||[]),registered=new Map(),calls=[];let receive;let failRegister=false,counter=0,scriptResult={origin:'https://tenant.example.com',top:true,styles:false,active:true,recognized:false};
-  const events={};const event=name=>({addListener(fn){events[name]=fn;}});
+  const events={};const event=name=>({addListener(fn){events[name]=fn;}});const open=[],queries=[];
   const chrome={runtime:{id:'extension',getURL:p=>'chrome-extension://extension/'+p,onMessage:{addListener(fn){receive=fn;}},onInstalled:event('installed'),onStartup:event('startup')},
     storage:{onChanged:event('storage'),local:{async get(keys){if(Array.isArray(keys))return Object.fromEntries(keys.map(k=>[k,data[k]]));return {[keys]:data[keys]};},async set(values){Object.assign(data,values);},async remove(key){delete data[key];}}},
     permissions:{async contains({origins}){return origins.every(o=>grants.has(o));},async remove({origins}){origins.forEach(o=>grants.delete(o));return true;},onAdded:event('added'),onRemoved:event('removed')},
-    scripting:{async getRegisteredContentScripts(){return [...registered.values()];},async registerContentScripts(values){if(failRegister)throw new Error('failed');for(const r of values)registered.set(r.id,r);},async updateContentScripts(values){for(const r of values){if(!registered.has(r.id))throw new Error('missing');registered.set(r.id,{...registered.get(r.id),...r});}},async unregisterContentScripts({ids}){ids.forEach(id=>registered.delete(id));},async executeScript(args){calls.push(args);if(args.files)return [{result:undefined}];return [{result:scriptResult}];},async insertCSS(args){calls.push(args);}}
+    scripting:{async getRegisteredContentScripts(){return [...registered.values()];},async registerContentScripts(values){if(failRegister)throw new Error('failed');for(const r of values)registered.set(r.id,r);},async updateContentScripts(values){for(const r of values){if(!registered.has(r.id))throw new Error('missing');registered.set(r.id,{...registered.get(r.id),...r});}},async unregisterContentScripts({ids}){ids.forEach(id=>registered.delete(id));},async executeScript(args){calls.push(args);if(args.files)return [{result:undefined}];return [{result:scriptResult}];},async insertCSS(args){calls.push(args);}},
+    tabs:{async query({url}){queries.push(url);const prefix=url.replace(/\*$/,'');return open.filter(t=>t.url.startsWith(prefix));}}
   };
   vm.runInNewContext(fs.readFileSync(path.join(base,'worker.js'),'utf8'),{chrome,CogGraphiteSites:sites,importScripts(){},URL,crypto:{randomUUID:()=>String(++counter)}});
-  return {data,grants,registered,calls,events,scriptResult(value){scriptResult=value;},failRegistration(){failRegister=true;},send(message,sender={id:'extension',url:'chrome-extension://extension/popup.html'}){return new Promise(resolve=>{const accepted=receive(message,sender,resolve);if(!accepted)resolve(undefined);});}};
+  return {data,grants,registered,calls,events,open,queries,scriptResult(value){scriptResult=value;},failRegistration(){failRegister=true;},send(message,sender={id:'extension',url:'chrome-extension://extension/popup.html'}){return new Promise(resolve=>{const accepted=receive(message,sender,resolve);if(!accepted)resolve(undefined);});}};
 }
 test('only extension UI can enrol; denied grants cannot register; registration is exact-host and light',async()=>{
   const h=workerHarness([]),profile=entry();
@@ -250,6 +251,31 @@ test('an orphaned gate (extension updated or reloaded) destroys its controller i
   assert.equal(routed,1);assert.equal(destroyed,0);
   delete environment.chrome.runtime.id;events.currententrychange();await flush();
   assert.equal(routed,1);assert.equal(destroyed,1);assert.equal(attributes.has('data-cg-startup'),false);assert.equal(environment.CogGraphiteSession,undefined);
+  // A re-joined copy sets the canvas again; the orphan's later navigations leave it alone.
+  attributes.set('data-cg-startup','dark');events.currententrychange();await flush();
+  assert.equal(destroyed,1);assert.equal(attributes.get('data-cg-startup'),'dark');
+});
+
+test('install and update re-join open tabs on enabled, permitted sites only',async()=>{
+  const live=entry(),paused={...entry('https://paused.example.com'),enabled:false},denied=entry('https://denied.example.com');
+  const h=workerHarness([live,paused,denied]);h.grants.add(sites.pattern(live.origin));h.grants.add(sites.pattern(paused.origin));await flush();
+  h.open.push({id:4,url:live.origin+'/project/a/b/flow/c/chart'},{id:5,url:live.origin+'/projects',discarded:true},{id:6,url:paused.origin+'/projects'},{id:7,url:denied.origin+'/projects'});
+  h.calls.length=0;h.events.installed({reason:'update'});await flush();await flush();
+  assert.deepEqual(h.queries,[sites.pattern(live.origin)],'never queries paused or unpermitted sites');
+  assert.equal(h.calls.length,2);assert.ok(h.calls.every(call=>call.target.tabId===4&&call.target.frameIds[0]===0&&call.injectImmediately===true));
+  assert.equal(typeof h.calls[0].func,'function','retire the orphan before the gate');assert.deepEqual([...h.calls[1].files],['sites.js','bootstrap.js']);
+  h.calls.length=0;h.events.installed({reason:'chrome_update'});await flush();await flush();assert.equal(h.calls.length,0,'a browser update orphans nothing');
+});
+
+test('retire wakes an orphan and clears a reused world before the new gate',async()=>{
+  const source=fs.readFileSync(path.join(base,'worker.js'),'utf8'),body=source.slice(source.indexOf('const retire='),source.indexOf('};',source.indexOf('const retire='))+2);
+  let destroyed=0;const added=[];
+  const env={document:{documentElement:{appendChild(n){added.push(n);}},createComment(){return {remove(){added.push('removed');}};}},
+    CogGraphiteController:{destroy(){destroyed++;}},CogGraphiteGate:{},CogGraphiteSession:{},CogGraphitePreloaded:true,CogGraphiteStart(){},CogGraphiteSites:sites};
+  env.globalThis=env;vm.runInNewContext(body+';retire();',env);
+  assert.equal(added.length,2,'one childList ping in and out');assert.equal(destroyed,1);
+  for(const name of ['CogGraphiteGate','CogGraphiteController','CogGraphiteSession','CogGraphitePreloaded','CogGraphiteStart'])assert.equal(name in env,false,name);
+  assert.ok(env.CogGraphiteSites,'shared helpers stay');
 });
 
 test('registered scripts share storage reads and supersede an in-flight worker activation',async()=>{
