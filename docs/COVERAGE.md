@@ -2,7 +2,7 @@
 
 This page lists the screens checked against a local capture of a real Cognigy page. Captures stay private, so this list is how contributors know what has been checked.
 
-The sections below are dated by when each was checked. The source is now at 0.15.0. The older capture survey was last run on 2026-10-27, against 0.14.100. In that capture survey, each listed screen was put in Dark and sampled for remaining light surface; results were between 0% and 4%, with no refused component family. This is a historical capture result, not evidence for source changes committed on 2026-10-28 or a live startup/transition acceptance. See the [current source checkpoint](STATUS-2026-10-29.md).
+The sections below are dated by when each was checked. The source is now at 0.15.1. The older capture survey was last run on 2026-10-27, against 0.14.100. In that capture survey, each listed screen was put in Dark and sampled for remaining light surface; results were between 0% and 4%, with no refused component family. This is a historical capture result, not evidence for source changes committed on 2026-10-28 or a live startup/transition acceptance. See the [current source checkpoint](STATUS-2026-10-29.md).
 
 ## Authoring
 
