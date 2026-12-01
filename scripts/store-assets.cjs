@@ -19,7 +19,11 @@ const shot=(title,sub,image)=>page(1280,800,`<div style="padding:56px 64px 0"><d
 <h1 style="font-size:46px;margin-top:28px">${title}</h1><p style="font-size:22px;margin-top:10px">${sub}</p></div>
 <img src="${uri(image)}" style="position:absolute;left:140px;bottom:36px;width:1000px;border-radius:18px;box-shadow:0 20px 60px #0008">`);
 const store=()=>({
-  'screenshot-1-dark.jpg':shot('Dark mode for Cognigy.AI','Only colours change. Layout, controls and images stay the same.','docs/images/popup-ink.png'),
+  // The flow editor itself, cropped so node labels stay legible at 1280x800.
+  'screenshot-1-dark.jpg':page(1280,800,`<div style="padding:52px 64px 0"><div class=mark><img src="${uri('extension/icons/icon-128.png')}" width=40 height=40><span style="font-size:20px;font-weight:600">${name}</span></div>
+<h1 style="font-size:44px;margin-top:22px">Dark mode for Cognigy.AI</h1></div>
+<div style="position:absolute;left:64px;right:64px;top:212px;bottom:0;overflow:hidden;border:1px solid #48557a;border-bottom:0;border-radius:18px 18px 0 0;box-shadow:0 0 0 6px #3694fc14,0 -10px 60px #0008;background:#15191f">
+<img src="${jpg('docs/images/ui-flow-editor.jpg')}" style="display:block;width:1500px"></div>`),
   'screenshot-2-light.jpg':shot('Follows your system by default','System, Dark or Original, per site. Enable any Cognigy site in one click.','docs/images/popup-paper.png'),
   'promo-small-440x280.jpg':page(440,280,promo(440,280)),
   'promo-marquee-1400x560.jpg':page(1400,560,promo(1400,560))
