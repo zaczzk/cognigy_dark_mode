@@ -2247,7 +2247,9 @@
       family='chart';
       if(enabled(family)&&flowRoute==='chart'&&chart && chart.closest('#flowChartEditorTabContent')) {
         const paths=all(chart,':scope > svg > path');
-        const connectorsSafe=paths.length>0&&paths.every(e=>{const g=getComputedStyle(e);return g.fill==='none'&&['rgb(234, 234, 234)','rgb(156, 163, 175)'].includes(g.stroke);});
+        // After a test message runs the flow, the executed path is drawn in green with a highlighted class; that green stays native.
+        const executed=e=>e.classList.contains('highlighted')&&getComputedStyle(e).fill==='none'&&getComputedStyle(e).stroke==='rgb(97, 209, 136)';
+        const connectorsSafe=paths.length>0&&paths.every(e=>{const g=getComputedStyle(e);return executed(e)||g.fill==='none'&&['rgb(234, 234, 234)','rgb(156, 163, 175)'].includes(g.stroke);});
         if(connectorsSafe && surface(chart,'canvas',['rgb(249, 249, 254)','rgb(249, 250, 251)'])) {
           boundaries.push([chart,family]);
           applied++;
@@ -2256,7 +2258,7 @@
           const stage=chart.parentElement;if(stage&&stage.id==='chartEditor')surface(stage,'canvas',['rgb(249, 250, 251)']);
           all(chart,':scope > svg > path').forEach(e=>{
             const g=getComputedStyle(e);
-            if(g.fill==='none'&&['rgb(234, 234, 234)','rgb(156, 163, 175)'].includes(g.stroke))slot(e,'connector');else partial=true;
+            if(g.fill==='none'&&['rgb(234, 234, 234)','rgb(156, 163, 175)'].includes(g.stroke))slot(e,'connector');else if(!executed(e))partial=true;
           });
           // Category tints (icon tiles, tinted mini nodes) take a dark tint of the same hue when every glyph and text leaf has the hue's native ink.
           const TINTS={'rgb(242, 240, 250)':['c26-tint-violet','violet','rgb(110, 86, 207)'],'rgb(230, 251, 248)':['c26-tint-teal','teal','rgb(0, 128, 112)'],'rgb(251, 230, 242)':['c26-tint-pink','pink','rgb(183, 51, 122)'],'rgb(233, 236, 251)':['c26-tint-indigo','indigo','rgb(59, 67, 159)'],'rgb(255, 239, 224)':['c26-tint-orange','orange','rgb(255, 138, 0)'],'rgb(236, 245, 254)':['c26-badge','accent','rgb(18, 107, 206)'],'rgb(255, 248, 230)':['c26-badge-warn','warning','rgb(122, 88, 0)'],'rgb(239, 251, 241)':['c26-badge-ok','success','rgb(24, 99, 41)'],'rgb(243, 244, 246)':['mini','secondary','rgb(75, 85, 99)']};
