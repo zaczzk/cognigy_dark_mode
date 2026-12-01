@@ -44,7 +44,7 @@ Source, privacy policy and issues: https://github.com/zaczzk/cognigy_dark_mode
 **Graphics:**
 - **Store icon (128x128):** `extension/icons/icon-128.png`.
 - **Small promo tile (440x280, required):** run `node scripts/store-assets.cjs`. It writes `store-assets/promo-small-440x280.jpg` (and a popup screenshot) from the real UI. `store-assets/` stays out of git.
-- **Screenshots** (1 required, up to 5; 1280x800 or 640x400, JPEG or 24-bit PNG): use the five unified-layout captures below. Store-ready 1280x800 PNG versions (scaled to 1280 wide, centred on a dark canvas) are in `docs/images/store/`; upload those, because the store rejects other sizes. They already have names, emails and project titles replaced with placeholders. The popup image (`docs/images/popup-paper.png`, `popup-ink.png`) can be a sixth source if you drop one of these.
+- **Screenshots** (1 required, up to 5; 1280x800 or 640x400, JPEG or 24-bit PNG): use the five unified-layout captures below. Store-ready 1280x800 PNG versions (scaled to 1280 wide, centred on a dark canvas; the flow editor and Edit Node shots come from 1920x1080 captures) are in `docs/images/store/`; upload those, because the store rejects other sizes. They already have names, emails and project titles replaced with placeholders. The popup image (`docs/images/popup-paper.png`, `popup-ink.png`) can be a sixth source if you drop one of these.
 
 | # | File | Caption |
 |---|---|---|

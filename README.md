@@ -35,10 +35,13 @@ Needs Chrome 120+.
 
 Names and emails are placeholders.
 
+![Flow editor](docs/images/ui-flow-editor.jpg)
+
+![Edit Node panel](docs/images/ui-edit-node.jpg)
+
 | | |
 |---|---|
-| ![Flows list](docs/images/ui-flows.jpg) | ![Flow editor](docs/images/ui-flow-editor.jpg) |
-| ![Edit Node panel](docs/images/ui-edit-node.jpg) | ![Admin Center](docs/images/ui-admin-center.jpg) |
+| ![Flows list](docs/images/ui-flows.jpg) | ![Admin Center](docs/images/ui-admin-center.jpg) |
 
 ## Coverage
 
