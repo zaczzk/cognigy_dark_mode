@@ -2395,6 +2395,12 @@
       if(enabled(family)&&inspectorEligible && surface(inspector,'panel')) {
         boundaries.push([inspector,family]);
         if(slotFillerInspector||newIntentInspector||newFlowInspector||newLlmInspector||newLexiconInspector||newNluInspector||newSingleNameInspector||newHandoverInspector||newSnapshotInspector)workspaceComponents(inspector);else controls(inspector);
+        // A CognigyScript field shows a token as a teal pill (own data-slot) led by a solid teal glyph disc.
+        for(const pill of all(inspector,'[data-test="CognigyTextEditableField"] span[data-slot="c26-token-pill"]')) {
+          const disc=pill.firstElementChild,m=disc&&/^rgb\((\d+), (\d+), (\d+)\)$/.exec(paintValue(disc,'backgroundColor'));
+          if(paintValue(pill,'backgroundColor')!=='rgb(230, 251, 248)'||paintValue(pill,'color')!=='rgb(12, 114, 98)'||pill.childElementCount!==1||!m||Math.max(+m[1],+m[2],+m[3])>200||paintValue(disc,'color')!=='rgb(255, 255, 255)'||!surface(pill,'c26-tint-teal c26-tint-line',['rgb(230, 251, 248)'])){rejected.add(family);continue;}
+          plan(pill,'data-cg-text','teal');slot(disc,'native-semantic-surface');plan(disc,'data-cg-text','on-button');all(disc,'svg').forEach(s=>plan(s,'data-cg-text','on-button'));
+        }
         if(newNluInspector||newHandoverInspector) {
           // Native provider artwork and yellow deprecation chips remain unchanged.
           for(const radio of all(inspector,'[role="radiogroup"] .MuiRadio-root')) {
