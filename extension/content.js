@@ -152,6 +152,9 @@ globalThis.CogGraphiteStart=() => {
       const heldFamilies=new Set();
       // A settled retry keeps held paint only for a refusal the adapters flagged as transient (a native transition still running).
       const transient=new Set(result.retryFamilies||[]);
+      // A region returned to native on a mutation pass keeps its last good paint the same way, until its settled retry confirms it.
+      const regionRoots=isSettledRetry?[]:(result.regionRoots||[]),heldRegions=new Set();
+      for(const [el,name,value,family] of held)if(regionRoots.some(([r,o])=>o===family&&r.contains(el))&&!failedNow.includes(family)&&el.isConnected&&!el.hasAttribute(name)&&value!==null){own(el,name,value,family,transitionGuards.has(el)?null:{transitionDuration:'0s'});heldRegions.add(family);}
       for(const [el,name,value,family] of held)if(failedNow.includes(family)&&(!isSettledRetry||transient.has(family)&&(transientRetries.get(family)||0)<3)&&el.isConnected&&!el.hasAttribute(name)&&value!==null){own(el,name,value,family,transitionGuards.has(el)?null:{transitionDuration:'0s'});heldFamilies.add(family);}
       releaseTransitions();
       // A family still showing its held paint is not reported refused until its retry confirms the refusal.
@@ -160,7 +163,7 @@ globalThis.CogGraphiteStart=() => {
       for(const f of heldFamilies)heldRefusals.add(f);
       // A refusal is rechecked once the DOM settles when it holds paint or is new, so one seen mid-load cannot stick until a reload.
       // A family that was already refused and holds nothing costs no extra pass.
-      const retry=new Set([...(result.retryFamilies||[]),...(isSettledRetry?[]:failedNow.filter(f=>heldFamilies.has(f)||!priorRefused.includes(f)))]);
+      const retry=new Set([...(result.retryFamilies||[]),...heldRegions,...(isSettledRetry?[]:failedNow.filter(f=>heldFamilies.has(f)||!priorRefused.includes(f)))]);
       for(const family of settledRetries.keys())if((!only||only.has(family))&&(isSettledRetry||!retry.has(family)))cancelRetries(new Set([family]));
       // A settled retry that still sees a transient refusal is rechecked again, at most three times in a row.
       if(isSettledRetry)for(const family of transient)if(heldFamilies.has(family)){transientRetries.set(family,(transientRetries.get(family)||0)+1);retry.add(family);}
@@ -185,6 +188,12 @@ globalThis.CogGraphiteStart=() => {
       // route that is still loading keeps it. resolve() restores it on the next route.
       // Bare /admincenter only redirects client-side to /admincenter/dashboard (bare /admincenter/opscenter to its overview), and the retired
       // project /dashboard redirects to /projects after mounting a blank layout: keep the canvas through both.
+      // A client-side redirect stub (bare /admincenter, /admincenter/opscenter) renders nothing of its own for a moment:
+      // the previous page's paint is kept on its still-connected elements until the redirect lands, instead of flashing native.
+      if(!result.applied&&!hasPaint&&!isSettledRetry&&/^\/admincenter(?:\/opscenter(?:\/[^/]+)?)?\/?$/.test(loc.pathname||'')&&held.some(([el])=>el.isConnected)) {
+        for(const [el,name,value,family] of held)if(el.isConnected&&!el.hasAttribute(name)&&value!==null)own(el,name,value,family,{transitionDuration:'0s'});
+        state=priorState;refusedFamilies=priorRefused;return;
+      }
       if (!result.applied && !hasPaint) { clear(); if(session&&!result.failedFamilies&&!/^\/(?:admincenter(?:\/opscenter)?|project\/[^/]+\/[^/]+\/dashboard)\/?$/.test(loc.pathname||'')&&document.querySelector?.('#app-container'))document.documentElement.removeAttribute('data-cg-startup'); state.status='unsupported';
         // A refusal that leaves nothing painted (every Admin or Insights surface is one family) still names its site.
         if(build.candidateId==='development'&&refusedFamilies.length){const sites=result.refusalSites||{};own(document.documentElement,'data-cg-refused',refusedFamilies.map(f=>f+'@'+(sites[f]||'?')).join(' '));}
@@ -196,6 +205,9 @@ globalThis.CogGraphiteStart=() => {
       // Diagnostics: families kept native plus the adapters.js line that refused them, e.g. "inspector@1650".
       const sites=result.refusalSites||{},refused=refusedFamilies.map(f=>f+'@'+(sites[f]||'?')).join(' ');
       if(refused&&build.candidateId==='development')own(document.documentElement,'data-cg-refused',refused);else disown(document.documentElement,'data-cg-refused');
+      // Development builds also name regions returned to native by a region-scoped refusal, e.g. "c26-page@region:main#mainContent".
+      const regions=Object.entries(result.regionSites||{}).map(([f,r])=>f+'@'+r).join(' ');
+      if(regions&&build.candidateId==='development')own(document.documentElement,'data-cg-region',regions);else disown(document.documentElement,'data-cg-region');
       state = {appliedMode:'dark',status:result.partial?'partial':mode==='system'?'system-dark':'dark'};
       const insightsNav=document.querySelector?.('nav[aria-label="Insights"]');
       const insightsMain=document.querySelector?.('main#insightsMainContent');

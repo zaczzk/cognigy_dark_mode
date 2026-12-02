@@ -918,7 +918,10 @@
       const route=/^\/project\/[^/]+\/[^/]+(?:\/(flow\/[^/]+(?:\/(chart|nlu|settings)(?:\/intent\/[^/]+|\/[^/]+)?)?|flows|ai-agents(?:\/edit\/[^/]+\/(?:jobs(?:\/[^/]+)?|persona)|\/[^/]+(?:\/[^/]+)?)?|knowledge(?:\/[^/]+(?:\/[^/]+)?)?|endpoints|endpoint\/[^/]+|snapshots|large-language-models|playbooks|settings|lexicons|goals|goal\/new|connections|nlu-connectors|functions|handover-providers|locales|tokens|members|contacts|simulator(?:\/(?:overview|scenarios|runner|create))?|logs|trainer|extensions|packaging|ai-agents-v2(?:\/new\/manual\/config)?|knowledge-v2|simulator-v2|goals-v2|logs-v2|endpoints-v2|handover-providers-v2|connections-v2|functions-v2|playbooks-v2|nlu-settings|snapshot-2|copilot|ai-voice-providers|directory|contact-profiles|platform-agent))?\/?$/.test(loc.pathname);
       // Project pages built from the shared shadcn components (see the c26-page family below).
       const c26Page=/^\/project\/[^/]+\/[^/]+\/(?:ai-agents-v2|flows|knowledge-v2|simulator-v2|goals-v2|logs-v2|endpoints-v2|handover-providers-v2|connections-v2|functions-v2|playbooks-v2|snapshot-2|packaging|locales|tokens|members|settings|ai-voice-providers|directory|contact-profiles|nlu-connectors|lexicons|trainer|copilot|extensions|platform-agent)(?:\/[^/]+)*\/?$/.test(loc.pathname)||/^\/project\/[^/]+\/[^/]+\/ai-agents\/?$/.test(loc.pathname)&&!!unique(app,'[data-unified-layout-root="true"] main > [data-test="aiAgentRoot"]');
-      if(!route&&!workspaceRoute&&!c26Page&&!voiceAdminRoute) return {applied:false,partial:true};
+      // A project route no adapter claims (not_found, a new page) still has the unified shell: the shell paints and the unknown page fails closed.
+      const unclaimed=!route&&!c26Page&&/^\/project\/[^/]+\/[^/]+\/[^/]+/.test(loc.pathname)&&!!unique(app,'[data-unified-layout-root="true"]');
+      if(!route&&!workspaceRoute&&!c26Page&&!voiceAdminRoute&&!unclaimed) return {applied:false,partial:true};
+      if(unclaimed)partial=true;
       if(workspaceRoute)workspacePage(app);
       // Account navigation is rendered outside the workspace page. Own only
       // the exact reverse-linked global menu, on already recognized app routes.
@@ -2782,7 +2785,7 @@
     }
     // Atomic text/surface dependency guard. Unknown transparent text or input
     // cannot inherit a dark surface. Inspect node types/lengths, never contents.
-    const failed=new Set(rejected),failedRoots=[];
+    const failed=new Set(rejected),failedRoots=[],regionSites=new Map(),regionFamilies=new Set();
     const hasPaint=e=>combined.get(e)?.has('data-cg-slot');
     // Slots that recolour only an edge leave the native fill showing: they are not a painted surface.
     const LINE_ONLY=['c26-line','field-outline'];
@@ -2834,7 +2837,7 @@
         let kind=null;
         if(!own&&e.childElementCount<=1&&[...e.children].every(c=>!!rgbaOf(paintValue(c,'backgroundColor')))&&Math.min(box.width,box.height)>0&&Math.min(box.width,box.height)<=8&&Math.max(box.width,box.height)>=24)kind='c26-sep';
         else if(neutralLight(bg,225)&&e.matches('span,code,kbd,mark,small')&&own&&box.height<=32&&[...e.children].every(c=>c.tagName.toLowerCase()==='svg')&&inked(e))kind='c26-badge';
-        else if(neutralLight(bg,225)&&e.matches('button,[role="button"]')&&!e.matches(':disabled,[aria-disabled="true"]')&&box.height<=48&&!e.querySelector('img,canvas,video,picture')&&
+        else if(neutralLight(bg,225)&&e.matches('button,[role="button"]')&&(!e.matches(':disabled,[aria-disabled="true"]')||bg==='rgb(255, 255, 255)')&&box.height<=48&&!e.querySelector('img,canvas,video,picture')&&
           [e,...e.querySelectorAll('*')].every(t=>t.closest('svg')||!Array.from(t.childNodes).some(n=>n.nodeType===3&&/\S/.test(n.nodeValue))||inked(t)))kind='secondary-button';
         if(kind&&!(kind==='c26-sep'&&paleTint(bg))&&!neutralLight(bg,200))kind=null;
         // A pale tinted tile, callout or avatar (primary-25..200, warning and success tints), or a selected table header row.
@@ -2854,6 +2857,7 @@
         if(kind){if(!combined.has(e))combined.set(e,new Map());const prior=combined.get(e).get('data-cg-slot');combined.get(e).set('data-cg-slot',{owner:prior?.owner||owner,value:[...new Set([...(prior?.value||'').split(' ').filter(Boolean),kind])].join(' ')});}
       }
       for(const e of candidates) {
+        if(failedRoots.some(([r,o])=>o===owner&&r.contains(e)))continue;
         // An outline icon on owned dark paint with a neutral dark native colour takes the icon ink (select arrows, adornments).
         if(e.tagName.toLowerCase()==='svg'&&!e.parentElement?.closest('svg')) {
           if(!combined.get(e)?.has('data-cg-text')&&!e.closest(PROTECTED)&&!islands.some(i=>i.contains(e))&&!e.style.getPropertyPriority('color')&&e.getClientRects().length) {
@@ -2904,11 +2908,15 @@
         }
         if(!covered&&disabledOnly)continue;
         if(!covered) {
-          // A portal boundary (popover paper, dialog) outside the app keeps its own opaque light fill with no themed ink above it,
-          // so leaving only it native is readable on its own; page regions still refuse their family.
-          const rootFill=paintValue(root,'backgroundColor');
-          let inkAbove=false;for(let p=root.parentElement;p&&!inkAbove;p=p.parentElement)inkAbove=!!combined.get(p)?.has('data-cg-text')||p.hasAttribute('data-cg-text');
-          if(!doc.getElementById('app-container')?.contains(root)&&root!==doc.body&&lightOpaque(rootFill)&&getComputedStyle(root).backgroundImage==='none'&&!inkAbove){failedRoots.push([root,owner]);retryFamilies.add(owner);partial=true;break;}
+          // Region-scoped refusal. The nearest painted ancestor (up to the boundary root) whose own native fill is opaque light,
+          // with no themed ink above it, goes back to native as a whole: its native light fill and native ink read on their own,
+          // and the rest of the family keeps its paint. A portal root outside the app qualifies the same way. Only when no such
+          // region exists does the family refuse. Either way a settled retry rechecks it.
+          const inkAbove=n=>{for(let p=n.parentElement;p;p=p.parentElement)if(combined.get(p)?.has('data-cg-text')||p.hasAttribute('data-cg-text'))return true;return false;};
+          const nativeLight=n=>lightOpaque(paintValue(n,'backgroundColor'))&&getComputedStyle(n).backgroundImage==='none';
+          let region=null;
+          for(let p=e;p&&!region;p=p===root?null:p.parentElement)if(p!==doc.body&&p!==doc.documentElement&&(fillPaint(p)||p===root&&!doc.getElementById('app-container')?.contains(root))&&nativeLight(p)&&!inkAbove(p))region=p;
+          if(region){failedRoots.push([region,owner]);regionFamilies.add(owner);partial=true;if(diagnostics&&!regionSites.has(owner))regionSites.set(owner,'region:'+region.tagName.toLowerCase()+(region.id?'#'+region.id:''));continue;}
           if(diagnostics&&!refusalSites.has(owner))refusalSites.set(owner,'text:'+e.tagName.toLowerCase()+(e.id?'#'+e.id:'')+'.'+[...e.classList].filter(c=>!/^jss/.test(c)).slice(0,3).join('.')+' c='+paintValue(e,'color')+' in='+(e.closest('[data-slot]')?.getAttribute('data-slot')||e.parentElement?.tagName.toLowerCase()||''));
           failed.add(owner);break;
         }
@@ -2928,7 +2936,7 @@
     for(const [el,attrs] of combined) for(const [name,{value,owner}] of attrs)if(!failed.has(owner)){own(el,name,value,owner,transitions.get(el));committed++;}
     for(const [portal,link] of pendingAuditTooltipLinks)if(!failed.has(link.family||'admin'))auditTooltipLinks.set(portal,link);
     if(!failed.has('agents'))for(const [portal,link] of pendingAgentTooltipLinks)agentTooltipLinks.set(portal,link);
-    return {applied:committed>0,partial:partial||failed.size>0,failedFamilies:[...failed],refusalSites:Object.fromEntries(refusalSites),retryFamilies:[...retryFamilies]};
+    return {applied:committed>0,partial:partial||failed.size>0,failedFamilies:[...failed],refusalSites:Object.fromEntries(refusalSites),regionSites:Object.fromEntries(regionSites),regionFamilies:[...regionFamilies],regionRoots:failedRoots,retryFamilies:[...retryFamilies]};
   }
   globalThis.CogGraphiteAdapters=Object.freeze({qualify});
 })();
