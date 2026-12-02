@@ -28,7 +28,7 @@ globalThis.CogGraphiteStart=() => {
     verification='sending';
     chrome.runtime.sendMessage({type:'CG_VERIFIED',rev:session.rev}).then(result=>{verification=result?.ok?'done':'pending';},()=>{verification='pending';});
   }
-  const settledRetries=new Map();
+  const settledRetries=new Map(),transientRetries=new Map();
   // Keep geometry/opacity transitions intact. App colour transitions must not
   // interpolate through their native light colours during a synchronous recheck.
   const transitionGuards=new Map();
@@ -131,7 +131,7 @@ globalThis.CogGraphiteStart=() => {
     deferredFull=false;
     // Last good paint of the families being requalified. A family that refuses on a mutation pass keeps it
     // until its settled retry confirms the refusal, so a passing hover, tooltip or load state never flashes native.
-    const held=isSettledRetry?[]:[...marked].flatMap(([el,attrs])=>[...attrs].filter(([,{family}])=>family!=='palette'&&(!only||only.has(family))).map(([name,{family}])=>[el,name,el.getAttribute(name),family]));
+    const held=[...marked].flatMap(([el,attrs])=>[...attrs].filter(([,{family}])=>family!=='palette'&&(!only||only.has(family))).map(([name,{family}])=>[el,name,el.getAttribute(name),family]));
     clear(only,true);
     try {
       // The captured Projects logo banner exists before its page headings/list.
@@ -150,14 +150,20 @@ globalThis.CogGraphiteStart=() => {
       // Held markers return before transitions are released: a kept guard needs no read, and an element never guarded
       // (no colour transition when it was first owned) is passed as such, so no style is read between these writes.
       const heldFamilies=new Set();
-      for(const [el,name,value,family] of held)if(failedNow.includes(family)&&el.isConnected&&!el.hasAttribute(name)&&value!==null){own(el,name,value,family,transitionGuards.has(el)?null:{transitionDuration:'0s'});heldFamilies.add(family);}
+      // A settled retry keeps held paint only for a refusal the adapters flagged as transient (a native transition still running).
+      const transient=new Set(result.retryFamilies||[]);
+      for(const [el,name,value,family] of held)if(failedNow.includes(family)&&(!isSettledRetry||transient.has(family)&&(transientRetries.get(family)||0)<3)&&el.isConnected&&!el.hasAttribute(name)&&value!==null){own(el,name,value,family,transitionGuards.has(el)?null:{transitionDuration:'0s'});heldFamilies.add(family);}
       releaseTransitions();
       refusedFamilies=[...new Set([...refusedFamilies,...(result.failedFamilies||[]).filter(f=>families.includes(f))])];
       // A refusal is rechecked once the DOM settles when it holds paint or is new, so one seen mid-load cannot stick until a reload.
       // A family that was already refused and holds nothing costs no extra pass.
       const retry=new Set([...(result.retryFamilies||[]),...(isSettledRetry?[]:failedNow.filter(f=>heldFamilies.has(f)||!priorRefused.includes(f)))]);
       for(const family of settledRetries.keys())if((!only||only.has(family))&&(isSettledRetry||!retry.has(family)))cancelRetries(new Set([family]));
-      if(!isSettledRetry)for(const family of retry) {
+      // A settled retry that still sees a transient refusal is rechecked again, at most three times in a row.
+      if(isSettledRetry)for(const family of transient)if(heldFamilies.has(family)){transientRetries.set(family,(transientRetries.get(family)||0)+1);retry.add(family);}
+      for(const family of [...transientRetries.keys()])if((!only||only.has(family))&&!failedNow.includes(family))transientRetries.delete(family);
+      if(!isSettledRetry||heldFamilies.size)for(const family of retry) {
+        if(isSettledRetry&&!heldFamilies.has(family))continue;
         // Continuous mutations must not keep moving an existing deadline.
         // The attempt reads the then-current DOM, never an earlier paint plan.
         if(settledRetries.has(family))continue;

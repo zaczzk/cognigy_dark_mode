@@ -228,7 +228,8 @@
           // Its Default Reply text row sits on the same pale blue.
           family==='utility'&&/\/nlu\/intent\/[^/]+\/?$/.test(loc.pathname)&&e.matches('.c26-legacy-cognigy-text-input-row')&&!!unique(e,':scope > [data-test="CognigyTextEditableField"][contenteditable="true"][role="textbox"]');
         const adminReadonly=family==='admin'&&paintValue(e,'backgroundColor')==='rgb(240, 246, 253)'&&(getComputedStyle(e).borderLeftWidth==='4px'||root.id==='editSidebarWrapper'&&e.matches('.MuiInputBase-root.MuiInput-root')&&!!unique(e,':scope > input.MuiInputBase-input'));
-        if(surface(e,'field',[...LIGHT,TRANSPARENT,'rgb(245, 245, 246)',...(adminReadonly||itemRow||annotationField?['rgb(240, 246, 253)']:[]),...(wizardField||agentEditable||focusedAgent||focusedSlot||focusedNode||focusedHandover||focusedKnowledge||focusedScenario||autocompleteHover||goalStepField||trainerField?['rgb(236, 236, 237)']:[])])) {
+        const fieldFill=paintValue(e,'backgroundColor');
+        if(surface(e,'field',[...(lightOpaque(fieldFill)?[fieldFill]:[]),...LIGHT,TRANSPARENT,'rgb(245, 245, 246)',...(adminReadonly||itemRow||annotationField?['rgb(240, 246, 253)']:[]),...(wizardField||agentEditable||focusedAgent||focusedSlot||focusedNode||focusedHandover||focusedKnowledge||focusedScenario||autocompleteHover||goalStepField||trainerField?['rgb(236, 236, 237)']:[])])) {
           if(e.matches('.MuiInputBase-root')&&!e.querySelector(':scope > input:-webkit-autofill'))text(e);
           all(e,':scope > .MuiOutlinedInput-notchedOutline').forEach(outline=>slot(outline,'field-outline'));
         // An unknown opaque light field stays native, unless something inside it (adornment icons, buttons) was already themed.
@@ -318,10 +319,13 @@
           }
           const paper=target?.parentElement;
           const trainerChoice=family==='utility'&&loc.pathname.endsWith('/trainer')&&combo.closest('[data-test="IntentTrainerHeader"]')&&input?.matches('#flowSelectId,#intentSelectId,#recordsSelectId,#foundIntentSelectId,#foundSlotSelectId,#intentScoreSelectId');
+          const popperMark=[plans.length,boundaries.length];let popperNative=false;
           if(!input||!safe(input)||!target?.matches('[role="listbox"]')||
             !paper?.matches('.MuiPaper-root.MuiAutocomplete-paper')||!paper.closest('.MuiAutocomplete-popper')||
             !['rgba(0, 0, 0, 0.1) 0px 8px 8px -8px',...(trainerChoice?['none']:[])].includes(paintValue(paper,'boxShadow'))||
-            !surface(paper,'overlay',['rgb(245, 245, 246)'])) {rejected.add(family);continue;}
+            !surface(paper,'overlay',['rgb(245, 245, 246)'])) {plans.length=popperMark[0];boundaries.length=popperMark[1];continue;}
+          // An option shape this popper does not know leaves the whole popper native (its own white paper and dark ink),
+          // never the family: the plans made for it are taken back.
           plan(paper.closest('.MuiAutocomplete-popper'),'data-cg-owner',family);
           boundaries.push([paper,family]);slot(paper,'agent-dropdown-shadow');
           const options=Array.from(target.children);
@@ -354,7 +358,7 @@
               label.style.color!=='inherit'||paintValue(label,'color')!==paintValue(option,'color')||
               paintValue(label,'backgroundColor')!==TRANSPARENT||getComputedStyle(label).backgroundImage!=='none'||getComputedStyle(label).opacity!=='1'||
               !TEXT.includes(paintValue(option,'color'))||
-              !surface(option,'agent-option',['rgb(245, 245, 246)','rgba(0, 0, 0, 0.04)',...option.getAttribute('aria-selected')==='true'?['rgba(0, 0, 0, 0.08)']:[]])) {rejected.add(family);continue;}
+              !surface(option,'agent-option',['rgb(245, 245, 246)','rgba(0, 0, 0, 0.04)',...option.getAttribute('aria-selected')==='true'?['rgba(0, 0, 0, 0.08)']:[]])) {popperNative=true;break;}
             text(option);slot(label,'agent-option-label');
             if(tailIcon){text(tailIcon.firstElementChild,'icon');text(tailIcon.lastElementChild);}
             if(modelChip) {
@@ -363,6 +367,8 @@
               if(modelChip.childElementCount===1&&chipLabel&&!chipLabel.childElementCount&&/^rgb\(\d+, \d+, \d+\)$/.test(paintValue(modelChip,'backgroundColor'))&&getComputedStyle(modelChip).backgroundImage==='none'&&['rgba(0, 0, 0, 0.87)','rgb(255, 255, 255)'].includes(paintValue(chipLabel,'color'))){slot(modelChip,'native-semantic-surface');if(paintValue(chipLabel,'color')!=='rgb(255, 255, 255)')plan(chipLabel,'data-cg-text','native-dark');}
               else rejected.add(family);
             }
+            // A monochrome provider logo (a neutral dark svg) takes the icon ink; image logos stay native.
+            if(providerOption)all(label,'svg').forEach(svg=>{if(['text','secondary','muted'].includes(inkRole(paintValue(svg,'color')))){text(svg,'icon');mono(svg);}});
             if(modelOption) {
               const icon=label.firstElementChild;
               text(icon,'icon');
@@ -370,6 +376,7 @@
               all(label,':scope > span,:scope > span > span').forEach(e=>text(e,'secondary'));
             }
           }
+          if(popperNative){plans.length=popperMark[0];boundaries.length=popperMark[1];}
         }
     }
     // Admin Center and Insights have independent page identities. Their plans
@@ -1347,9 +1354,10 @@
         const aligned=[...doc.querySelectorAll('body > [data-scope] > div:not([data-radix-popper-content-wrapper]) > [data-slot="select-content"][role="listbox"],#app-container > [data-scope] > div > div:not([data-radix-popper-content-wrapper]) > [data-slot="select-content"][role="listbox"]')].map(e=>e.parentElement).filter(w=>getComputedStyle(w).position==='fixed');
         // A Base UI combobox (endpoint Target picker) portals a presentation positioner holding its popup.
         const based=all(doc,'[data-base-ui-portal] > [role="presentation"]').filter(w=>w.children.length===1&&w.firstElementChild.matches('[data-slot="combobox-content"]'));
-        if(enabled(family)) for(const wrap of [...doc.querySelectorAll('[data-radix-popper-content-wrapper]'),...aligned,...based]) {
-          const pop=wrap.children.length===1?wrap.firstElementChild:null;
-          if(!pop||!pop.matches('[data-slot="popover-content"],[data-slot="dropdown-menu-content"],[data-slot="select-content"],[data-slot="prompt-template-token-menu"],[data-slot="combobox-content"]'))continue;
+        // A Base UI combobox popup can also sit in its portal without a single-child positioner (endpoint Snapshot, simulator Scenario).
+        const loose=all(doc,'[data-base-ui-portal] [data-slot="combobox-content"]').filter(c=>!based.some(w=>w.firstElementChild===c)).map(c=>[c.closest('[data-base-ui-portal]'),c]);
+        if(enabled(family)) for(const [wrap,pop] of [...[...doc.querySelectorAll('[data-radix-popper-content-wrapper]'),...aligned,...based].map(w=>[w,w.children.length===1?w.firstElementChild:null]),...loose]) {
+          if(!pop||!pop.matches('[data-slot="popover-content"],[data-slot="dropdown-menu-content"],[data-slot="select-content"],[data-slot="prompt-template-token-menu"],[data-slot="prompt-template-token-reference"],[data-slot="combobox-content"]'))continue;
           boundaries.push([pop,family]);plan(wrap,'data-cg-owner',family);
           if(!paint(pop,'overlay'))rejected.add(family);
           if(LINES.includes(paintValue(pop,'borderTopColor'))&&parseFloat(getComputedStyle(pop).borderTopWidth)>0)slot(pop,'c26-line');
@@ -2398,7 +2406,9 @@
               if(chart.contains(e)||e.closest('.chartNode'))continue;
               const bg=paintValue(e,'backgroundColor'),st=getComputedStyle(e);
               if(bg==='rgb(229, 231, 235)'&&e.tagName==='DIV')surface(e,'c26-sep',['rgb(229, 231, 235)']);
-              else if(bg==='rgb(255, 255, 255)'&&e.tagName==='DIV'&&parseFloat(st.borderTopWidth)>0){if(surface(e,'toolbar',['rgb(255, 255, 255)']))slot(e,'c26-line');}
+              else if(bg==='rgb(255, 255, 255)'&&e.tagName==='DIV'&&parseFloat(st.borderTopWidth)>0){if(surface(e,'toolbar',['rgb(255, 255, 255)'])){slot(e,'c26-line');
+                // Its buttons hover to a light grey natively; they take the dark hover.
+                all(e,':scope > button:not([aria-pressed="true"])').forEach(b=>surface(b,'c26-row',[TRANSPARENT,'rgb(243, 244, 246)']));}}
               else if(bg==='rgb(255, 255, 255)'&&e.tagName==='BUTTON'){if(surface(e,'c26-field',['rgb(255, 255, 255)']))slot(e,'c26-line');}
               else if(bg==='rgb(255, 255, 255)'&&e.tagName==='DIV')surface(e,'c26-clear',['rgb(255, 255, 255)']);
             }
@@ -2769,18 +2779,23 @@
     }
     // Atomic text/surface dependency guard. Unknown transparent text or input
     // cannot inherit a dark surface. Inspect node types/lengths, never contents.
-    const failed=new Set(rejected);
+    const failed=new Set(rejected),failedRoots=[];
     const hasPaint=e=>combined.get(e)?.has('data-cg-slot');
+    // Slots that recolour only an edge leave the native fill showing: they are not a painted surface.
+    const LINE_ONLY=['c26-line','field-outline'];
+    const fillPaint=e=>hasPaint(e)&&combined.get(e).get('data-cg-slot').value.split(' ').some(t=>!LINE_ONLY.includes(t));
     const textRange=doc.createRange();
     // Whether a boundary root sits on dark paint: the nearest ancestor with a fill is one we own (this pass or a kept family).
     const aboveDark=node=>{
       for(let p=node.parentElement;p;p=p.parentElement){
-        const owned=hasPaint(p)?combined.get(p).get('data-cg-slot').value:p.getAttribute('data-cg-slot');
-        if(owned)return !/(?:^| )native-/.test(owned);
+        const owned=(hasPaint(p)?combined.get(p).get('data-cg-slot').value:p.getAttribute('data-cg-slot')||'').split(' ').filter(t=>t&&!LINE_ONLY.includes(t));
+        if(owned.length)return !owned.some(t=>/^native-/.test(t));
         if(paintValue(p,'backgroundColor')!==TRANSPARENT||getComputedStyle(p).backgroundImage!=='none')return false;
       }
       return false;
     };
+    // A pale tint (Tailwind primary-25): opaque, every channel high, little chroma.
+    const paleTint=bg=>{const v=rgbaOf(bg);return !!v&&v[3]===1&&Math.min(v[0],v[1],v[2])>=225&&Math.max(v[0],v[1],v[2])-Math.min(v[0],v[1],v[2])<=16;};
     const neutralLight=(bg,min)=>{const v=rgbaOf(bg);return !!v&&v[3]===1&&Math.min(v[0],v[1],v[2])>=min&&Math.max(v[0],v[1],v[2])-Math.min(v[0],v[1],v[2])<=12;};
     for(const [root,owner] of boundaries) {
       // Shared ancestry is immutable during this read-only pass. Resolve each
@@ -2792,13 +2807,13 @@
         const native=getComputedStyle(node),background=paintValue(node,'backgroundColor');
         // A barely visible tint (alpha up to .15) does not turn its text into a native-surface island.
         const faint=/\/ (0?\.\d+)\)$/.test(background)&&+/\/ (0?\.\d+)\)$/.exec(background)[1]<=0.15;
-        const nativeSurface=node!==root&&!hasPaint(node)&&(background!==TRANSPARENT&&!faint||native.backgroundImage!=='none');
+        const nativeSurface=node!==root&&!fillPaint(node)&&(background!==TRANSPARENT&&!faint||native.backgroundImage!=='none');
         const mat=combined.get(node)?.get('data-cg-slot')?.value.split(' ').includes('native-media-mat');
         // A surface we repaint (slotted, natively opaque) is the backdrop of everything inside it, even within a native island
         // (a dark tooltip's themed buttons). Its native-surface slots stay islands.
-        const ownedSurface=hasPaint(node)&&!mat&&!combined.get(node).get('data-cg-slot').value.split(' ').includes('native-semantic-surface')&&background!==TRANSPARENT&&!faint&&native.backgroundImage==='none';
+        const ownedSurface=fillPaint(node)&&!mat&&!combined.get(node).get('data-cg-slot').value.split(' ').includes('native-semantic-surface')&&background!==TRANSPARENT&&!faint&&native.backgroundImage==='none';
         const result=ownedSurface?{ink:parent.ink||!!combined.get(node)?.has('data-cg-text'),island:false,light:false,opaque:true,dark:true}:{ink:parent.ink||!!combined.get(node)?.has('data-cg-text'),island:parent.island||!!mat||nativeSurface,dark:parent.dark&&!nativeSurface&&!mat,
-          light:hasPaint(node)||mat?false:nativeSurface?lightOpaque(background)&&native.backgroundImage==='none':parent.light,
+          light:fillPaint(node)||mat?false:nativeSurface?lightOpaque(background)&&native.backgroundImage==='none':parent.light,
           opaque:parent.opaque&&(!nativeSurface||/^rgb\(\d+, \d+, \d+\)$/.test(background))};
         ancestry.set(node,result);return result;
       };
@@ -2807,9 +2822,10 @@
       // a thin rail (slider or progress track), a text chip (code, count badge) or a plain button. Identified by shape, guarded by
       // its exact light neutral fill, with no image; its own ink must be one inkRole maps, otherwise it stays a native island.
       for(const e of candidates) {
-        if(e===root||hasPaint(e)||e.closest('svg')||e.closest(PROTECTED)||islands.some(i=>i.contains(e))||!e.parentElement)continue;
+        if(e===root||fillPaint(e)||e.closest('svg')||e.closest(PROTECTED)||islands.some(i=>i.contains(e))||!e.parentElement)continue;
         const bg=paintValue(e,'backgroundColor');
-        if(!neutralLight(bg,200)||getComputedStyle(e).backgroundImage!=='none'||!contextFor(e.parentElement).dark||!e.getClientRects().length)continue;
+        const tint=(v=>!!v&&v[3]===1&&Math.max(v[0],v[1],v[2])>=225&&Math.min(v[0],v[1],v[2])>=150)(rgbaOf(bg));
+        if(!(neutralLight(bg,200)||paleTint(bg)||tint)||getComputedStyle(e).backgroundImage!=='none'||!contextFor(e.parentElement).dark||!e.getClientRects().length)continue;
         const box=e.getBoundingClientRect(),own=Array.from(e.childNodes).some(n=>n.nodeType===3&&/\S/.test(n.nodeValue));
         const inked=t=>combined.get(t)?.has('data-cg-text')||!!inkRole(paintValue(t,'color'));
         let kind=null;
@@ -2817,14 +2833,29 @@
         else if(neutralLight(bg,225)&&e.matches('span,code,kbd,mark,small')&&own&&box.height<=32&&[...e.children].every(c=>c.tagName.toLowerCase()==='svg')&&inked(e))kind='c26-badge';
         else if(neutralLight(bg,225)&&e.matches('button,[role="button"]')&&!e.matches(':disabled,[aria-disabled="true"]')&&box.height<=48&&!e.querySelector('img,canvas,video,picture')&&
           [e,...e.querySelectorAll('*')].every(t=>t.closest('svg')||!Array.from(t.childNodes).some(n=>n.nodeType===3&&/\S/.test(n.nodeValue))||inked(t)))kind='secondary-button';
-        if(kind){if(!combined.has(e))combined.set(e,new Map());combined.get(e).set('data-cg-slot',{owner,value:kind});}
+        if(kind&&!(kind==='c26-sep'&&paleTint(bg))&&!neutralLight(bg,200))kind=null;
+        // A pale tinted tile, callout or avatar (primary-25..200, warning and success tints), or a selected table header row.
+        if(!kind) {
+          const v=rgbaOf(bg),hi=v&&Math.max(v[0],v[1],v[2]),lo=v&&Math.min(v[0],v[1],v[2]);
+          const leaves=[e,...e.querySelectorAll('*')].filter(t=>!t.closest('svg')&&Array.from(t.childNodes).some(n=>n.nodeType===3&&/\S/.test(n.nodeValue)));
+          const glyphs=[...e.querySelectorAll('svg')].filter(g=>!g.parentElement.closest('svg'));
+          if(v&&v[3]===1&&hi>=225&&lo>=150&&Math.min(box.width,box.height)>8&&box.width*box.height<=200000&&glyphs.every(g=>!!inkRole(paintValue(g,'color')))&&!e.querySelector('img,canvas,video,picture,iframe')&&leaves.every(inked)&&
+            ![...e.querySelectorAll('*')].some(t=>getComputedStyle(t).backgroundImage!=='none')) {
+            const d=hi-lo,h=d?(60*(hi===v[0]?(v[1]-v[2])/d:hi===v[1]?(v[2]-v[0])/d+2:(v[0]-v[1])/d+4)+360)%360:0;
+            if(d<=12)kind=e.matches('thead,tr,th,[role="row"],[role="columnheader"]')?'c26-head':null;
+            else kind=h<15||h>=345?'c26-tile-err':h<70?'c26-badge-warn':h<165?'c26-badge-ok':'c26-badge';
+            // Its glyphs were drawn for the pale fill: each takes the theme role of its own colour.
+            if(kind)for(const g of glyphs){const r=inkRole(paintValue(g,'color'));if(r!=='keep'&&!combined.get(g)?.has('data-cg-text')){if(!combined.has(g))combined.set(g,new Map());combined.get(g).set('data-cg-text',{owner,value:['text','secondary','muted'].includes(r)?'icon':r});}}
+          }
+        }
+        if(kind){if(!combined.has(e))combined.set(e,new Map());const prior=combined.get(e).get('data-cg-slot');combined.get(e).set('data-cg-slot',{owner:prior?.owner||owner,value:[...new Set([...(prior?.value||'').split(' ').filter(Boolean),kind])].join(' ')});}
       }
       for(const e of candidates) {
         // An outline icon on owned dark paint with a neutral dark native colour takes the icon ink (select arrows, adornments).
         if(e.tagName.toLowerCase()==='svg'&&!e.parentElement?.closest('svg')) {
           if(!combined.get(e)?.has('data-cg-text')&&!e.closest(PROTECTED)&&!islands.some(i=>i.contains(e))&&!e.style.getPropertyPriority('color')&&e.getClientRects().length) {
             const ctx=contextFor(e);
-            if(ctx.dark&&!ctx.island&&!ctx.ink&&['text','secondary','muted'].includes(inkRole(paintValue(e,'color')))){if(!combined.has(e))combined.set(e,new Map());combined.get(e).set('data-cg-text',{owner,value:'icon'});}
+            if(ctx.dark&&!ctx.island&&(!ctx.ink||paintValue(e,'color')!==paintValue(e.parentElement,'color'))&&['text','secondary','muted'].includes(inkRole(paintValue(e,'color')))){if(!combined.has(e))combined.set(e,new Map());combined.get(e).set('data-cg-text',{owner,value:'icon'});}
           }
           continue;
         }
@@ -2870,6 +2901,11 @@
         }
         if(!covered&&disabledOnly)continue;
         if(!covered) {
+          // A portal boundary (popover paper, dialog) outside the app keeps its own opaque light fill with no themed ink above it,
+          // so leaving only it native is readable on its own; page regions still refuse their family.
+          const rootFill=paintValue(root,'backgroundColor');
+          let inkAbove=false;for(let p=root.parentElement;p&&!inkAbove;p=p.parentElement)inkAbove=!!combined.get(p)?.has('data-cg-text')||p.hasAttribute('data-cg-text');
+          if(!doc.getElementById('app-container')?.contains(root)&&root!==doc.body&&lightOpaque(rootFill)&&getComputedStyle(root).backgroundImage==='none'&&!inkAbove){failedRoots.push([root,owner]);retryFamilies.add(owner);partial=true;break;}
           if(diagnostics&&!refusalSites.has(owner))refusalSites.set(owner,'text:'+e.tagName.toLowerCase()+(e.id?'#'+e.id:'')+'.'+[...e.classList].filter(c=>!/^jss/.test(c)).slice(0,3).join('.')+' c='+paintValue(e,'color')+' in='+(e.closest('[data-slot]')?.getAttribute('data-slot')||e.parentElement?.tagName.toLowerCase()||''));
           failed.add(owner);break;
         }
@@ -2878,6 +2914,8 @@
     for(const [el,attrs] of combined) for(const [name,{value,owner}] of attrs) {
       if(name==='data-cg-slot'&&['background','background-color','background-image','box-shadow'].some(p=>el.style.getPropertyPriority(p))){if(diagnostics&&!refusalSites.has(owner))refusalSites.set(owner,'inline-paint:'+el.tagName.toLowerCase()+(el.id?'#'+el.id:''));failed.add(owner);}
     }
+    // Plans inside a boundary left native are dropped for its owner.
+    for(const [el,attrs] of combined)for(const [name,{owner}] of [...attrs])if(failedRoots.some(([r,o])=>o===owner&&r.contains(el)))attrs.delete(name);
     // Read transitions before any marker/style writes to avoid layout thrashing.
     const transitions=new Map();
     for(const [el,attrs] of combined)if([...attrs.values()].some(({owner})=>!failed.has(owner))) {
