@@ -1025,6 +1025,10 @@
           }
           for(const e of all(root,'*')) {
             if(stateTint(e,p=>!!p&&!island(p)))planned.add(e);
+            // A gradient-ring card (agent "Speech to speech") draws its white fill as a padding-box image layer over a border-box
+            // gradient. The fill layer is repainted; the ring layer is restated from the app's own ring variables, so it keeps animating.
+            else if(!planned.has(e)&&paintValue(e,'backgroundColor')===TRANSPARENT&&getComputedStyle(e).backgroundClip==='padding-box, border-box'&&
+              /^linear-gradient\(rgb\(255, 255, 255\), rgb\(255, 255, 255\)\), (?:conic|linear|radial)-gradient\(/.test(getComputedStyle(e).backgroundImage)){slot(e,'c26-ring');planned.add(e);}
             if(e.tagName.toLowerCase()==='svg')ink(e,'icon');
             else if(e.closest('svg'))continue;
             else if(e.matches('input,textarea')||Array.from(e.childNodes).some(n=>n.nodeType===3&&n.length))ink(e);
