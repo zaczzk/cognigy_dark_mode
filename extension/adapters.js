@@ -1005,6 +1005,8 @@
       if(layout&&(enabled(uFamily)||enabled('global')||enabled('c26-page')||enabled('chat'))) {
         family=uFamily;
         const owns=enabled(uFamily);
+        // An unclaimed route's page (not_found) sits on the shell's dark canvas: the shell owns it, so its ink is mapped or its region returns to native.
+        if(unclaimed&&owns){const m=unique(layout,'main');if(m)boundaries.push([m,uFamily]);}
         const INK=['rgb(5, 39, 96)','rgb(28, 28, 28)','rgb(17, 24, 39)','rgb(31, 41, 55)','rgb(55, 65, 81)','rgb(11, 35, 61)','rgb(23, 23, 23)','rgb(0, 0, 0)','rgba(0, 0, 0, 0.87)','oklab(0.210081 -0.00294439 -0.0316202 / 0.9)'];
         const SUB=['rgba(0, 0, 0, 0.54)','rgb(102, 102, 102)','rgb(105, 105, 105)','rgb(75, 85, 99)','rgb(107, 114, 128)','rgb(156, 163, 175)','rgba(11, 35, 61, 0.5)','color(srgb 0.121569 0.160784 0.215686 / 0.8)'];
         // Validation messages and invalid-field glyphs: Cognigy red plus the Tailwind destructive shades.
@@ -1305,6 +1307,19 @@
             if(paint(sidePanel,'panel'))slot(sidePanel,'c26-line');else rejected.add(family);
             c26Surfaces(sidePanel);
             walk(sidePanel);
+          }
+          // A legacy MUI menu opened from a button in the page (Flow agents card "More options"): the menu and its button name each other by id.
+          for(const paper of all(doc,'.MuiPopover-paper')) {
+            const menu=unique(paper,':scope > ul[role="menu"][aria-labelledby]'),id=menu?.getAttribute('aria-labelledby');
+            const trigger=id&&!/\s/.test(id)?unique(layout,'#'+CSS.escape(id)):null;
+            if(!trigger?.matches('[aria-haspopup="true"],[aria-haspopup="menu"]')||menu.id!=='menuForButton-'+id||paper.childElementCount!==1)continue;
+            const portal=paper.closest('.MuiPopover-root');
+            if(!portal||![...menu.children].every(li=>li.matches('li.MuiMenuItem-root[role="menuitem"],hr,[role="separator"]'))){rejected.add(family);continue;}
+            boundaries.push([paper,family]);plan(portal,'data-cg-owner',family);
+            if(!surface(paper,'overlay')){rejected.add(family);continue;}
+            workspaceComponents(paper);
+            // The focused or hovered item keeps the native pale-blue highlight: it takes the selected fill.
+            all(menu,':scope > li.MuiMenuItem-root[role="menuitem"]').forEach(e=>{if(!safe(e))return;slot(e,'menu-item');const bg=paintValue(e,'backgroundColor');if(['rgba(236, 245, 254, 0.84)','rgb(236, 245, 254)'].includes(bg))surface(e,'workspace-selected',[bg]);});
           }
         }
         // Chat panels of the unified layout: the interaction panel and the AI Assist side panel.
