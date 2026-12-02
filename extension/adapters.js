@@ -2747,7 +2747,9 @@
         // colours do not establish CSS inheritance, including stylesheet ink.
         let mappedInk=paint?.has('data-cg-text')||slots.some(s=>['agent-option-label','dashboard-option-label'].includes(s))&&combined.get(e.parentElement)?.has('data-cg-text');
         const mappedFill=slots.includes('dashboard-tick')&&e.matches('text,tspan')&&!e.style.getPropertyPriority('fill');
-        let covered=['rgb(255, 255, 255)','rgb(245, 249, 254)'].includes(paintValue(e,'color'))||mappedInk&&!e.style.getPropertyPriority('color')||mappedFill;
+        // Gradient text (transparent ink, gradient clipped to the glyphs) is inked by its gradient, which reads on dark.
+        const gradientInk=paintValue(e,'color')==='rgba(0, 0, 0, 0)'&&[getComputedStyle(e).backgroundClip,getComputedStyle(e).webkitBackgroundClip].includes('text')&&/^(linear|radial|conic)-gradient\(/.test(getComputedStyle(e).backgroundImage);
+        let covered=['rgb(255, 255, 255)','rgb(245, 249, 254)'].includes(paintValue(e,'color'))||mappedInk&&!e.style.getPropertyPriority('color')||mappedFill||gradientInk;
         const context=contextFor(e);
         if(context.island)covered=context.opaque&&!mappedInk&&!context.ink&&!mappedFill;
         if(!covered) {

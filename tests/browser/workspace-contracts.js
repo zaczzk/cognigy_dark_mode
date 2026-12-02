@@ -767,6 +767,14 @@ document.querySelector('#run').addEventListener('click',async()=>{
          // Live (skill editor): "Optimize" is a disabled white outline icon button at reduced opacity.
          mount(mod('<span data-slot="tooltip-trigger"><button id="t13Opt" type="button" aria-label="Optimize" data-slot="button" data-variant="outline" disabled style="background-color:'+W+';color:rgb(22, 68, 121);border:1px solid '+line+';opacity:0.4">'+svg('rgb(22, 68, 121)')+'</button></span>'),'/project/a/b/ai-agents-v2/x/skill/new');await wait();
          check('agent skill editor: a disabled white outline button is cleared with a dark edge and accent icon',pageOk()&&has('#t13Opt','c26-clear')&&has('#t13Opt','c26-line')&&tx13('#t13Opt svg')==='accent');report({opt:slotOf('#t13Opt')});}
+        // Live (agent Configuration, Speech to speech card): the title is gradient text, transparent ink with a gradient clipped to the glyphs.
+        {const gt=(grad,c)=>mod('<div data-slot="tabs-content" role="tabpanel"><span id="t13Gt" style="color:'+c+';'+(grad?'background-image:linear-gradient(90deg, rgb(30, 100, 240), rgb(140, 70, 230));':'')+'-webkit-background-clip:text;background-clip:text">Speech to speech</span></div>');
+         mount(gt(true,'rgba(0, 0, 0, 0)'),'/project/a/b/ai-agents-v2/x/config');await wait();
+         check('agent config: gradient text keeps its own gradient ink and the page paints',pageOk()&&!refusedAt('c26-page'));report();
+         mount(gt(false,'rgba(0, 0, 0, 0)'),'/project/a/b/ai-agents-v2/x/config');await wait();
+         check('agent config: transparent ink clipped to text but with no gradient still refuses at a text: site',!painted(document.querySelector('main'))&&refusedAt('c26-page','text:'));report();
+         mount(gt(true,'rgb(1, 2, 3)'),'/project/a/b/ai-agents-v2/x/config');await wait();
+         check('agent config: a clipped gradient over unknown ink still refuses',!painted(document.querySelector('main'))&&refusedAt('c26-page','text:'));report();}
         // Live (agent Advanced "Preview"): the system prompt preview sets grey bordered section chips inside mono prose.
         {const pv=(edge,c)=>mod('<div data-slot="tabs-content" role="tabpanel"><div id="t13Pv" style="color:'+ink+'">You are zz.<span id="t13PvChip" style="display:block;background-color:rgb(243, 244, 246);border:1px solid '+edge+';border-radius:8px;color:'+c+'">Instructions</span>Be brief.</div></div>');
          mount(pv('rgb(107, 114, 128)',ink2),'/project/a/b/ai-agents-v2/x/advanced');await wait();
