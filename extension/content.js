@@ -100,6 +100,8 @@ globalThis.CogGraphiteStart=() => {
     }
     // A full pass deferred by the Insights history gap below runs on the next pass.
     if(deferredFull)only=null;
+    // A settled retry widened to a full pass is an ordinary pass: new refusals get their hold and retry.
+    if(isSettledRetry&&!only)isSettledRetry=false;
     const priorState=state,priorRefused=refusedFamilies;
     if(!only)refusedFamilies=[];
     else refusedFamilies=refusedFamilies.filter(f=>!only.has(f));
@@ -127,6 +129,9 @@ globalThis.CogGraphiteStart=() => {
       state=priorState;refusedFamilies=priorRefused;deferredFull=true;return;
     }
     deferredFull=false;
+    // Last good paint of the families being requalified. A family that refuses on a mutation pass keeps it
+    // until its settled retry confirms the refusal, so a passing hover, tooltip or load state never flashes native.
+    const held=isSettledRetry?[]:[...marked].flatMap(([el,attrs])=>[...attrs].filter(([,{family}])=>family!=='palette'&&(!only||only.has(family))).map(([name,{family}])=>[el,name,el.getAttribute(name),family]));
     clear(only,true);
     try {
       // The captured Projects logo banner exists before its page headings/list.
@@ -140,10 +145,17 @@ globalThis.CogGraphiteStart=() => {
       } finally {
         if(priorRead===null)root.removeAttribute('data-cg-native-read');else root.setAttribute('data-cg-native-read',priorRead);
       }
-      releaseTransitions();
       const families=['c26-page','shell','banner','dashboard','settings','list','agents','menu','chart','inspector','chat','global','admin','insights','project-index','utility'];
+      const failedNow=(result.failedFamilies||[]).filter(f=>families.includes(f));
+      // Held markers return before transitions are released: a kept guard needs no read, and an element never guarded
+      // (no colour transition when it was first owned) is passed as such, so no style is read between these writes.
+      const heldFamilies=new Set();
+      for(const [el,name,value,family] of held)if(failedNow.includes(family)&&el.isConnected&&!el.hasAttribute(name)&&value!==null){own(el,name,value,family,transitionGuards.has(el)?null:{transitionDuration:'0s'});heldFamilies.add(family);}
+      releaseTransitions();
       refusedFamilies=[...new Set([...refusedFamilies,...(result.failedFamilies||[]).filter(f=>families.includes(f))])];
-      const retry=new Set(result.retryFamilies||[]);
+      // A refusal is rechecked once the DOM settles when it holds paint or is new, so one seen mid-load cannot stick until a reload.
+      // A family that was already refused and holds nothing costs no extra pass.
+      const retry=new Set([...(result.retryFamilies||[]),...(isSettledRetry?[]:failedNow.filter(f=>heldFamilies.has(f)||!priorRefused.includes(f)))]);
       for(const family of settledRetries.keys())if((!only||only.has(family))&&(isSettledRetry||!retry.has(family)))cancelRetries(new Set([family]));
       if(!isSettledRetry)for(const family of retry) {
         // Continuous mutations must not keep moving an existing deadline.
@@ -313,7 +325,8 @@ globalThis.CogGraphiteStart=() => {
   if(window.navigation) {
     // The outgoing DOM still belongs to the outgoing route. Keep its qualified
     // paint until commit; currententrychange requalifies against the new route.
-    on(navigation,'navigate',()=>{cancelRetries();});
+    // A retry cancelled here never confirms its refusal, so a refused family's held paint goes now (fail closed).
+    on(navigation,'navigate',()=>{const held=new Set([...settledRetries.keys()].filter(f=>refusedFamilies.includes(f)));cancelRetries();if(held.size)clear(held);});
     for(const name of ['currententrychange','navigatesuccess','navigateerror']) on(navigation,name,schedule);
   }
   globalThis.CogGraphiteController={route:schedule,destroy(){

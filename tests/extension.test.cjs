@@ -281,7 +281,7 @@ test('unexposed placeholder transitions retry once, survive unrelated paint, and
   const h=harness({initial:'dark',retry:true});await flush();assert.equal(h.timers.size,1);
   const target={nodeType:1,closest(selector){return selector==='#flowChartEditorTabContent'?this:null;}};
   h.mutate([{type:'attributes',attributeName:'class',target}]);await flush();assert.equal(h.timers.size,1);
-  h.runTimers();assert.deepEqual(h.qualifications.at(-1),['chat']);assert.equal(h.timers.size,0);
+  h.runTimers();await flush();assert.equal(h.timers.size,0);
   h.set('dark');await flush();assert.equal(h.timers.size,1);h.set('native');await flush();assert.equal(h.timers.size,0);
   h.set('dark');await flush();h.events.pagehide();assert.equal(h.timers.size,0);
   const j=harness({initial:'dark',retry:true});await flush();j.nav.navigate();assert.equal(j.timers.size,0);
@@ -294,14 +294,16 @@ test('hidden tabs defer settlement without polling and requalify on visibility',
   assert.equal(h.qualifications.length,count+2);assert.deepEqual(h.qualifications.at(-1),['chat']);assert.equal(h.timers.size,1);
   h.runTimers();assert.equal(h.timers.size,0);
 });
-test('continuous retryable mutations preserve a deadline and permanent refusal cancels it',async()=>{
+test('continuous retryable mutations preserve a deadline and a refusal gets one settled recheck',async()=>{
   const h=harness({initial:'dark',retry:true});await flush();const deadline=[...h.timers.keys()][0];
   const target={nodeType:1,closest(selector){return selector==='#interactionPanel'?this:null;}};
   for(let i=0;i<3;i++){h.mutate([{type:'attributes',attributeName:'class',target}]);await flush();}
   assert.deepEqual([...h.timers.keys()],[deadline]);h.runTimers();assert.deepEqual(h.qualifications.at(-1),['chat']);assert.equal(h.timers.size,0);
   h.set('dark');await flush();assert.equal(h.timers.size,1);
   h.environment.CogGraphiteAdapters.qualify=()=>({applied:false,failedFamilies:['chat'],retryFamilies:[]});
-  h.mutate([{type:'attributes',attributeName:'class',target}]);await flush();assert.equal(h.timers.size,0);
+  // A refusal on a mutation pass keeps the existing deadline; the settled recheck itself schedules nothing.
+  h.mutate([{type:'attributes',attributeName:'class',target}]);await flush();assert.equal(h.timers.size,1);
+  h.runTimers();await flush();assert.equal(h.timers.size,0);
 });
 test('higher contrast marks the root only while dark paint is applied and restores exactly',async()=>{
   const h=harness({initial:'dark'});await flush();assert.equal(h.root.getAttribute('data-cg-contrast'),null);
