@@ -12,19 +12,35 @@
   // Persistent item states whose native light fill the state-tint slot replaces (application.css mirrors these plus :hover, :focus, :active and [data-highlighted]).
   const STATE_ON='[data-state="open"],[data-state="on"],[data-state="active"],[aria-selected="true"],[aria-current="page"]';
   const STATE_BG=/^(?:hover|focus|focus-visible|active|data-highlighted|data-\[highlighted\]|aria-selected|aria-\[selected=true\]|aria-\[current=page\]|data-\[state=(?:open|on|active)\]):bg-/;
+  // A computed colour as [r,g,b,alpha] in sRGB 0-255: rgb(a), and the oklab/oklch of the Tailwind v4 palette. Null for any other notation.
+  const rgbaOf=c=>{
+    let m=/^rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)$/.exec(c);
+    if(m)return [+m[1],+m[2],+m[3],m[4]===undefined?1:+m[4]];
+    m=/^(oklab|oklch)\(([-\d.e]+) ([-\d.e]+) ([-\d.e]+)(?: \/ ([\d.]+))?\)$/.exec(c);if(!m)return null;
+    let [L,A,B]=[+m[2],+m[3],+m[4]];
+    if(m[1]==='oklch')[A,B]=[A*Math.cos(B*Math.PI/180),A*Math.sin(B*Math.PI/180)];
+    const l=(L+0.3963377774*A+0.2158037573*B)**3,k=(L-0.1055613458*A-0.0638541728*B)**3,s=(L-0.0894841775*A-1.291485548*B)**3;
+    const out=v=>Math.round(255*Math.min(1,Math.max(0,v<=0.0031308?12.92*v:1.055*v**(1/2.4)-0.055)));
+    return [out(4.0767416621*l-3.3077115913*k+0.2309699292*s),out(-1.2684380046*l+2.6097574011*k-0.3413193965*s),out(-0.0041960863*l-0.7034186147*k+1.707614701*s),m[5]===undefined?1:+m[5]];
+  };
   // Role of a native ink on the dark theme: 'keep' when it already reads on the panel (#242A34, 4.5:1) and on the lightest hover fill (#434E60, 3:1),
-  // a text role for a neutral dark tone, null (refuse) for saturated low-contrast or unparseable ink.
+  // a text role for a neutral dark tone, the theme hue role (accent, error, success...) for a saturated one, 'muted' for faint ink.
+  // Only an unparseable colour returns null (refuse): one unfamiliar shade must never cost a whole page its paint.
   const inkRole=c=>{
     if(TEXT.includes(c))return 'text';if(SECONDARY.includes(c))return 'secondary';if(LINK.includes(c))return 'accent';if(c==='rgb(227, 41, 38)')return 'error';
-    const m=/^rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)$/.exec(c);if(!m)return null;
-    const [r,g,b]=[+m[1],+m[2],+m[3]],a=m[4]===undefined?1:+m[4];
+    const v=rgbaOf(c);if(!v)return null;
+    const [r,g,b,a]=v;
+    // Fully transparent ink (text drawn by a clipped background, or hidden) has no role of its own.
+    if(a===0)return null;
     const lin=v=>(v/=255)<=0.03928?v/12.92:((v+0.055)/1.055)**2.4;
     // Alpha is blended over the panel.
     const mix=(v,bg)=>a*v+(1-a)*bg,L=0.2126*lin(mix(r,36))+0.7152*lin(mix(g,42))+0.0722*lin(mix(b,52));
     if((L+0.05)/0.0728>=4.5&&(L+0.05)/0.1249>=3)return 'keep';
-    if(Math.max(r,g,b)-Math.min(r,g,b)>40||a<0.3)return null;
-    const strength=a*(1-Math.max(r,g,b)/255);
-    return strength>=0.6?'text':strength>=0.4?'secondary':'muted';
+    if(a<0.3)return 'muted';
+    const hi=Math.max(r,g,b),lo=Math.min(r,g,b),d=hi-lo;
+    if(d<=40){const strength=a*(1-hi/255);return strength>=0.6?'text':strength>=0.4?'secondary':'muted';}
+    const h=(60*(hi===r?(g-b)/d:hi===g?(b-r)/d+2:(r-g)/d+4)+360)%360;
+    return h<15||h>=345?'error':h<45?'orange':h<70?'warning':h<165?'success':h<195?'teal':h<250?'accent':h<275?'indigo':h<300?'violet':'pink';
   };
   // An opaque light native surface (a field, chip or code tag the adapters do not know) stays native.
   const lightOpaque=c=>{const m=/^rgb\((\d+), (\d+), (\d+)\)$/.exec(c);return !!m&&Math.min(+m[1],+m[2],+m[3])>=200;};
@@ -230,9 +246,8 @@
       all(root,'input.MuiInputBase-input[placeholder]').forEach(e=>{
         if(paintValue(e,'opacity','::placeholder')==='0.42')slot(e,'placeholder');
         else if(!(['admin','insights','utility'].includes(family)&&paintValue(e,'opacity','::placeholder')==='0')) {
-          // Chromium does not expose every placeholder transition as an
-          // Animation. Keep this owner native, then allow one settled retry.
-          rejected.add(family);
+          // Chromium does not expose every placeholder transition as an Animation. This placeholder stays native
+          // (the rest of the family paints), and a settled retry slots it once its transition ends.
           const p=getComputedStyle(e,'::placeholder');
           if(p.transitionProperty.split(',').some(x=>['opacity','all'].includes(x.trim()))&&
             p.transitionDuration.split(',').every(x=>parseFloat(x)*(x.trim().endsWith('ms')?1:1000)<=200))retryFamilies.add(family);
@@ -828,7 +843,7 @@
         const assignPicker=!!assignList&&paper.childElementCount===1&&assignList.childElementCount>0&&[...assignList.children].every(li=>li.matches('li.MuiMenuItem-root[role="menuitem"]')&&
           !!unique(li,':scope > .MuiListItemText-root > span.MuiListItemText-primary:not(:has(*))'));
         // Audit Events Activity Type / Performed By filters: unlinked menus of [empty marker, text] items under their two labelled filters.
-        const auditFilter=adminRoute&&!menu&&/^\/admincenter\/auditevents\/?$/.test(loc.pathname)&&doc.querySelectorAll('.MuiPopover-paper').length===1&&
+        const auditFilter=adminRoute&&!menu&&/^\/admincenter\/auditevents(?:\/[0-9a-f]{24})?\/?$/.test(loc.pathname)&&doc.querySelectorAll('.MuiPopover-paper').length===1&&
           !!unique(page,'[role="banner"] label#FilterByTypeLabel')&&!!unique(page,'[role="banner"] label#FilterByPerformerLabel')&&paper.childElementCount===1&&
           paper.firstElementChild.matches('div')&&paper.firstElementChild.childElementCount===1&&paper.firstElementChild.firstElementChild.matches('div')&&
           paper.firstElementChild.firstElementChild.childElementCount>0&&[...paper.firstElementChild.firstElementChild.children].every(li=>li.matches('li.MuiMenuItem-root[role="menuitem"][aria-selected]')&&
@@ -890,9 +905,9 @@
     if(loc.origin==='https://trial.cognigy.ai') {
       const app=unique(doc,'#app-container');
       if(!app) return {applied:false,partial:true};
-      const route=/^\/project\/[^/]+\/[^/]+(?:\/(flow\/[^/]+(?:\/(chart|nlu|settings)(?:\/intent\/[^/]+|\/[^/]+)?)?|flows|ai-agents(?:\/edit\/[^/]+\/(?:jobs(?:\/[^/]+)?|persona)|\/[^/]+(?:\/[^/]+)?)?|knowledge(?:\/[^/]+(?:\/[^/]+)?)?|endpoints|endpoint\/[^/]+|snapshots|large-language-models|playbooks|settings|lexicons|goals|goal\/new|connections|nlu-connectors|functions|handover-providers|locales|tokens|members|contacts|simulator(?:\/(?:overview|scenarios|runner|create))?|logs|trainer|extensions|packaging|ai-agents-v2(?:\/new\/manual\/config)?|knowledge-v2|simulator-v2|goals-v2|logs-v2|endpoints-v2|handover-providers-v2|connections-v2|functions-v2|playbooks-v2|nlu-settings|snapshot-2|copilot|ai-voice-providers|directory|contact-profiles))?\/?$/.test(loc.pathname);
+      const route=/^\/project\/[^/]+\/[^/]+(?:\/(flow\/[^/]+(?:\/(chart|nlu|settings)(?:\/intent\/[^/]+|\/[^/]+)?)?|flows|ai-agents(?:\/edit\/[^/]+\/(?:jobs(?:\/[^/]+)?|persona)|\/[^/]+(?:\/[^/]+)?)?|knowledge(?:\/[^/]+(?:\/[^/]+)?)?|endpoints|endpoint\/[^/]+|snapshots|large-language-models|playbooks|settings|lexicons|goals|goal\/new|connections|nlu-connectors|functions|handover-providers|locales|tokens|members|contacts|simulator(?:\/(?:overview|scenarios|runner|create))?|logs|trainer|extensions|packaging|ai-agents-v2(?:\/new\/manual\/config)?|knowledge-v2|simulator-v2|goals-v2|logs-v2|endpoints-v2|handover-providers-v2|connections-v2|functions-v2|playbooks-v2|nlu-settings|snapshot-2|copilot|ai-voice-providers|directory|contact-profiles|platform-agent))?\/?$/.test(loc.pathname);
       // Project pages built from the shared shadcn components (see the c26-page family below).
-      const c26Page=/^\/project\/[^/]+\/[^/]+\/(?:ai-agents-v2|flows|knowledge-v2|simulator-v2|goals-v2|logs-v2|endpoints-v2|handover-providers-v2|connections-v2|functions-v2|playbooks-v2|snapshot-2|packaging|locales|tokens|members|settings|ai-voice-providers|directory|contact-profiles|nlu-connectors|lexicons|trainer|copilot|extensions)(?:\/[^/]+)*\/?$/.test(loc.pathname)||/^\/project\/[^/]+\/[^/]+\/ai-agents\/?$/.test(loc.pathname)&&!!unique(app,'[data-unified-layout-root="true"] main > [data-test="aiAgentRoot"]');
+      const c26Page=/^\/project\/[^/]+\/[^/]+\/(?:ai-agents-v2|flows|knowledge-v2|simulator-v2|goals-v2|logs-v2|endpoints-v2|handover-providers-v2|connections-v2|functions-v2|playbooks-v2|snapshot-2|packaging|locales|tokens|members|settings|ai-voice-providers|directory|contact-profiles|nlu-connectors|lexicons|trainer|copilot|extensions|platform-agent)(?:\/[^/]+)*\/?$/.test(loc.pathname)||/^\/project\/[^/]+\/[^/]+\/ai-agents\/?$/.test(loc.pathname)&&!!unique(app,'[data-unified-layout-root="true"] main > [data-test="aiAgentRoot"]');
       if(!route&&!workspaceRoute&&!c26Page&&!voiceAdminRoute) return {applied:false,partial:true};
       if(workspaceRoute)workspacePage(app);
       // Account navigation is rendered outside the workspace page. Own only
@@ -2757,13 +2772,23 @@
     const failed=new Set(rejected);
     const hasPaint=e=>combined.get(e)?.has('data-cg-slot');
     const textRange=doc.createRange();
+    // Whether a boundary root sits on dark paint: the nearest ancestor with a fill is one we own (this pass or a kept family).
+    const aboveDark=node=>{
+      for(let p=node.parentElement;p;p=p.parentElement){
+        const owned=hasPaint(p)?combined.get(p).get('data-cg-slot').value:p.getAttribute('data-cg-slot');
+        if(owned)return !/(?:^| )native-/.test(owned);
+        if(paintValue(p,'backgroundColor')!==TRANSPARENT||getComputedStyle(p).backgroundImage!=='none')return false;
+      }
+      return false;
+    };
+    const neutralLight=(bg,min)=>{const v=rgbaOf(bg);return !!v&&v[3]===1&&Math.min(v[0],v[1],v[2])>=min&&Math.max(v[0],v[1],v[2])-Math.min(v[0],v[1],v[2])<=12;};
     for(const [root,owner] of boundaries) {
       // Shared ancestry is immutable during this read-only pass. Resolve each
       // container once instead of walking it again for every text leaf.
       const ancestry=new WeakMap();
       const contextFor=node=>{
         if(ancestry.has(node))return ancestry.get(node);
-        const parent=node!==root&&node.parentElement?contextFor(node.parentElement):{ink:false,island:false,opaque:true};
+        const parent=node!==root&&node.parentElement?contextFor(node.parentElement):{ink:false,island:false,opaque:true,dark:aboveDark(node)};
         const native=getComputedStyle(node),background=paintValue(node,'backgroundColor');
         // A barely visible tint (alpha up to .15) does not turn its text into a native-surface island.
         const faint=/\/ (0?\.\d+)\)$/.test(background)&&+/\/ (0?\.\d+)\)$/.exec(background)[1]<=0.15;
@@ -2772,17 +2797,43 @@
         // A surface we repaint (slotted, natively opaque) is the backdrop of everything inside it, even within a native island
         // (a dark tooltip's themed buttons). Its native-surface slots stay islands.
         const ownedSurface=hasPaint(node)&&!mat&&!combined.get(node).get('data-cg-slot').value.split(' ').includes('native-semantic-surface')&&background!==TRANSPARENT&&!faint&&native.backgroundImage==='none';
-        const result=ownedSurface?{ink:parent.ink||!!combined.get(node)?.has('data-cg-text'),island:false,light:false,opaque:true}:{ink:parent.ink||!!combined.get(node)?.has('data-cg-text'),island:parent.island||!!mat||nativeSurface,
+        const result=ownedSurface?{ink:parent.ink||!!combined.get(node)?.has('data-cg-text'),island:false,light:false,opaque:true,dark:true}:{ink:parent.ink||!!combined.get(node)?.has('data-cg-text'),island:parent.island||!!mat||nativeSurface,dark:parent.dark&&!nativeSurface&&!mat,
           light:hasPaint(node)||mat?false:nativeSurface?lightOpaque(background)&&native.backgroundImage==='none':parent.light,
           opaque:parent.opaque&&(!nativeSurface||/^rgb\(\d+, \d+, \d+\)$/.test(background))};
         ancestry.set(node,result);return result;
       };
       const candidates=[root,...root.querySelectorAll('*')];
+      // A light neutral leaf surface no adapter named, sitting directly on owned dark paint, takes the matching dark slot:
+      // a thin rail (slider or progress track), a text chip (code, count badge) or a plain button. Identified by shape, guarded by
+      // its exact light neutral fill, with no image; its own ink must be one inkRole maps, otherwise it stays a native island.
       for(const e of candidates) {
+        if(e===root||hasPaint(e)||e.closest('svg')||e.closest(PROTECTED)||islands.some(i=>i.contains(e))||!e.parentElement)continue;
+        const bg=paintValue(e,'backgroundColor');
+        if(!neutralLight(bg,200)||getComputedStyle(e).backgroundImage!=='none'||!contextFor(e.parentElement).dark||!e.getClientRects().length)continue;
+        const box=e.getBoundingClientRect(),own=Array.from(e.childNodes).some(n=>n.nodeType===3&&/\S/.test(n.nodeValue));
+        const inked=t=>combined.get(t)?.has('data-cg-text')||!!inkRole(paintValue(t,'color'));
+        let kind=null;
+        if(!own&&e.childElementCount<=1&&[...e.children].every(c=>!!rgbaOf(paintValue(c,'backgroundColor')))&&Math.min(box.width,box.height)>0&&Math.min(box.width,box.height)<=8&&Math.max(box.width,box.height)>=24)kind='c26-sep';
+        else if(neutralLight(bg,225)&&e.matches('span,code,kbd,mark,small')&&own&&box.height<=32&&[...e.children].every(c=>c.tagName.toLowerCase()==='svg')&&inked(e))kind='c26-badge';
+        else if(neutralLight(bg,225)&&e.matches('button,[role="button"]')&&!e.matches(':disabled,[aria-disabled="true"]')&&box.height<=48&&!e.querySelector('img,canvas,video,picture')&&
+          [e,...e.querySelectorAll('*')].every(t=>t.closest('svg')||!Array.from(t.childNodes).some(n=>n.nodeType===3&&/\S/.test(n.nodeValue))||inked(t)))kind='secondary-button';
+        if(kind){if(!combined.has(e))combined.set(e,new Map());combined.get(e).set('data-cg-slot',{owner,value:kind});}
+      }
+      for(const e of candidates) {
+        // An outline icon on owned dark paint with a neutral dark native colour takes the icon ink (select arrows, adornments).
+        if(e.tagName.toLowerCase()==='svg'&&!e.parentElement?.closest('svg')) {
+          if(!combined.get(e)?.has('data-cg-text')&&!e.closest(PROTECTED)&&!islands.some(i=>i.contains(e))&&!e.style.getPropertyPriority('color')&&e.getClientRects().length) {
+            const ctx=contextFor(e);
+            if(ctx.dark&&!ctx.island&&!ctx.ink&&['text','secondary','muted'].includes(inkRole(paintValue(e,'color')))){if(!combined.has(e))combined.set(e,new Map());combined.get(e).set('data-cg-text',{owner,value:'icon'});}
+          }
+          continue;
+        }
         // Most descendants are structural wrappers or artwork. Avoid style and
         // layout reads for elements that cannot bear text or an input value.
         if(!e.matches('input,textarea')&&!Array.from(e.childNodes).some(n=>n.nodeType===3&&n.length))continue;
-        if(!safe(e)||!e.getClientRects().length||(r=>r.width<=1&&r.height<=1)(e.getBoundingClientRect())&&['hidden','clip'].includes(getComputedStyle(e).overflowX)||e.matches('input[type="checkbox"],input[type="radio"],input[type="range"],input[type="hidden"]'))continue;
+        // A disabled leaf (safe() excludes it from adapters) still gets its ink mapped, so it cannot sit dark on dark paint; it never refuses.
+        const disabledOnly=!safe(e)&&!e.closest(PROTECTED)&&!islands.some(i=>i.contains(e));
+        if(!safe(e)&&!disabledOnly||!e.getClientRects().length||(r=>r.width<=1&&r.height<=1)(e.getBoundingClientRect())&&['hidden','clip'].includes(getComputedStyle(e).overflowX)||e.matches('input[type="checkbox"],input[type="radio"],input[type="range"],input[type="hidden"]'))continue;
         if(e.matches('input.MuiSelect-nativeInput[aria-hidden="true"][tabindex="-1"]')&&paintValue(e,'opacity')==='0'&&getComputedStyle(e).pointerEvents==='none')continue;
         // A lazily mounted module keeps its loading shell invisible and inert until it is ready.
         const parked=e.closest('[inert][aria-hidden="true"]');
@@ -2817,6 +2868,7 @@
           const role=backdrop?null:inkRole(paintValue(e,'color'));
           if(role){if(role!=='keep'){if(!combined.has(e))combined.set(e,new Map());combined.get(e).set('data-cg-text',{owner,value:role});}covered=true;}
         }
+        if(!covered&&disabledOnly)continue;
         if(!covered) {
           if(diagnostics&&!refusalSites.has(owner))refusalSites.set(owner,'text:'+e.tagName.toLowerCase()+(e.id?'#'+e.id:'')+'.'+[...e.classList].filter(c=>!/^jss/.test(c)).slice(0,3).join('.')+' c='+paintValue(e,'color')+' in='+(e.closest('[data-slot]')?.getAttribute('data-slot')||e.parentElement?.tagName.toLowerCase()||''));
           failed.add(owner);break;
