@@ -300,7 +300,7 @@
               label.style.color!=='inherit'||paintValue(label,'color')!==paintValue(option,'color')||
               paintValue(label,'backgroundColor')!==TRANSPARENT||getComputedStyle(label).backgroundImage!=='none'||getComputedStyle(label).opacity!=='1'||
               !TEXT.includes(paintValue(option,'color'))||
-              !surface(option,'agent-option',['rgb(245, 245, 246)','rgba(0, 0, 0, 0.04)'])) {rejected.add(family);continue;}
+              !surface(option,'agent-option',['rgb(245, 245, 246)','rgba(0, 0, 0, 0.04)',...option.getAttribute('aria-selected')==='true'?['rgba(0, 0, 0, 0.08)']:[]])) {rejected.add(family);continue;}
             text(option);slot(label,'agent-option-label');
             if(tailIcon){text(tailIcon.firstElementChild,'icon');text(tailIcon.lastElementChild);}
             if(modelChip) {
