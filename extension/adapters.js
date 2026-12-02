@@ -38,6 +38,7 @@
     if(!base||base[1]!==base[2]||!lightOpaque(base[1]))return false;
     return ls.slice(0,-1).every(l=>{const cs=l.match(/(?:rgba?|color|oklab|oklch)\([^()]*\)/g)||[];return cs.length>0&&cs.every(c=>alphaOf(c)<=0.15);});
   };
+  const nearWhite=c=>{const m=/^rgb\((\d+), (\d+), (\d+)\)$/.exec(c);if(!m)return false;const v=[+m[1],+m[2],+m[3]];return Math.min(...v)>=244&&Math.max(...v)-Math.min(...v)<=10;};
   const PROTECTED='.monaco-editor, .c26-legacy-token-chip, .MuiAvatar-root, iframe, video, canvas, [data-1password-root], [data-codex-overlay], [data-cg-native]';
   const AGENT_GRADIENT='linear-gradient(rgb(236, 245, 254) 3.67%, rgb(255, 255, 255) 42.49%)';
   const AGENT_SHADOW='rgba(18, 107, 206, 0.1) 0px 8px 16px 0px, rgb(255, 255, 255) 0px 0px 0px 2px inset';
@@ -130,7 +131,10 @@
     const surface=(el,kind,allowed=LIGHT)=>{
       if(!el || !safe(el)) return false;
       const style=getComputedStyle(el);
-      if(!allowed.includes(paintValue(el,'backgroundColor'))||style.backgroundImage!=='none') {partial=true;return false;}
+      // A guard that accepts white accepts any near-white shade: Cognigy ships new off-whites (the unified layout's
+      // rgb(245, 249, 254) banner) far more often than new surfaces. Tinted pales still need their exact value.
+      const bg=paintValue(el,'backgroundColor');
+      if(!(allowed.includes(bg)||allowed.includes('rgb(255, 255, 255)')&&nearWhite(bg))||style.backgroundImage!=='none') {partial=true;return false;}
       slot(el,kind);return true;
     };
     // Only items with no resting fill utility qualify; a persistent selected or open state may show its light fill now.

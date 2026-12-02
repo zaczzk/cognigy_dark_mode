@@ -366,6 +366,15 @@ document.querySelector('#run').addEventListener('click',async()=>{
       rt.mode('native');await wait();check('Original restores the Flows page',!any());
       flowsMount();document.querySelector('[data-test="FlowListItem"]').insertAdjacentHTML('beforeend','<span style="color:rgb(150, 20, 110)">Unknown</span>');await wait();
       await settle();check('unknown Flows ink keeps page content native while the shell stays dark',!painted(document.querySelector('main'))&&slotOf('[data-slot="sidebar-inner"]')==='shell');
+      // Live (legacy Endpoints and Functions lists inside the unified layout): the Material banner sits on the page's pale blue tint.
+      {const legacy=(bg,res,head,hook)=>'<div role="banner" data-test="'+head+'" style="background-color:'+bg+'"><div style="background-color:'+W+'"><div><button data-test-id="AgentBadgeDropdownButton" style="color:'+ink+'">Sales</button></div></div><h1 id="'+hook+'" class="MuiTypography-root" style="color:'+ink+'">'+res+'</h1></div>'
+         +'<main id="mainContent" style="background-color:'+W+'"><div role="table" aria-labelledby="'+hook+'"><div role="rowgroup"><div role="row"><div role="columnheader" style="color:'+ink+'">Name</div></div></div><div role="rowgroup"><div role="row"><div role="cell" style="color:'+ink+'">A</div></div></div></div></main>';
+       mount(legacy('rgb(245, 249, 254)','Endpoints','AgentEndpointsHeader','endpointListHeader'),'/project/a/b/endpoints');await wait();
+       check('legacy Endpoints list in the unified layout paints its pale-blue banner',slotOf('[role="banner"]')==='shell');
+       mount(legacy('rgb(245, 249, 254)','Functions','AgentFunctionsHeader','functionListHeader'),'/project/a/b/functions');await wait();
+       check('legacy Functions list in the unified layout paints its pale-blue banner',slotOf('[role="banner"]')==='shell');
+       mount(legacy('rgb(200, 220, 250)','Endpoints','AgentEndpointsHeader','endpointListHeader'),'/project/a/b/endpoints');await wait();
+       check('a legacy list banner on an unlisted tint stays native',!slotOf('[role="banner"]'));}
       mount('<div data-scope="ai-agents-v2-microfrontend" style="background-color:'+W+'"><div style="background-color:'+W+'"><h2 style="color:'+ink2+'">No AI Agents yet</h2><p style="color:rgb(107, 114, 128)">Create one</p><a href="#" style="background-color:rgb(18, 107, 206);color:'+W+'">Add agent</a></div></div>','/project/a/b/ai-agents-v2');await wait();
       check('AI Agents empty state paints with a primary button',slotOf('[data-scope="ai-agents-v2-microfrontend"]')==='canvas'&&document.querySelector('h2').getAttribute('data-cg-text')==='text'&&document.querySelector('p').getAttribute('data-cg-text')==='secondary'&&slotOf('main a')==='primary'&&document.querySelector('main a').getAttribute('data-cg-text')==='on-button');
       // Live (saved AI Agent > Knowledge): the existing-store list sits in a disabled fieldset at half opacity until a search mode is chosen.
