@@ -33,7 +33,9 @@ async function main() {
     const portFile=path.join(profile,'DevToolsActivePort');
     for(let i=0;i<150&&!fs.existsSync(portFile);i++)await sleep(100);
     if(!fs.existsSync(portFile))throw new Error('Chrome did not start ('+chrome+')\n'+stderr);
-    const port=fs.readFileSync(portFile,'utf8').split('\n')[0];
+    // Windows Chrome can still hold the port file locked just after creating it.
+    let port='';
+    for(let i=0;i<50&&!port;i++){try{port=fs.readFileSync(portFile,'utf8').split('\n')[0];}catch(e){if(e.code!=='EBUSY')throw e;await sleep(100);}}
     const target=(await (await fetch('http://127.0.0.1:'+port+'/json/list')).json()).find(t=>t.type==='page');
     const ws=new WebSocket(target.webSocketDebuggerUrl);
     await new Promise((r,j)=>{ws.onopen=r;ws.onerror=j;});
