@@ -28,7 +28,7 @@ globalThis.CogGraphiteStart=() => {
     verification='sending';
     chrome.runtime.sendMessage({type:'CG_VERIFIED',rev:session.rev}).then(result=>{verification=result?.ok?'done':'pending';},()=>{verification='pending';});
   }
-  const settledRetries=new Map(),transientRetries=new Map();
+  const settledRetries=new Map(),transientRetries=new Map(),heldRefusals=new Set();
   // Keep geometry/opacity transitions intact. App colour transitions must not
   // interpolate through their native light colours during a synchronous recheck.
   const transitionGuards=new Map();
@@ -154,7 +154,10 @@ globalThis.CogGraphiteStart=() => {
       const transient=new Set(result.retryFamilies||[]);
       for(const [el,name,value,family] of held)if(failedNow.includes(family)&&(!isSettledRetry||transient.has(family)&&(transientRetries.get(family)||0)<3)&&el.isConnected&&!el.hasAttribute(name)&&value!==null){own(el,name,value,family,transitionGuards.has(el)?null:{transitionDuration:'0s'});heldFamilies.add(family);}
       releaseTransitions();
-      refusedFamilies=[...new Set([...refusedFamilies,...(result.failedFamilies||[]).filter(f=>families.includes(f))])];
+      // A family still showing its held paint is not reported refused until its retry confirms the refusal.
+      refusedFamilies=[...new Set([...refusedFamilies,...failedNow.filter(f=>!heldFamilies.has(f))])];
+      for(const f of [...heldRefusals])if(!only||only.has(f))heldRefusals.delete(f);
+      for(const f of heldFamilies)heldRefusals.add(f);
       // A refusal is rechecked once the DOM settles when it holds paint or is new, so one seen mid-load cannot stick until a reload.
       // A family that was already refused and holds nothing costs no extra pass.
       const retry=new Set([...(result.retryFamilies||[]),...(isSettledRetry?[]:failedNow.filter(f=>heldFamilies.has(f)||!priorRefused.includes(f)))]);
@@ -332,7 +335,7 @@ globalThis.CogGraphiteStart=() => {
     // The outgoing DOM still belongs to the outgoing route. Keep its qualified
     // paint until commit; currententrychange requalifies against the new route.
     // A retry cancelled here never confirms its refusal, so a refused family's held paint goes now (fail closed).
-    on(navigation,'navigate',()=>{const held=new Set([...settledRetries.keys()].filter(f=>refusedFamilies.includes(f)));cancelRetries();if(held.size)clear(held);});
+    on(navigation,'navigate',()=>{const held=new Set([...settledRetries.keys()].filter(f=>refusedFamilies.includes(f)||heldRefusals.has(f)));cancelRetries();if(held.size)clear(held);});
     for(const name of ['currententrychange','navigatesuccess','navigateerror']) on(navigation,name,schedule);
   }
   globalThis.CogGraphiteController={route:schedule,destroy(){
