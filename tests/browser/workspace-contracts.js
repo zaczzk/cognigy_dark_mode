@@ -788,7 +788,14 @@ document.querySelector('#run').addEventListener('click',async()=>{
          mount(gt(false,'rgba(0, 0, 0, 0)'),'/project/a/b/ai-agents-v2/x/config');await wait();
          check('agent config: transparent ink clipped to text but with no gradient still refuses at a text: site',!painted(document.querySelector('main'))&&refusedAt('c26-page','text:'));report();
          mount(gt(true,'rgb(150, 20, 110)'),'/project/a/b/ai-agents-v2/x/config');await wait();
-         check('agent config: a clipped gradient over unknown ink still refuses',!painted(document.querySelector('main'))&&refusedAt('c26-page','text:'));report();}
+         check('agent config: a clipped gradient over unknown ink still refuses',!painted(document.querySelector('main'))&&refusedAt('c26-page','text:'));report();
+         // Live: the Speech to speech card draws its white fill as a background image (gradient border trick), a native island around the gradient title.
+         mount(mod('<div data-slot="tabs-content" role="tabpanel"><div id="t13GtCard" style="background-image:linear-gradient(rgb(255, 255, 255), rgb(255, 255, 255)), linear-gradient(90deg, rgb(30, 100, 240), rgb(140, 70, 230));background-origin:border-box;background-clip:padding-box, border-box;border:1px solid transparent"><span id="t13Gt" style="color:rgba(0, 0, 0, 0);background-image:linear-gradient(90deg, rgb(30, 100, 240), rgb(140, 70, 230));-webkit-background-clip:text;background-clip:text">Speech to speech</span></div></div>'),'/project/a/b/ai-agents-v2/x/config');await wait();
+         check('agent config: gradient text inside an image-filled native card does not refuse the page',pageOk()&&!refusedAt('c26-page'));report();}
+        // Live (agent Voice prompt): hovering a variable chip opens a dark native tooltip whose pale-accent buttons are repainted with mapped ink.
+        {const tip=c=>mod('<div data-slot="tabs-content" role="tabpanel"><div data-slot="tooltip-content" id="t13Tip" style="background-color:rgb(17, 24, 39);color:rgb(255, 255, 255)"><p>Brand section</p><div><button id="t13TipB" type="button" data-slot="button" style="background-color:rgb(229, 242, 255);color:'+c+'">Copy value</button></div></div></div>');
+         mount(tip('rgb(11, 35, 61)'),'/project/a/b/ai-agents-v2/x/config/voice-prompt');await wait();
+         check('agent voice prompt: themed buttons inside a dark native tooltip sit on their own paint and the page stays dark',pageOk()&&!refusedAt('c26-page'));report({b:slotOf('#t13TipB')});}
         // Live (agent Advanced "Preview"): the system prompt preview sets grey bordered section chips inside mono prose.
         {const pv=(edge,c)=>mod('<div data-slot="tabs-content" role="tabpanel"><div id="t13Pv" style="color:'+ink+'">You are zz.<span id="t13PvChip" style="display:block;background-color:rgb(243, 244, 246);border:1px solid '+edge+';border-radius:8px;color:'+c+'">Instructions</span>Be brief.</div></div>');
          mount(pv('rgb(107, 114, 128)',ink2),'/project/a/b/ai-agents-v2/x/advanced');await wait();

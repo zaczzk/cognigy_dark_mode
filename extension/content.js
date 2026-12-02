@@ -174,9 +174,9 @@ globalThis.CogGraphiteStart=() => {
       // A route qualify rejects before planning (no failedFamilies) stays fully
       // native: drop the startup canvas once the app has mounted. A supported
       // route that is still loading keeps it. resolve() restores it on the next route.
-      // Bare /admincenter only redirects client-side to /admincenter/dashboard, and the retired
+      // Bare /admincenter only redirects client-side to /admincenter/dashboard (bare /admincenter/opscenter to its overview), and the retired
       // project /dashboard redirects to /projects after mounting a blank layout: keep the canvas through both.
-      if (!result.applied && !hasPaint) { clear(); if(session&&!result.failedFamilies&&!/^\/(?:admincenter|project\/[^/]+\/[^/]+\/dashboard)\/?$/.test(loc.pathname||'')&&document.querySelector?.('#app-container'))document.documentElement.removeAttribute('data-cg-startup'); state.status='unsupported';
+      if (!result.applied && !hasPaint) { clear(); if(session&&!result.failedFamilies&&!/^\/(?:admincenter(?:\/opscenter)?|project\/[^/]+\/[^/]+\/dashboard)\/?$/.test(loc.pathname||'')&&document.querySelector?.('#app-container'))document.documentElement.removeAttribute('data-cg-startup'); state.status='unsupported';
         // A refusal that leaves nothing painted (every Admin or Insights surface is one family) still names its site.
         if(build.candidateId==='development'&&refusedFamilies.length){const sites=result.refusalSites||{};own(document.documentElement,'data-cg-refused',refusedFamilies.map(f=>f+'@'+(sites[f]||'?')).join(' '));}
         return; }

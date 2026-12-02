@@ -2749,7 +2749,10 @@
         const faint=/\/ (0?\.\d+)\)$/.test(background)&&+/\/ (0?\.\d+)\)$/.exec(background)[1]<=0.15;
         const nativeSurface=node!==root&&!hasPaint(node)&&(background!==TRANSPARENT&&!faint||native.backgroundImage!=='none');
         const mat=combined.get(node)?.get('data-cg-slot')?.value.split(' ').includes('native-media-mat');
-        const result={ink:parent.ink||!!combined.get(node)?.has('data-cg-text'),island:parent.island||!!mat||nativeSurface,
+        // A surface we repaint (slotted, natively opaque) is the backdrop of everything inside it, even within a native island
+        // (a dark tooltip's themed buttons). Its native-surface slots stay islands.
+        const ownedSurface=hasPaint(node)&&!mat&&!combined.get(node).get('data-cg-slot').value.split(' ').includes('native-semantic-surface')&&background!==TRANSPARENT&&!faint&&native.backgroundImage==='none';
+        const result=ownedSurface?{ink:parent.ink||!!combined.get(node)?.has('data-cg-text'),island:false,light:false,opaque:true}:{ink:parent.ink||!!combined.get(node)?.has('data-cg-text'),island:parent.island||!!mat||nativeSurface,
           light:hasPaint(node)||mat?false:nativeSurface?lightOpaque(background)&&native.backgroundImage==='none':parent.light,
           opaque:parent.opaque&&(!nativeSurface||/^rgb\(\d+, \d+, \d+\)$/.test(background))};
         ancestry.set(node,result);return result;
@@ -2781,7 +2784,8 @@
         const gradientInk=paintValue(e,'color')==='rgba(0, 0, 0, 0)'&&[getComputedStyle(e).backgroundClip,getComputedStyle(e).webkitBackgroundClip].includes('text')&&/^(linear|radial|conic)-gradient\(/.test(getComputedStyle(e).backgroundImage);
         let covered=['rgb(255, 255, 255)','rgb(245, 249, 254)'].includes(paintValue(e,'color'))||mappedInk&&!e.style.getPropertyPriority('color')||mappedFill||gradientInk;
         const context=contextFor(e);
-        if(context.island)covered=context.opaque&&!mappedInk&&!context.ink&&!mappedFill;
+        // Gradient-clipped text carries its own ink on any backdrop.
+        if(context.island&&!gradientInk)covered=context.opaque&&!mappedInk&&!context.ink&&!mappedFill;
         // A leaf on owned paint whose native ink already reads on dark keeps it; a neutral dark ink gets its text role.
         // Only saturated or unparseable ink still refuses the family.
         // A dark-inked leaf on an opaque native island under themed ink is pinned to native dark so the theme ink cannot reach it.
