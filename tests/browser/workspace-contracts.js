@@ -189,7 +189,7 @@ document.querySelector('#run').addEventListener('click',async()=>{
       const picks=[...document.querySelectorAll('.MuiListItemText-primary')];
       check('User details assign picker paints with its hovered item in accent',document.querySelector('.MuiMenu-paper').getAttribute('data-cg-slot')==='overlay'&&picks[0].getAttribute('data-cg-text')==='accent'&&picks[1].getAttribute('data-cg-text')==='text'&&painted(document.querySelector('main')));
       assignPage(item('rgba(0, 0, 0, 0.87)','<b>!</b>'));await wait();
-      check('User details assign picker with nested item content stays unowned',!document.querySelector('.MuiMenu-paper').hasAttribute('data-cg-slot'));
+      check('User details assign picker with nested item content is owned by structure and its nested ink is mapped',document.querySelector('.MuiMenu-paper').getAttribute('data-cg-slot')==='overlay'&&document.querySelector('.MuiMenu-paper b').hasAttribute('data-cg-text')&&painted(document.querySelector('main')));
     }
     await reset();document.querySelector('main').insertAdjacentHTML('beforeend','<div role="table"><div role="columnheader"><button class="MuiButton-textPrimary Mui-disabled" disabled style="background:transparent;color:rgb(11,54,148)"><span class="MuiButton-label" style="color:rgb(11,54,148)">Assigned To</span></button></div><div class="MuiChip-root" datatest="projectChip" style="background:rgb(215,215,215);color:rgb(104,104,104)"><span class="MuiChip-label" style="color:rgb(104,104,104)">Project</span></div></div>');await wait();
     const projectChip=document.querySelector('[datatest="projectChip"]'),disabledHeading=document.querySelector('[role="columnheader"] button');
@@ -682,8 +682,8 @@ document.querySelector('#run').addEventListener('click',async()=>{
          document.querySelector('#t5Pop').insertAdjacentHTML('afterbegin','<style>#t5Search::placeholder{color:oklab(0.210081 -0.00294439 -0.0316202 / 0.5)}</style><div style="border:1px solid rgb(48, 143, 248)">'+svg('rgb(75, 85, 99)')+'<input id="t5Search" type="search" placeholder="Search agents and flows" style="color:'+ink+'"><button id="t5SearchX" type="button" aria-label="Close search" style="background-color:rgb(229, 231, 235);color:rgb(75, 85, 99);border-radius:9999px">'+svg('rgb(75, 85, 99)')+'</button></div>');await wait();
          check('chat panels: scope picker search mode gets a muted placeholder and a dark close button',has('#t5Pop','overlay')&&has('#t5Search','placeholder')&&(document.querySelector('#t5Search')?.getAttribute('data-cg-text')||'')==='text'&&slotOf('#t5SearchX')==='node'&&(document.querySelector('#t5SearchX svg')?.getAttribute('data-cg-text')||'')==='secondary');report({x:slotOf('#t5SearchX'),s:slotOf('#t5Search')});
          document.querySelector('#t5Float').remove();await wait();
-         chatMount(interaction);await wait();document.body.insertAdjacentHTML('beforeend',pop('rgb(240, 240, 240)'));await wait();
-         check('chat panels: an unexpected scope picker surface refuses chat',bare('#t5Pop')&&refusedAt('chat'));report();
+         chatMount(interaction);await wait();document.body.insertAdjacentHTML('beforeend',pop('rgb(240, 240, 240)'));await wait();await settle();
+         check('chat panels: an unexpected scope picker surface refuses chat once its retry confirms',bare('#t5Pop')&&refusedAt('chat'));report();
          document.querySelector('#t5Float').remove();rt.mode('native');await wait();
          check('chat panels: Original leaves the floating scope picker unmarked',!document.querySelector('#t5Float'));}
         // Live: advanced mode adds a top tab row whose "Info" tab is a disabled role=tab button with dim navy ink.

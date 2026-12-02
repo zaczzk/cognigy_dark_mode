@@ -170,7 +170,11 @@
         // settlement, without treating equal computed colours as inheritance.
         for(let parent=el.parentElement;parent;parent=parent.parentElement) {
           if(nativeAnimations(parent).some(a=>a.transitionProperty==='color'&&a.effect?.target===parent&&a.effect.getComputedTiming().duration<=200)) {
-            rejected.add(family);retryFamilies.add(family);break;
+            // A mid-transition ink takes the role of its current colour now (no refusal, no flash) and the settled retry
+            // re-reads it once the transition ends; only an unparseable ink still refuses.
+            const role=inkRole(c);
+            if(role&&role!=='keep')plan(el,'data-cg-text',role);else if(!role)rejected.add(family);
+            retryFamilies.add(family);break;
           }
         }
       }
@@ -843,12 +847,11 @@
             return root&&unique(root,':scope > button[data-test="GlobalFilter-'+key+'-toggle"]')&&
               unique(root,':scope > .MuiPaper-root[data-test="GlobalFilter-'+key+'-panel"]');
           });
-        // User details: the Assign new project / role pickers open an unlabelled menu of plain text items.
-        // Both triggers on the page, a single open popover and the exact item shape bound it.
-        const assignList=adminRoute&&!menu&&/^\/admincenter\/user\/[^/]+\/?$/.test(loc.pathname)&&paper.matches('.MuiMenu-paper')&&doc.querySelectorAll('.MuiPopover-paper').length===1&&
-          !!unique(page,'button[aria-haspopup="true"][aria-label="Assign new project"]')&&!!unique(page,'button[aria-haspopup="true"][aria-label="Assign new role"]')?unique(paper,':scope > ul.MuiMenu-list[role="menu"]:not([aria-labelledby])'):null;
-        const assignPicker=!!assignList&&paper.childElementCount===1&&assignList.childElementCount>0&&[...assignList.children].every(li=>li.matches('li.MuiMenuItem-root[role="menuitem"]')&&
-          !!unique(li,':scope > .MuiListItemText-root > span.MuiListItemText-primary:not(:has(*))'));
+        // An unlabelled Admin Center menu (user details Assign project / role / global role pickers): a menu paper holding one
+        // menu list of menu items, subheaders and dividers. Identified by structure; its ink is guarded by the coverage pass.
+        const assignList=adminRoute&&!menu&&paper.matches('.MuiMenu-paper')?unique(paper,':scope > ul.MuiMenu-list[role="menu"]:not([aria-labelledby])'):null;
+        const assignPicker=!!assignList&&paper.childElementCount===1&&assignList.childElementCount>0&&[...assignList.children].every(li=>li.matches('li.MuiMenuItem-root[role="menuitem"],li.MuiListSubheader-root,hr,[role="separator"]'))&&
+          [...assignList.children].some(li=>li.matches('[role="menuitem"]'));
         // Audit Events Activity Type / Performed By filters: unlinked menus of [empty marker, text] items under their two labelled filters.
         const auditFilter=adminRoute&&!menu&&/^\/admincenter\/auditevents(?:\/[0-9a-f]{24})?\/?$/.test(loc.pathname)&&doc.querySelectorAll('.MuiPopover-paper').length===1&&
           !!unique(page,'[role="banner"] label#FilterByTypeLabel')&&!!unique(page,'[role="banner"] label#FilterByPerformerLabel')&&paper.childElementCount===1&&
@@ -891,7 +894,7 @@
           const version=logout&&unique(logout,':scope > p[aria-label]');
           if(logout?.childElementCount===1&&version&&!version.childElementCount){text(logout);text(version,'secondary');}
         }
-        if(assignPicker)all(assignList,':scope > li > .MuiListItemText-root > span.MuiListItemText-primary').forEach(e=>{if(paintValue(e,'color')==='rgb(94, 169, 253)'&&!e.style.getPropertyPriority('color'))plan(e,'data-cg-text','accent');else text(e);});
+        if(assignPicker)all(assignList,':scope > li .MuiListItemText-root > :is(span,p), :scope > li.MuiListSubheader-root').forEach(e=>{if(paintValue(e,'color')==='rgb(94, 169, 253)'&&!e.style.getPropertyPriority('color'))plan(e,'data-cg-text','accent');else text(e);});
         if(moreFilters)for(const key of ['locales','rating']) {
           const toggle=unique(paper,'[data-test="GlobalFilter-'+key+'-root"] > button.MuiToggleButton-root:is([aria-pressed="true"],[aria-pressed="false"])[data-test="GlobalFilter-'+key+'-toggle"]');
           // The same native fill is used while hovered but not selected,
@@ -2822,7 +2825,7 @@
       // a thin rail (slider or progress track), a text chip (code, count badge) or a plain button. Identified by shape, guarded by
       // its exact light neutral fill, with no image; its own ink must be one inkRole maps, otherwise it stays a native island.
       for(const e of candidates) {
-        if(e===root||fillPaint(e)||e.closest('svg')||e.closest(PROTECTED)||islands.some(i=>i.contains(e))||!e.parentElement)continue;
+        if(e===root||fillPaint(e)||e.matches('input,textarea,select')||e.closest('svg')||e.closest(PROTECTED)||islands.some(i=>i.contains(e))||!e.parentElement)continue;
         const bg=paintValue(e,'backgroundColor');
         const tint=(v=>!!v&&v[3]===1&&Math.max(v[0],v[1],v[2])>=225&&Math.min(v[0],v[1],v[2])>=150)(rgbaOf(bg));
         if(!(neutralLight(bg,200)||paleTint(bg)||tint)||getComputedStyle(e).backgroundImage!=='none'||!contextFor(e.parentElement).dark||!e.getClientRects().length)continue;
