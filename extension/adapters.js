@@ -28,6 +28,16 @@
   };
   // An opaque light native surface (a field, chip or code tag the adapters do not know) stays native.
   const lightOpaque=c=>{const m=/^rgb\((\d+), (\d+), (\d+)\)$/.exec(c);return !!m&&Math.min(+m[1],+m[2],+m[3])>=200;};
+  // Background-image layers split at top-level commas, and the alpha of a CSS colour (1 when it has none).
+  const layers=img=>{const out=[];let depth=0,start=0;for(let i=0;i<img.length;i++){const ch=img[i];if(ch==='(')depth++;else if(ch===')')depth--;else if(ch===','&&!depth){out.push(img.slice(start,i).trim());start=i+1;}}out.push(img.slice(start).trim());return out;};
+  const alphaOf=c=>{const m=/\/\s*([\d.]+)\)$/.exec(c)||/^rgba\([^,]+,[^,]+,[^,]+,\s*([\d.]+)\)$/.exec(c);return m?+m[1]:1;};
+  // A light fill drawn only with images: a solid light bottom layer, every layer above it a faint (alpha <= .15) tint.
+  const imageFill=img=>{
+    const ls=layers(img);if(ls.length<2||!ls.every(l=>/^linear-gradient\(/.test(l)))return false;
+    const base=/^linear-gradient\((rgb\(\d+, \d+, \d+\)), (rgb\(\d+, \d+, \d+\))\)$/.exec(ls[ls.length-1]);
+    if(!base||base[1]!==base[2]||!lightOpaque(base[1]))return false;
+    return ls.slice(0,-1).every(l=>{const cs=l.match(/(?:rgba?|color|oklab|oklch)\([^()]*\)/g)||[];return cs.length>0&&cs.every(c=>alphaOf(c)<=0.15);});
+  };
   const PROTECTED='.monaco-editor, .c26-legacy-token-chip, .MuiAvatar-root, iframe, video, canvas, [data-1password-root], [data-codex-overlay], [data-cg-native]';
   const AGENT_GRADIENT='linear-gradient(rgb(236, 245, 254) 3.67%, rgb(255, 255, 255) 42.49%)';
   const AGENT_SHADOW='rgba(18, 107, 206, 0.1) 0px 8px 16px 0px, rgb(255, 255, 255) 0px 0px 0px 2px inset';
@@ -1029,6 +1039,8 @@
             // gradient. The fill layer is repainted; the ring layer is restated from the app's own ring variables, so it keeps animating.
             else if(!planned.has(e)&&paintValue(e,'backgroundColor')===TRANSPARENT&&getComputedStyle(e).backgroundClip==='padding-box, border-box'&&
               /^linear-gradient\(rgb\(255, 255, 255\), rgb\(255, 255, 255\)\), (?:conic|linear|radial)-gradient\(/.test(getComputedStyle(e).backgroundImage)){slot(e,'c26-ring');planned.add(e);}
+            // A card filled only with images (agent "Voice prompt": a faint brand tint over solid white) is a light fill.
+            else if(!planned.has(e)&&paintValue(e,'backgroundColor')===TRANSPARENT&&imageFill(getComputedStyle(e).backgroundImage)){slot(e,'c26-image-fill');planned.add(e);}
             if(e.tagName.toLowerCase()==='svg')ink(e,'icon');
             else if(e.closest('svg'))continue;
             else if(e.matches('input,textarea')||Array.from(e.childNodes).some(n=>n.nodeType===3&&n.length))ink(e);
