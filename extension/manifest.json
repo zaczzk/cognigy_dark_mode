@@ -18,6 +18,12 @@
     "48": "icons/icon-48.png",
     "128": "icons/icon-128.png"
   },
+  "commands": {
+    "reload-dev": {
+      "suggested_key": {"default": "Alt+Shift+R"},
+      "description": "Development builds only: reload this extension"
+    }
+  },
   "action": {
     "default_popup": "popup.html",
     "default_title": "(Unofficial) Cognigy Dark Mode",
