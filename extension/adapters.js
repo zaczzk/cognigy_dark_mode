@@ -1228,8 +1228,6 @@
           // Group headers wrap their menu button in a collapsible trigger that takes the same pale hover fill.
           all(side,'button[data-slot="collapsible-trigger"]').forEach(e=>paint(e,'c26-row',HOVER));
           all(side,'[data-slot$="badge"]').forEach(badge);
-          // The sidebar footer user menu trigger shows the initials on an avatar fallback that can be a pale tint while it loads.
-          all(side,'[data-slot="sidebar-footer"] span[data-slot="avatar-fallback"]').forEach(badge);
           all(side,'[data-slot="sidebar-separator"]').forEach(e=>paint(e,'c26-sep',['rgb(209, 213, 219)']));
           walk(side);
         }

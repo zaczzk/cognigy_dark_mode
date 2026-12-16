@@ -29,9 +29,7 @@
     }
     if(pending)return pending;
     const current=++token;
-    // A cold service worker can drop the first activation; one immediate resend avoids a page that stays native until refreshed.
-    const activate=()=>chrome.runtime.sendMessage({type:'CG_ACTIVATE',rev:entry.rev,token:current}).catch(()=>({ok:false}));
-    pending=activate().then(r=>r?.ok||current!==token||!eligible()?r:activate()).finally(()=>{if(current===token)pending=null;});
+    pending=chrome.runtime.sendMessage({type:'CG_ACTIVATE',rev:entry.rev,token:current}).catch(()=>({ok:false})).finally(()=>{if(current===token)pending=null;});
     return pending;
   }
   function sync() {
