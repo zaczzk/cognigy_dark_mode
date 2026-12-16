@@ -5,11 +5,11 @@ Thanks for helping. This project is small, but it is careful on purpose: it runs
 ## The rules
 
 1. **Colours only.** Do not change position, size, spacing, typography, border width, radius, opacity, shadow geometry or animation timing.
-2. **Never alter media.** No `filter`, `invert`, `mix-blend-mode` or opacity on images, SVG artwork, video, canvas or their ancestors. Recolour only monochrome UI icons that an adapter has positively identified.
-3. **Fail closed.** If an adapter cannot prove an element is the surface it expects, leave that element native. A light island is a bug report. Unreadable text is a regression.
+2. **Never alter media.** No `filter`, `invert`, `mix-blend-mode` or opacity on images, SVG artwork, video, canvas or their ancestors. Adapters recolour only monochrome UI icons they have positively identified. The token layer recolours anything the app draws from its own tokens, including SVG using `var(--…)`; if artwork must stay native, check it does not read app tokens.
+3. **Unproven means unrefined, not white.** Design tokens darken the app's own palette at the source. If an adapter cannot prove an element is the surface it expects, it leaves that element to the token baseline instead of guessing. Do not loosen a selector to force a match. Unreadable text is a regression.
 4. **Privacy.** Do not add permissions, network requests, remote code, analytics, polling or `<all_urls>` behaviour. The only broad grant is the optional `https://*/*` host permission, which Chrome asks for per site when a user clicks Enable. Never read field values, project text or record IDs into storage or messages.
 5. **Restore exactly.** Choosing Original, pausing or navigating away must remove every `data-cg-*` marker and inline style the extension added.
-6. **Paint through markers, in the layer.** Rules in `application.css` select `data-cg-*` markers only, and all of them sit inside `@layer cg-dark{...}` with `!important` so they outrank the app's own layered utilities. Do not add unlayered theme rules. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#cascade-layer-cg-dark).
+6. **Tokens first, then markers, always in the layer.** Prefer overriding a design token in `startup.css`. For hard-coded colours, rules in `application.css` select `data-cg-*` markers. Both sit inside `@layer cg-dark{...}` with `!important` so they outrank the app's own layered utilities. Do not add unlayered theme rules. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#design-token-layer).
 
 [AGENTS.md](AGENTS.md) explains how adapters are written and which files a new screen touches. It is worth reading even if you're not an AI.
 
@@ -42,6 +42,8 @@ node tests/browser/run-headless.cjs   # optional: path to Chrome, or set CHROME_
 | `workspace-contracts` | The Nov 2026 unified layout: `c26-page`, `global` and `chat` surfaces, one contract per fix. |
 | `performance-contracts` | Synthetic pages (2,000 rows, 1,500 nodes, a 500-mutation portal burst). Hard assertions are structural: marker writes per pass stay bounded, and a portal mutation re-runs only the families `owners` maps to it. Timings are reported against a generous budget and never fail the run. |
 
+The workspace and performance pages do not load `startup.css`, so they do not exercise the design-token layer. Check token changes in the live app.
+
 The generated `tests/browser/*.generated.*` files are not committed. CI runs the unit and headless suites on every push and PR.
 
 ### Screen captures (adapter work)
@@ -68,7 +70,7 @@ The capture script strips scripts, input values, iframes, video and editor text,
 1. Branch from `main`. Keep each PR to one surface or one fix.
 2. Add or extend a unit test when you change `core.js`, `sites.js`, `worker.js`, `popup.js` or `site-ui.js`. Add or extend a browser contract when you change an adapter.
 3. For adapter changes, say in the PR which screen and states you checked, in both Dark and Original.
-4. Leave `manifest.json` `version` alone. Maintainers bump it on release.
+4. Leave `extension/manifest.json` `version` alone unless you are preparing a release.
 5. The `.gitignore` is an allowlist, so a new file is ignored until you add an explicit `!` rule for it.
 
 Component families are listed in `content.js` `families`: c26-page, shell, banner, dashboard, settings, list, agents, menu, chart, inspector, chat, global, admin, insights, project-index, utility. The unified-layout work lives mostly in `c26-page` (module pages), `global` (dialogs, popovers, menus) and `chat` (interaction and AI Assist panels).
@@ -83,7 +85,7 @@ To see why a family stayed native, load `extension/` unpacked (a development bui
 - [ ] Original mode restores the page exactly
 - [ ] Images, avatars and editor content are untouched
 - [ ] No captures, screenshots or diagnostics committed (the gated `data-cg-refused` is the one exception)
-- [ ] New theme CSS sits inside `@layer cg-dark` and selects `data-cg-*` markers only
+- [ ] New theme CSS is a token override in `startup.css` or a marker rule in `application.css`, inside `@layer cg-dark`
 
 ## CI/CD and Automation
 

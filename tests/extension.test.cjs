@@ -386,9 +386,19 @@ test('manifest is confined to the exact AI building host',()=>{
   assert.deepEqual(manifest.content_scripts[0].css,['startup.css']);
   const startupCss=fs.readFileSync(path.join(base,'startup.css'),'utf8').replace(/\/\*[\s\S]*?\*\//g,'');
   assert.match(startupCss,/^\s*@layer cg-dark;/);
-  const selectors=startupCss.replace(/@layer cg-dark;/,'').replace(/@media[^{]*\{/g,'').split('{').slice(0,-1).map(x=>x.split('}').pop()).join(',').split(/,(?![^(]*\))/).map(x=>x.trim()).filter(Boolean);
+  const selectors=startupCss.replace(/@layer cg-dark;/,'').replace(/@layer cg-dark\s*\{/g,'').replace(/@media[^{]*\{/g,'').split('{').slice(0,-1).map(x=>x.split('}').pop()).join(',').split(/,(?![^(]*\))/).map(x=>x.trim()).filter(Boolean);
   assert.ok(selectors.length>0);
   for(const sel of selectors)assert.match(sel,/^html\[data-cg-startup="(dark|system)"\]/,sel);
+});
+
+test('startup.css token overrides are gated off native reads and identical in dark and system copies',()=>{
+  const css=fs.readFileSync(path.join(base,'startup.css'),'utf8');
+  const blocks=[...css.matchAll(/html\[data-cg-startup="(dark|system)"\]([^{}]*)\{([^{}]*--[a-z0-9-]+:[^{}]*)\}/g)];
+  const modes=blocks.filter(m=>m[2].includes('data-scope')).map(m=>m[1]);
+  assert.deepEqual(modes.sort(),['dark','system']);
+  for(const m of blocks)if(m[3].includes('--'))assert.ok(m[2].includes(':not([data-cg-native-read])'),'token rule must be inert during native reads');
+  const body=mode=>blocks.find(m=>m[1]===mode&&m[2].includes('data-scope'))[3];
+  assert.equal(body('dark'),body('system'));
 });
 test('theme CSS cannot change geometry or use unscoped paint',()=>{
   const allowed=new Set(['color','background-color','background-image','box-shadow','border-top-color','border-right-color','border-bottom-color','border-left-color','outline-color','text-decoration-color','caret-color','fill','stroke','scrollbar-color']);
