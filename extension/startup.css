@@ -2,6 +2,8 @@
 @layer cg-dark;
 /* Only the application canvas: no hiding, geometry, text or media changes. */
 @media (forced-colors: none) {
+  /* Design tokens: each microfrontend ships its own copy of the app palette, so the whole unified layout is darkened at the source. Held back while the adapters read native values. */
+  html[data-cg-startup="dark"]:not([data-cg-native-read]) :is([data-scope="c26-foundation"],[data-scope$="-microfrontend"]) {--neutral-0:#15181E!important;--neutral-25:#1A1F26!important;--neutral-50:#1F252E!important;--neutral-100:#2B323E!important;--neutral-200:#3A4454!important;--neutral-300:#8290A4!important;--neutral-400:#ADB9CA!important;--neutral-500:#B4BFCE!important;--neutral-600:#C4CDDA!important;--neutral-700:#D5DCE6!important;--neutral-800:#E6EAF0!important;--neutral-900:#F2F5F9!important;--primary-0:#15181E!important;--primary-25:#1B2536!important;--primary-50:#22304A!important;--primary-100:#2C4264!important;--primary-200:#3B5A8C!important;--primary-300:#5E94E0!important;--primary-400:#7AA9F0!important;--primary-500:#2F7ADB!important;--primary-600:#2868BE!important;--primary-700:#9CC2F5!important;--primary-800:#B9D5F8!important;--primary-900:#D2E4FB!important;--success-bg:#12291B!important;--success-secondary:#74CFA7!important;--warning-bg:#33290E!important;--warning-secondary:#E8B86B!important;--error-bg:#3A1D22!important;--error-secondary:#FF929D!important;--card:#1D222A!important;--popover:#2B323E!important;--muted:#242A34!important;--accent:#2B3544!important;--sidebar:#1D222A!important}
   html[data-cg-startup="dark"],html[data-cg-startup="dark"] body,
   html[data-cg-startup="dark"] #app-container,
   html[data-cg-startup="dark"] #app-container > .SIDEBAR_AREA,
@@ -16,6 +18,8 @@
   html[data-cg-startup="dark"]:not([data-cg-native-read]) #app-container [role="banner"]:has(a[href$="/projects"]) {background-color:#1d2229!important}
 }
 @media (prefers-color-scheme: dark) and (forced-colors: none) {
+  /* Design tokens: each microfrontend ships its own copy of the app palette, so the whole unified layout is darkened at the source. Held back while the adapters read native values. */
+  html[data-cg-startup="system"]:not([data-cg-native-read]) :is([data-scope="c26-foundation"],[data-scope$="-microfrontend"]) {--neutral-0:#15181E!important;--neutral-25:#1A1F26!important;--neutral-50:#1F252E!important;--neutral-100:#2B323E!important;--neutral-200:#3A4454!important;--neutral-300:#8290A4!important;--neutral-400:#ADB9CA!important;--neutral-500:#B4BFCE!important;--neutral-600:#C4CDDA!important;--neutral-700:#D5DCE6!important;--neutral-800:#E6EAF0!important;--neutral-900:#F2F5F9!important;--primary-0:#15181E!important;--primary-25:#1B2536!important;--primary-50:#22304A!important;--primary-100:#2C4264!important;--primary-200:#3B5A8C!important;--primary-300:#5E94E0!important;--primary-400:#7AA9F0!important;--primary-500:#2F7ADB!important;--primary-600:#2868BE!important;--primary-700:#9CC2F5!important;--primary-800:#B9D5F8!important;--primary-900:#D2E4FB!important;--success-bg:#12291B!important;--success-secondary:#74CFA7!important;--warning-bg:#33290E!important;--warning-secondary:#E8B86B!important;--error-bg:#3A1D22!important;--error-secondary:#FF929D!important;--card:#1D222A!important;--popover:#2B323E!important;--muted:#242A34!important;--accent:#2B3544!important;--sidebar:#1D222A!important}
   html[data-cg-startup="system"],html[data-cg-startup="system"] body,
   html[data-cg-startup="system"] #app-container,
   html[data-cg-startup="system"] #app-container > .SIDEBAR_AREA,

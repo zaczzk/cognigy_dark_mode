@@ -39,6 +39,10 @@ This is a Chrome Manifest V3 extension that recolours the Cognigy.AI web app dar
 - **Exact restoration** on Original, pause, route exit and teardown.
 - **Privacy.** Required permissions stay `storage`, `activeTab` and `scripting`. Never read input values or page text into storage or messages. `tests/extension.test.cjs` asserts the permissions. If a change needs that test edited, stop and ask the human.
 
+## Token layer (baseline for the unified layout)
+
+The Nov 2026 UI ships one copy of its design tokens per microfrontend (`@scope([data-scope="…-microfrontend"])`, plus `c26-foundation`): `--neutral-*`, `--primary-*`, `--card`, `--popover` and so on. `startup.css` overrides those names on every `[data-scope]` root while `data-cg-startup` is set, and not during `data-cg-native-read`, so the adapters still read native values. This darkens everything token-driven the moment the CSS loads, with no JS pass, so a refused family or a slow first load degrades to dark rather than white. Adapters remain only for hard-coded colours (for example Tailwind `bg-white`, which uses `--color-white`). Prefer adding a token name here to adding an adapter block. It is gated by the root marker and restores exactly when the marker is removed.
+
 ## How a surface gets painted
 
 There are two kinds of "family". Do not confuse them:
