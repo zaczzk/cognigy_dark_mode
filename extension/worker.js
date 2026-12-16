@@ -130,6 +130,12 @@ chrome.runtime.onMessage.addListener((message,sender,respond)=>{
   else return;
   return true;
 });
+// Development builds only: the shortcut reloads the unpacked extension. A packaged build has a different candidate id, so it does nothing.
+chrome.commands?.onCommand.addListener(command=>{
+  if(command!=='reload-dev')return;
+  try{importScripts('build.js');}catch{return;}
+  if(globalThis.CogGraphiteBuild?.candidateId==='development')chrome.runtime.reload();
+});
 const reconcileEvent=()=>serial(async()=>reconcile(await registry())).catch(()=>{});
 chrome.storage.onChanged.addListener((changes,area)=>{
   if(area==='local'&&Object.keys(changes).some(key=>key.startsWith('cogDepth.v1.')))reconcileEvent();
