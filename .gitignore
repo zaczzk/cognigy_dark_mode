@@ -44,3 +44,7 @@
 
 __pycache__/
 *.generated.*
+
+# Captures of real accounts, anywhere in the tree
+*-fixture.html
+*-fixture-source.json

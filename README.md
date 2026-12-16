@@ -45,7 +45,7 @@ Names and emails are placeholders.
 
 ## Coverage
 
-Projects, Flows and the flow editor, AI Agents, Knowledge, Simulator, Endpoints and other project pages, Admin Center and Insights, including Cognigy's new (Nov 2026) layout. Anything not yet supported stays in Cognigy's normal colours. [Known gaps](docs/COVERAGE.md).
+Projects, Flows and the flow editor, AI Agents, Knowledge, Simulator, Endpoints and other project pages, Admin Center and Insights, including Cognigy's new (Nov 2026) layout. Unrecognised screens in the new layout are darkened by its colour tokens but may keep some light elements; older screens the extension does not recognise stay in Cognigy's normal colours. [Known gaps](docs/COVERAGE.md).
 
 ## Troubleshooting
 

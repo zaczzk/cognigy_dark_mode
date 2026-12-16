@@ -23,9 +23,13 @@ adapters.js  ── reads DOM + computed colours, collects plans, rejects failin
 application.css ── paints [data-cg-*] markers with palette.css tokens (--cg-*)
 ```
 
+## Design token layer
+
+The Nov 2026 UI defines its whole palette as CSS custom properties, one copy per microfrontend, under `@scope([data-scope="…-microfrontend"])` plus `c26-foundation` (about 300 names: `--neutral-*`, `--primary-*`, `--card`, status and hue scales). `startup.css` overrides about 60 of them on `[data-scope="c26-foundation"]` and `[data-scope$="-microfrontend"]` roots, inside `@layer cg-dark`, while `data-cg-startup` is set and `data-cg-native-read` is not (adapters therefore still read native values). This is pure CSS: it applies when the stylesheet loads, costs no JavaScript, and covers any new page built from the same design system. Pale tints are `color-mix`ed from the app's own hue tokens. What it cannot reach are colours the app hard-codes (for example `bg-white`, which uses `--color-white` and is also the ink of `text-white`); the adapters paint those. To cover a new token, add it to both copies (dark and system) in `startup.css`.
+
 ## Cascade layer `cg-dark`
 
-The Nov 2026 Cognigy UI is built with Tailwind, whose `!` utilities sit in a CSS layer. A layered `!important` declaration beats an unlayered `!important` one, so theme paint written without a layer lost to the app. `startup.css` declares `@layer cg-dark;` first, and `application.css` wraps all its rules in `@layer cg-dark{...}`. Every declaration inside is `!important`, which makes the theme win over the app's layered rules while staying keyed only on `data-cg-*` markers. Do not add unlayered theme rules.
+The Nov 2026 Cognigy UI is built with Tailwind, whose `!` utilities sit in a CSS layer. A layered `!important` declaration beats an unlayered `!important` one, so theme paint written without a layer lost to the app. `startup.css` declares `@layer cg-dark;` first, and `application.css` wraps all its rules in `@layer cg-dark{...}`. Every declaration inside is `!important`, which makes the theme win over the app's layered rules keyed on `data-cg-*` markers (application.css) or on `data-cg-startup` plus `[data-scope]` roots (startup.css tokens). Do not add unlayered theme rules.
 
 ## Modes
 
@@ -35,7 +39,7 @@ The Nov 2026 Cognigy UI is built with Tailwind, whose `!` utilities sit in a CSS
 
 The Nov 2026 Cognigy UI is built from shared Tailwind and shadcn components with Radix portals. Three families cover most of it:
 
-- `c26-page`: the content of `<main>` on project pages (module lists and tables, create panels, the flow editor stage, AI Agent builder tabs and the refreshed Admin Center and Insights pages). Every known light surface is repainted and every text leaf must carry known ink, otherwise the family stays native.
+- `c26-page`: the content of `<main>` on project pages (module lists and tables, create panels, the flow editor stage, AI Agent builder tabs and the refreshed Admin Center and Insights pages). Every known light surface is repainted and every text leaf must carry known ink, otherwise the family writes no markers (token colours still apply inside the unified layout).
 - `global`: popovers, menus, dialogs and native confirmation portals. Portals are routed back to the family through `data-cg-owner`.
 - `chat`: the interaction panel and the AI Assist panel.
 
@@ -51,7 +55,7 @@ Media artwork, Monaco editor content and the admin voice and telephony pages are
 
 ## Startup exception
 
-`startup.css` paints before `qualify()` has run, so it cannot use markers. It is the one place that selects existing structure directly (`#platform-agent-app-wrapper`, the `[role="banner"]` containing a `/projects` link). Those rules are guarded with `:not([data-cg-native-read])`, so they switch off while the controller reads native colours and on Original, which keeps restoration exact. They set background colour only.
+`startup.css` paints before `qualify()` has run, so it cannot use markers. It selects existing structure directly: the design-token block on `[data-scope]` roots and the `bg-white` rules, and canvas backgrounds on `html`, `body`, `#app-container`, `#platform-agent-app-wrapper` and the projects banner. The token block and the wrapper and banner rules switch off under `data-cg-native-read`; the `html`/`body`/`#app-container` canvas rules do not. Everything switches off on Original, because `data-cg-startup` is removed.
 
 ## Files
 
@@ -62,7 +66,7 @@ Media artwork, Monaco editor content and the admin voice and telephony pages are
 | `worker.js` | Service worker. Owns the site registry (`cogDepth.sites.v1` in `chrome.storage.local`) and reconciles registered content scripts with the granted permissions. Handles `SITES_LIST`, `SITE_ENABLE`, `SITE_PAUSE`, `SITE_REMOVE` and `SYNC_STARTUP` from the popup, and `CG_ACTIVATE` / `CG_VERIFIED` from pages. |
 | `bootstrap.js` | Per-page gate. Does nothing outside admitted routes (`/projects`, `/project`, `/admincenter`, `/insights`). Starts or stops the controller on navigation and when the registry changes. Answers `CG_ENSURE`. |
 | `content.js` | Controller. Contains `own(el, name, value, family='palette', transition)`, which is the only marker writer. Also holds the mutation-to-family routing (`owners`), colour-transition guards during rechecks, and exact restoration. Answers `GET_STATUS` with `refusedFamilies`, `activeFamilies` and `reasonCodes`. |
-| `adapters.js` | Most of the code: the positive registry of known Cognigy surfaces, grouped by component family. See [AGENTS.md](../AGENTS.md#how-a-surface-gets-painted). |
+| `adapters.js` | Most of the code: the positive registry of known Cognigy surfaces, grouped by component family. See [AGENTS.md](../AGENTS.md#adapters). |
 | `application.css`, `palette.css` | Paint rules keyed only on `data-cg-*` markers, and the colour tokens. |
 | `popup.*`, `site-ui.js` | Toolbar popup. Its two views are the current site's appearance and the saved-sites manager. |
 | `build.js` | Build identity. In source its candidate is `development`; the packager freezes a real ID. |

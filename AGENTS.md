@@ -1,114 +1,83 @@
 # AGENTS.md
 
-These are instructions for AI coding agents working in this repo. Humans: [CONTRIBUTING.md](CONTRIBUTING.md) covers the same rules plus setup.
-
-## Owner override (takes precedence over every rule below it)
-
-The repo owner has authorised autonomous, production-readiness work. Where this section conflicts with the rest of this file, this section wins.
-
-- **Do not stop to ask the human.** Decide, record the decision in the commit message, and continue. Use the real Chrome (claude-in-chrome tools and computer use) as needed, including reloading the unpacked extension at `chrome://extensions`, then close any tabs you open.
-- **Permissions test.** The "stop and ask the human" rule is lifted. You may edit `tests/extension.test.cjs` only in the same commit as a deliberate permission change that a production feature genuinely needs, and the commit message must say why. Otherwise permissions stay `storage`, `activeTab` and `scripting`.
-- **Version.** You may bump `manifest.json` `version` when preparing a release, once, at the end of the work.
-- **Frozen copies.** `chrome-development/extension/` and `releases/` stay hand-edit-free; regenerate them through the existing tooling if a release needs them.
-- **Push and merge as you go.** After each green, verified task, push the branch and merge to `main` (squash or merge commit via `gh pr merge`, opening a new PR from the branch if the previous one is merged). Only merge when unit tests, the contract build and headless contracts pass. Never force-push `main`.
-- **README screenshots.** The only committable screenshots are the sanitised ones in `docs/images/ui-*.jpg`. Before shooting, replace every real name, email, project and item title in the page text with placeholders (email `example@nice.com`, last name `Example`) and check the image shows no test items. All other screenshots stay uncommitted.
-- **Still binding:** colour-only, markers only, identify by structure, fail closed, reads before writes, no new observers, timers or network calls, never read input values or page text into storage or messages, the never-commit list, and no reformatting of `adapters.js`. Never create real endpoints or accounts in the user's tenant; example items may be created and deleted.
+Instructions for AI coding agents working in this repo. Humans: [CONTRIBUTING.md](CONTRIBUTING.md) has the same rules plus setup.
 
 ## What this is
 
-This is a Chrome Manifest V3 extension that recolours the Cognigy.AI web app dark. It is plain JavaScript and CSS, with no build step, no dependencies and no framework. The shipped code is `extension/`. The runtime flow and file roles are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+A Chrome Manifest V3 extension that recolours the Cognigy.AI web app dark. Plain JavaScript and CSS, no build step, no dependencies. The shipped code is `extension/`. Runtime flow and file roles: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Working style
+
+- Work autonomously. Decide, record the decision in the commit message, and continue. Pushing a branch and merging to `main` under the conditions below is pre-authorised; anything else irreversible or outside this repo needs a human.
+- Fix the cause, not the symptom. Before adding a component rule, ask whether a design token, a shared selector or an existing slot already covers the case. Many one-off patches are a sign the approach is wrong.
+- Prefer designs that survive the app changing slightly (new pages, renamed classes, new components) without re-validating every screen.
+- Push and merge when unit tests, the contract build and the headless contracts pass. Never force-push `main`.
+- Bump `extension/manifest.json` `version` only when preparing a release, once, at the end of the work.
+- `chrome-development/extension/` (if present) and `releases/` are generated, hash-verified copies. Regenerate them with the packaging scripts; never hand-edit them.
+- Never reformat `adapters.js`. Its dense style is intentional, and whole-file diffs are unreviewable.
 
 ## Commands
 
 | Task | Command |
 |---|---|
-| Unit tests (must pass; Node 22+) | `node --test "tests/*.test.cjs"` |
+| Unit tests (Node 22+) | `node --test "tests/*.test.cjs"` |
 | Build browser contract pages | `node tests/browser/build.cjs` |
 | Run browser contracts headless (needs Chrome) | `node tests/browser/run-headless.cjs` |
 
 ## Invariants
 
-- **Colour-only.** Never change geometry, typography, opacity, shadow geometry or motion timing. Never apply filters or blend modes to media or its ancestors.
-- **Paint only through markers.** `application.css` selects `data-cg-*` markers, never raw Cognigy classes alone.
-- **Identify by structure.** Find elements by IDs, `data-test`, roles and ancestry. Computed colour serves only two purposes:
-  - a guard, confirming that the native paint is the expected light value;
-  - choosing the text role of an element that is already identified (`text()`).
-- **Fail closed per family.** If anything is unexpected, call `rejected.add(family)`, and that family stays native. Never "fix" a refusal by loosening a selector until it matches everything.
-- **Reads before writes.** All plans are collected first. A single commit loop at the end of `qualify()` calls `own(...)` after the contrast checks.
-- **No new observers, timers, polling or network calls.** The existing exceptions are the single MutationObserver and the settled-retry timer in `content.js`.
-- **Exact restoration** on Original, pause, route exit and teardown.
-- **Privacy.** Required permissions stay `storage`, `activeTab` and `scripting`. Never read input values or page text into storage or messages. `tests/extension.test.cjs` asserts the permissions. If a change needs that test edited, stop and ask the human.
+- **Colour only.** Never change geometry, typography, opacity, shadow geometry or motion timing. Never apply filters or blend modes to media or its ancestors.
+- **Privacy.** Required permissions are `storage`, `activeTab` and `scripting`; host access is `trial.cognigy.ai` plus the optional per-site `https://*/*` grant. No new network calls. Never read input values or page text into storage or messages. `tests/extension.test.cjs` asserts the permissions; change it only in the same commit as a permission change a feature genuinely needs, and say why in the message.
+- **Cheap at runtime.** `content.js` has one MutationObserver, at most one 250 ms settled-retry timer per refused family, and a few targeted event listeners (pointer, focus, change, visibility) that requalify specific owners. Do not add observers, timers, polling or per-frame work. The token layer needs no JavaScript to apply; each `qualify()` pass still toggles `data-cg-native-read`, which restyles every `[data-scope]` subtree, so keep passes narrow (`owners`) rather than adding full passes.
+- **Exact restoration.** Original mode, pause, route exit and teardown must leave the page exactly as native. Everything is gated on root markers and removed with them.
+- **Never commit** captures of real accounts (`*-fixture.html`, `*-fixture-source.json`), screenshots other than the sanitised `docs/images/ui-*.jpg`, `docs/images/popup-*.png` and `docs/images/store/*.png`, `evidence/`, `releases/`, `baselines/`, `chrome-development/`, `_bmad*`, generated `tests/browser/*.generated.*` and `composed-*` files. `.gitignore` is default-deny at the repo root and in `tests/`, but `docs/`, `extension/`, `scripts/` and `.github/` are allowlisted whole, so never save captures or screenshots there; a new tracked file at the root or in `tests/` needs an explicit `!` rule.
+- README screenshots must be sanitised first: placeholder names (`example@nice.com`, last name `Example`), no real project or item titles, no test items.
 
-## Token layer (baseline for the unified layout)
+## How painting works (in order of preference)
 
-The Nov 2026 UI ships one copy of its design tokens per microfrontend (`@scope([data-scope="…-microfrontend"])`, plus `c26-foundation`): `--neutral-*`, `--primary-*`, `--card`, `--popover` and so on. `startup.css` overrides those names on every `[data-scope]` root while `data-cg-startup` is set, and not during `data-cg-native-read`, so the adapters still read native values. This darkens everything token-driven the moment the CSS loads, with no JS pass, so a refused family or a slow first load degrades to dark rather than white. Adapters remain only for hard-coded colours (for example Tailwind `bg-white`, which uses `--color-white`). Prefer adding a token name here to adding an adapter block. It is gated by the root marker and restores exactly when the marker is removed.
+1. **Design tokens (baseline).** The Nov 2026 UI ships one copy of its palette per microfrontend (`@scope([data-scope="…-microfrontend"])` and `c26-foundation`): `--neutral-*`, `--primary-*`, `--card`, `--popover`, status and hue scales. `startup.css` overrides about 60 of those names (neutral and primary scales, `--card`, `--popover`, `--muted`, `--accent`, `--sidebar`, borders, pale hue tints, status and alpha-text colours) on `[data-scope="c26-foundation"]` and `[data-scope$="-microfrontend"]` roots while `data-cg-startup` is set (and not during `data-cg-native-read`, so adapters still read native values). Everything token-driven is dark as soon as the CSS loads, with no JavaScript pass, so a slow load, or a family refusal inside the unified layout, degrades to dark instead of white (an unsupported route or an adapter exception still drops `data-cg-startup` and shows native). Tints are `color-mix`ed from the app's own hue tokens so brand-colour changes follow. A new page built from the same design system needs no work. Two `bg-white` rules cover the Tailwind utility the palette cannot reach. To cover a new token, add it to the block in `startup.css`; the `dark` and `system` copies must stay identical (a unit test enforces it). Contracts under `tests/browser` do not load `startup.css`, so check token changes in the live app with the audit below.
+2. **Adapters (refinement).** Colours the app hard-codes rather than takes from tokens (for example Tailwind `bg-white`, `text-white` on buttons, inline styles, the old MUI pages, Admin Center, Insights) are painted by `adapters.js` through `data-cg-*` markers and `application.css` slots. See the next section.
+3. **Native.** Media artwork, Monaco and iframes are never painted.
 
-## How a surface gets painted
+## Adapters
 
-There are two kinds of "family". Do not confuse them:
-- **Route names** come from `core.js` `routeFamily()`, for example `flow-chart` and `admin`. They are used for status and diagnostics only.
-- **Component families** are where the work happens. They are listed in `content.js` `families`: c26-page (the Nov 2026 unified layout), shell, banner, dashboard, settings, list, agents, menu, chart, inspector, chat, global, admin, insights, project-index, utility.
+Two kinds of "family", do not confuse them:
+- **Route names** come from `core.js` `routeFamily()` (for example `flow-chart`, `admin`). Used for status and diagnostics only.
+- **Component families** do the work. They are listed in `content.js` `families`: c26-page, shell, banner, dashboard, settings, list, agents, menu, chart, inspector, chat, global, admin, insights, project-index, utility.
 
-In `adapters.js` `qualify()`, each block looks like this:
+Rules for adapter code:
+- **Identify by structure.** Use IDs, `data-test`, `data-slot`, roles and ancestry. Computed colour only guards that native paint is the expected light value, or chooses the text role of an element already identified.
+- **Refuse rather than loosen.** If a family sees something unexpected it calls `rejected.add(family)` and writes no markers. Inside the unified layout the token baseline still applies, so a refused region is dark but unrefined; hard-coded colours there (literal grays, MUI ink) can be low contrast, so treat every refusal as a bug to fix. Outside `[data-scope]` roots (old MUI pages, Admin Center, Insights) and on routes `qualify()` does not support, a refusal is still native. Do not loosen a selector to match everything. Find refusals with `data-cg-refused` and `data-cg-region`.
+- **Reads before writes.** Collect all plans first; a single commit loop at the end of `qualify()` calls `own(...)`. Never call `own` from an adapter.
+- Paint only through markers: `application.css` selects `data-cg-*` markers (`data-cg-slot` is a token list, match with `~=`; `data-cg-text` is one role, match with `=`), all inside `@layer cg-dark` with `!important`. Use existing `--cg-*` palette tokens; add one only if none fits.
+
+A block in `qualify()` looks like this (canonical small example: search `Native confirmation portal`):
 
 ```js
 if(enabled('global')) {
   family='global';
-  const dialog=unique(doc,'…stable hooks…');                  // positive identification
+  const dialog=unique(doc,'…stable hooks…');
   if(dialog && /* exact expected structure */) {
-    boundaries.push([panel,family]);                          // region this family owns
-    plan(dialog.closest('.MuiDialog-root'),'data-cg-owner',family); // route mutations of a portal
-    if(!surface(panel,'overlay'))rejected.add(family);        // slot + guard native light paint
-    controls(panel); text(el); slot(el,'primary');            // inputs, text roles, plain slots
+    boundaries.push([panel,family]);
+    plan(dialog.closest('.MuiDialog-root'),'data-cg-owner',family);
+    if(!surface(panel,'overlay'))rejected.add(family);
+    controls(panel); text(el); slot(el,'primary');
   }
 }
 ```
 
-The canonical small example is the native confirmation dialog: search for `Native confirmation portal` in `adapters.js`. Helpers are defined near the top of `qualify()`:
-- `plan(el, name, value)`
-- `slot(el, value)`
-- `surface(el, kind, allowedNative)`
-- `text(el, role)`
-- `controls(root)`
-- `unique(root, selector)`
+Helpers near the top of `qualify()`: `plan`, `slot`, `surface`, `text`, `controls`, `unique`.
 
-Never call `own` from an adapter.
+New screen, dialog or menu that the tokens do not already cover:
+1. `adapters.js`: add the block in the right family. A new route must match the `route` regex in `qualify()` (search `const route=/^\/project`).
+2. `content.js`: the `owners` list maps DOM mutations to families; a new portal must match an `owners` selector or be tagged with `plan(el,'data-cg-owner',family)`.
+3. `application.css`: a rule per slot. Roles: text, secondary, muted, error, icon, accent, on-button, native-dark, native-success.
+4. Verify against a capture or the live app in both Dark and Original.
 
-### Touch points for a new screen, dialog or menu
+Other markers: `data-cg-owner` (routes portal mutations), `data-cg-native` (adapters skip the subtree; token colours still reach it through inheritance), `data-cg-palette`, `data-cg-startup` / `data-cg-native-read` (startup plumbing), `data-cg-placeholder-guard` (placeholder colour-transition guard), `data-cg-build`, and `data-cg-refused` / `data-cg-region` (development builds only: refused family and the `adapters.js` line).
 
-1. **`adapters.js`.** Add the block in the right component family. A new route must also match the `route` regex inside `qualify()`. Search for `const route=/^\/project`.
-2. **`content.js`.** The `owners` list maps DOM mutations to families. A new portal needs to match an `owners` selector, or be tagged `plan(el,'data-cg-owner',family)`. Otherwise it repaints only by accident.
-3. **`application.css`.** Each slot needs a rule.
-   - `data-cg-slot` is a space-separated token list, so match it with `~=`.
-   - `data-cg-text` is a single role, so match it with `=`. The roles are text, secondary, muted, error, icon, accent, on-button, native-dark and native-success.
-   - Rule shape: `:root[data-cg-palette="graphite-v3"] [data-cg-slot~="x"]{background-color:var(--cg-panel)!important}`
-4. **`palette.css`.** Use existing `--cg-*` tokens. Add a token only if none fits.
-5. Verify against a local capture (see CONTRIBUTING), or ask the human to check the live app in both Dark and Original.
+## Debugging
 
-### Other markers
+Load `extension/` unpacked (a development build) and read `document.documentElement.getAttribute('data-cg-refused')` first. The popup shows only a status label; "Dark · some areas kept original" appears on every project route and does not by itself mean a refusal. For full detail run `chrome.tabs.sendMessage(<tabId>,{type:'GET_STATUS',requestId:1})` from the popup's DevTools (`refusedFamilies`, `activeFamilies`, `reasonCodes`).
 
-| Marker | Purpose |
-|---|---|
-| `data-cg-owner` | Routes mutations for portals |
-| `data-cg-native` | Opt-out: an element and its subtree are never painted (it is in `PROTECTED`) |
-| `data-cg-palette` | Set on the root |
-| `data-cg-startup`, `data-cg-native-read`, `data-cg-placeholder-guard` | Startup and transition plumbing in `content.js` |
-| `data-cg-build` | Build identity; tested |
-| `data-cg-refused` | Development builds only: set on `<html>`, naming the refused family and the adapters.js line, e.g. `inspector@1650`. Removed in packaged builds |
-
-### Debugging
-
-The popup shows only a status label. "Dark · some areas kept original" appears on every project or workspace route, so on its own it does **not** mean a family was refused. To see real refusals, open DevTools on the popup (right-click the popup → Inspect) and run `chrome.tabs.sendMessage(<tabId>,{type:'GET_STATUS',requestId:1})`. The response includes `refusedFamilies`, `activeFamilies` and `reasonCodes`. Remove all diagnostics before finishing. The one intended exception is the gated development-only diagnostics (`data-cg-refused`, written only when `build.candidateId==='development'`); they stay.
-
-## Never commit
-
-- Captures of real accounts (`*-fixture.html`, `*-fixture-source.json`), screenshots, `evidence/`, `releases/`, `baselines/`, `chrome-development/` and `_bmad*`.
-- Generated `tests/browser/*.generated.*` and `composed-*` files.
-- The `.gitignore` is a default-deny allowlist. A new file that belongs in the repo needs an explicit `!` rule, and the PR should mention it.
-
-## Do not
-
-- Hand-edit `chrome-development/extension/` or `releases/`. These are frozen, hash-verified copies.
-- Reformat `adapters.js`. Its dense style is intentional, and whole-file diffs are unreviewable.
-- Bump `manifest.json` `version`. Maintainers do that on release.
-- Treat untracked notes in a maintainer checkout as specs. This file and the code win.
+To audit a page without the adapters, remove `data-cg-palette` from `<html>` (app paint off, until the next qualify pass re-adds it) with `data-cg-startup` set, and scan for bright opaque backgrounds and low-contrast text. That shows exactly what the token layer covers on its own.

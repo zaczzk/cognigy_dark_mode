@@ -17,7 +17,7 @@ It never stores or sends page content, what you type, account details or record 
 
 ## What it does on the page
 
-On the Cognigy pages you enabled, the extension reads the page's structure and colours in your browser to decide what to recolour, and adds `data-cg-*` attributes and its own stylesheet to the page. Original mode and pausing remove them again. It does not read field values or page text into storage or messages. The messages between its parts carry only internal revision tokens, a site hostname, a mode and a status (including the names of theme families it kept original). Source builds (the unpacked `extension/` folder) also write a `data-cg-refused` attribute on the page for debugging; it stays in the page and is never stored or sent, and packaged releases do not write it.
+On the Cognigy pages you enabled, the extension reads the page's structure and colours in your browser to decide what to recolour, and adds `data-cg-*` attributes and its own stylesheet to the page. Original mode and pausing remove them again. It does not read field values or page text into storage or messages. The messages between its parts carry only internal revision tokens, a site hostname, a mode and a status (including the names of theme families it kept original). Source builds (the unpacked `extension/` folder) also write a `data-cg-refused` and `data-cg-region` attribute on the page for debugging; it stays in the page and is never stored or sent, and packaged releases do not write it.
 
 ## Permissions
 
